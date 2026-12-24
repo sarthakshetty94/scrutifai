@@ -4,7 +4,8 @@
 // (POST /local/helper/{id}/done). The server side is api/routes/local.py.
 //
 // Kinds: `install_agent`, `agent_status`, `list_local_models` (agents/tools.ts, agents/local-models.ts) and
-// `start_team` (agents/team.ts). Another module adds its own with `registerKind`: `cloud_login` (helper_cloud.ts),
+// `start_team` (agents/team.ts), `continue_team` (agents/continue-team.ts) and `forget_team`
+// (agents/forget-team.ts). Another module adds its own with `registerKind`: `cloud_login` (helper_cloud.ts),
 // `connect_status` and `connect_tool` (helper_connect.ts).
 //
 // Safety. A request's payload comes from a web page, so every request is checked with `checkPayload`
@@ -22,6 +23,8 @@
 // and its request ends with a plain message; the helper waits for that, 10 s at most.
 import { apiClient, ApiError } from './api.ts';
 import { listLocalModels } from './agents/local-models.ts';
+import { continueTeamKind } from './agents/continue-team.ts';
+import { forgetTeamKind } from './agents/forget-team.ts';
 import { startTeam, TEAMS_RUNNING } from './agents/team.ts';
 import { closeLeftWindows, closeSignInWindows, openTerminal } from './agents/terminal.ts';
 import { agentStatus, installAgent } from './agents/tools.ts';
@@ -63,6 +66,8 @@ registerKind('install_agent', installAgent);
 registerKind('agent_status', async (_payload, call) => ({ result: await agentStatus(call.ctx) }));
 registerKind('list_local_models', listLocalModels);
 registerKind('start_team', startTeam);
+registerKind('continue_team', continueTeamKind); // team saving: the team page's Start again
+registerKind('forget_team', forgetTeamKind); // team saving: a deleted team's private folder leaves this PC
 
 const DEFAULT_DEPS: HelperDeps = {
   fetch: (...a) => fetch(...a), openTerminal, runTeam, loginTimeoutMs: 10 * 60_000, loginPollMs: 2000,

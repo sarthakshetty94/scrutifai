@@ -3,6 +3,12 @@
 `/home/agent` and `/tmp` are tmpfs mounts, and Docker's archive API (put_archive / get_archive) only sees
 the container's root layer, not its mounts. Files therefore go in and out through `docker exec`.
 
+Team saving (`keep`, core.hostproto.StartRun.keep_home, the open edition): /home/agent of a team member is a named
+volume of its own (`home_volume_name`) in place of the tmpfs, and the team's shared volume is kept too. Both carry the
+label KEPT (the team's id), not LABEL, so no stop, orphan sweep or start of this agent removes them: only
+`remove_kept` does, when the team is deleted. A team that stopped in any way, an unclean end included, starts again
+with the same run ids and finds its files (api/team_continue.py).
+
 SCRUTIFAI_RUN_RUNTIME names the Docker runtime for CPU computers (`runsc` = gVisor on the Linux server). Under `runsc`
 the /tmp and /home/agent tmpfs mounts lose `noexec`. Unset, computers run under Docker's default runtime, and
 SCRUTIFAI_RUN_NOEXEC alone says whether those mounts are noexec (`run_noexec`).
@@ -46,6 +52,16 @@ RUNTIME = os.environ.get("SCRUTIFAI_RUN_RUNTIME", "").strip()
 CAP_ADD = ["CHOWN"]
 OUTPUT_DIR = "/home/agent/output"
 TEAM_DIR = "/home/agent/team"  # an agent team's shared folder: one volume, mounted in every member's container
+HOME_DIR = "/home/agent"
+# Team saving: the label of a kept volume (its value is the team's id), and on a member's home volume the run's id.
+KEPT = f"{LABEL}.kept"
+KEPT_RUN = f"{LABEL}.kept.run"
+# A kept home that ended without a clean stop may hold the locks of programs that are no longer running. A browser
+# that finds its lock says the profile is in use on another computer. Removed once, before anything is opened.
+STALE_LOCKS = (
+    "rm -f /home/agent/.config/chromium/Singleton* /home/agent/.config/google-chrome/Singleton* "
+    "/home/agent/.mozilla/firefox/*/lock /home/agent/.mozilla/firefox/*/.parentlock 2>/dev/null; true"
+)
 PREVIEW_DIR = "/tmp/preview/out"  # host_agent/preview/preview.py writes here
 REC_SIZE = "2g"  # the size of /rec, the screen recording's own tmpfs. Like every tmpfs it counts as the computer's memory
 READY_FILE = "/tmp/desktop-ready"
@@ -80,6 +96,11 @@ def network_name(run_id: str) -> str:
 
 def team_volume_name(team_id: str) -> str:
     return f"{NAME_PREFIX}team-{team_id}"
+
+
+def home_volume_name(run_id: str) -> str:
+    """A kept team member's own /home/agent (team saving)."""
+    return f"{NAME_PREFIX}home-{run_id}"
 
 
 class _ChunkReader:
@@ -137,7 +158,7 @@ class DockerRunner:
     # -- lifecycle ---------------------------------------------------------------------------------
 
     def run_kwargs(self, run_id: str, profile: HardwareProfile, locked: bool = False, team: str | None = None,
-                   egress_ip: str | None = None) -> dict:
+                   egress_ip: str | None = None, keep: bool = False) -> dict:
         # A profile asks for more CPUs than a small host has (8 on a 4-core server). Docker refuses that, so
         # the run gets every CPU the host has instead.
         cpus = profile.cpus
@@ -190,12 +211,27 @@ class DockerRunner:
             kw["environment"] = {**kw.get("environment", {}), "SCRUTIFAI_LOCKED": "1"}
         if team:  # mounted over the /home/agent tmpfs: Docker mounts the deeper path after it
             kw["volumes"] = {**kw.get("volumes", {}), team_volume_name(team): {"bind": TEAM_DIR, "mode": "rw"}}
+        if team and keep:  # team saving: the member's own volume in place of the home tmpfs (a volume allows programs)
+            kw["tmpfs"] = {path: opts for path, opts in kw["tmpfs"].items() if path != HOME_DIR}
+            kw["volumes"] = {**kw["volumes"], home_volume_name(run_id): {"bind": HOME_DIR, "mode": "rw"}}
         return kw
 
-    def create(self, run_id: str, profile: HardwareProfile, locked: bool = False, team: str | None = None) -> Container:
+    def create(self, run_id: str, profile: HardwareProfile, locked: bool = False, team: str | None = None,
+               keep: bool = False) -> Container:
         """The run's network and container, once its desktop is ready. `team`: an agent team's id. Its volume is made
-        (or found: every member uses the same one) and mounted at TEAM_DIR, then handed to the desktop user."""
-        volume = self.client.volumes.create(name=team_volume_name(team), labels={LABEL: team}) if team else None
+        (or found: every member uses the same one) and mounted at TEAM_DIR, then handed to the desktop user.
+        `keep` (team saving, with `team`): /home/agent is this run's own kept volume, made or found, and the team's
+        volume is kept too. What an unclean end left of this run (its stopped container, its network) is removed
+        first, so the same run id can start again."""
+        keep = bool(keep and team)
+        if keep:
+            self._remove_run(run_id)
+            self.client.volumes.create(name=home_volume_name(run_id), labels={KEPT: team, KEPT_RUN: run_id})
+            self.client.volumes.create(name=team_volume_name(team), labels={KEPT: team})
+            self._prepare_home(run_id)
+            volume = None  # kept whatever happens below
+        else:
+            volume = self.client.volumes.create(name=team_volume_name(team), labels={LABEL: team}) if team else None
         net = self.client.networks.create(network_name(run_id), driver="bridge", internal=True, labels={LABEL: run_id})
         for name in (EGRESS, HOST_AGENT):
             try:
@@ -207,7 +243,7 @@ class DockerRunner:
                 log.warning("container %s not found, run network %s has no %s", name, net.name, name)
         try:
             c = self.client.containers.run(**self.run_kwargs(run_id, profile, locked, team,
-                                                             egress_ip=self._egress_ip(net.name)))
+                                                             egress_ip=self._egress_ip(net.name), keep=keep))
         except Exception:
             if volume is not None:  # no container mounts it, so destroy() would never find it
                 try:
@@ -220,7 +256,106 @@ class DockerRunner:
             code, out = self.exec_wait(c, ["chown", "1000:1000", TEAM_DIR], user="0")
             if code != 0:
                 raise RuntimeError(f"{c.name}: chown of {TEAM_DIR} exited {code}: {out.decode(errors='replace')[:300]}")
+        if keep:
+            self.exec_wait(c, ["sh", "-c", STALE_LOCKS])
         return c
+
+    def _prepare_home(self, run_id: str) -> None:
+        """Hand a kept home volume to the desktop user before the desktop starts in it. A new volume belongs to root,
+        and the desktop's start script copies its settings into the home as user 1000. Mode 0711 as for the tmpfs
+        (run_kwargs): root, with no DAC_OVERRIDE in the computer, must be able to pass through it to TEAM_DIR. A short
+        container of its own, with no network, that is gone when it ends."""
+        self.client.containers.run(
+            image=IMAGE, entrypoint=["sh", "-c"], command=[f"chown 1000:1000 {HOME_DIR} && chmod 0711 {HOME_DIR}"],
+            user="0:0", network_mode="none", remove=True, read_only=True, labels={LABEL: run_id},
+            security_opt=["no-new-privileges"], cap_drop=["ALL"], cap_add=["CHOWN", "FOWNER", "DAC_OVERRIDE"],
+            volumes={home_volume_name(run_id): {"bind": HOME_DIR, "mode": "rw"}},
+        )
+
+    def _remove_run(self, run_id: str) -> None:
+        """Remove the run's container and network if they are still there. No volume is touched. Never raises."""
+        try:
+            self.client.containers.get(container_name(run_id)).remove(force=True)
+        except NotFound:
+            pass
+        except APIError as e:
+            log.warning("removing container %s: %s", container_name(run_id), e)
+        try:
+            nets = self.client.networks.list(names=[network_name(run_id)])
+        except APIError as e:
+            log.warning("listing network %s: %s", network_name(run_id), e)
+            return
+        for net in nets or []:
+            if net.name == network_name(run_id):  # `names` matches substrings
+                self._remove_network(net)
+
+    def is_up(self, c: Container) -> bool:
+        """Whether the computer's container is still running. False once it was killed, ran out of memory or was
+        removed. A Docker error counts as up: only a clear answer ends a run."""
+        try:
+            c.reload()
+        except NotFound:
+            return False
+        except Exception:  # noqa: BLE001
+            return True
+        return c.status == "running"
+
+    # -- team saving -------------------------------------------------------------------------------
+
+    def kept_volumes(self, team_id: str | None = None) -> dict:
+        """The kept volumes of one team, or of every team: {team id: {"shared": whether its shared folder is kept,
+        "shared_bytes", "homes": {run id: bytes}}}. A size is None when Docker did not tell it."""
+        vols = self.client.volumes.list(filters={"label": f"{KEPT}={team_id}" if team_id else KEPT})
+        sizes = self._volume_sizes() if vols else {}
+        out: dict = {}
+        for v in vols:
+            labels = (getattr(v, "attrs", None) or {}).get("Labels") or {}
+            team = labels.get(KEPT)
+            if not team:
+                continue
+            entry = out.setdefault(team, {"shared": False, "shared_bytes": None, "homes": {}})
+            run = labels.get(KEPT_RUN)
+            if run:
+                entry["homes"][run] = sizes.get(v.name)
+            else:
+                entry["shared"], entry["shared_bytes"] = True, sizes.get(v.name)
+        return out
+
+    def _volume_sizes(self) -> dict[str, int]:
+        """Bytes each Docker volume holds, by name. Empty when Docker cannot say."""
+        try:
+            api = self.client.api
+            try:  # volumes only (Docker 23+): the full report also measures every image and container
+                data = api._result(api._get(api._url("/system/df"), params={"type": "volume"}), True)
+            except Exception:  # noqa: BLE001
+                data = self.client.df()
+        except Exception as e:  # noqa: BLE001
+            log.warning("reading volume sizes: %s", e)
+            return {}
+        out = {}
+        for v in (data or {}).get("Volumes") or []:
+            size = (v.get("UsageData") or {}).get("Size")
+            if isinstance(size, int) and size >= 0:
+                out[v.get("Name")] = size
+        return out
+
+    def remove_kept(self, team_id: str) -> list[str]:
+        """Delete the kept volumes of a team (the team was deleted). Returns their names. Raises when a computer still
+        uses one: the team must be stopped first."""
+        removed = []
+        for v in self.client.volumes.list(filters={"label": f"{KEPT}={team_id}"}):
+            labels = (getattr(v, "attrs", None) or {}).get("Labels") or {}
+            if labels.get(KEPT) != team_id:
+                continue
+            try:
+                v.remove()
+            except NotFound:
+                continue
+            except APIError as e:
+                raise RuntimeError(f"a computer of this team still uses its files: {e.explanation or e}") from None
+            removed.append(v.name)
+            log.info("removed kept volume %s", v.name)
+        return removed
 
     def _egress_ip(self, network: str) -> str | None:
         """The egress container's address on a run network, or None when it is not joined to it."""
@@ -259,7 +394,10 @@ class DockerRunner:
             log.warning("removing container %s: %s", container_name(run_id), e)
         for name in team_volumes:
             try:
-                self.client.volumes.get(name).remove()
+                volume = self.client.volumes.get(name)
+                if KEPT in ((getattr(volume, "attrs", None) or {}).get("Labels") or {}):
+                    continue  # team saving: kept until the team is deleted (remove_kept)
+                volume.remove()
                 log.info("removed team volume %s", name)
             except NotFound:
                 pass

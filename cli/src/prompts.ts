@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { PROMPTS_DIR } from './paths.ts';
 
 export type PromptVars = Record<'LABEL' | 'RUN_ID' | 'TEAM_NAME' | 'TEAM_ID' | 'TEAM_LIST' | 'TEAM_URL' | 'WORKERS' | 'BRIEF' | 'TASK' | 'MODELS', string>
-  & Partial<Record<'CHANNEL' | 'LAYOUT' | 'LEADER' | 'STARTING', string>>;
+  & Partial<Record<'CHANNEL' | 'LAYOUT' | 'LEADER' | 'STARTING' | 'DEEP' | 'GROUPS' | 'ROLE' | 'BOSS' | 'BOSS_LABEL' | 'UP_CHANNEL' | 'PEERS', string>>;
 
 export const AUTO_OFF = 'Auto start is off: workers start only when the owner presses **Start workers** on the team page.';
 
@@ -17,13 +17,48 @@ export function startingNote(setup: { auto_start: boolean } | null | undefined, 
     + 'shows the room left.';
 }
 
-/** A worker in a sub-Lead's group (L1·W1): who leads it and where it talks (L13). */
+/** The Lead a member answers to, by its label: L1·G2·W3 → L1·G2, L1·G2 → L1, L1·W1 → L1. null for the main Lead, its
+ *  own workers (W1) and the sub-Leads (L1), who answer to the main Lead. Mirrors api/teams.py lead_of. */
+export function leadOf(label: string): string | null {
+  const i = label.lastIndexOf('·');
+  return i < 0 ? null : label.slice(0, i);
+}
+
+/** What people call a Lead below the main one: a sub-Lead (L1), or a group Lead of the experimental third level (L1·G1). */
+export function leadName(label: string): string { return label.includes('·') ? 'group Lead' : 'sub-Lead'; }
+
+/** A worker in a group (L1·W1, or L1·G1·W1 under a group Lead): who leads it and where it talks (L13). */
 export function groupNote(label: string): string {
-  const m = label.match(/^(L\d+)·W\d+$/);
+  const m = label.match(/^(L\d+(?:·G\d+)?)·W\d+$/);
   if (!m) return '';
-  return `\n\n# Your group\n\nYou are in group ${m[1]}: your Lead is the sub-Lead ${m[1]}, not the main Lead. Your channel is #${m[1]}: `
+  return `\n\n# Your group\n\nYou are in group ${m[1]}: your Lead is the ${leadName(m[1])} ${m[1]}, not the main Lead. Your channel is #${m[1]}: `
     + `team_post and team_pins use it. Send your results to ${m[1]} (team_send to ${m[1]}) and follow ${m[1]}'s assignments; `
     + `where this prompt says "the Lead", it means ${m[1]}.\n`;
+}
+
+/** The main Lead's extra lines in a team with the experimental third level. */
+export const DEEP_LEAD = 'The owner chose the experimental bigger team: each sub-Lead may also propose up to 3 group Leads '
+  + '(L1·G1, L1·G2, L1·G3) for its group, each with up to 3 workers of its own. A group Lead reports to its sub-Lead, and '
+  + 'the sub-Lead to you. Say in each sub-Lead\'s brief how many group Leads and workers its group should have.\n';
+
+/** A sub-Lead's extra section in a team with the experimental third level. Nothing for a group Lead: it leads workers only. */
+export function groupLeadsNote(label: string): string {
+  if (leadOf(label)) return '';
+  return `\n# Group Leads (experimental)\n\nThe owner chose a bigger team. When your group's work splits into separate streams, you may propose\n`
+    + 'group Leads instead of, or as well as, workers: an entry with `role: "lead"` and its group\'s full brief as `task`.\n'
+    + `Each group Lead (${label}·G1, ${label}·G2, ${label}·G3) proposes its own workers (up to 3 each), which start as yours do, leads them\n`
+    + `in its own channel (#${label}·G1, ...) and reports to you. You have at most 3 group Leads and 3 workers of your own. A group\n`
+    + `Lead has no Leads below it. Read a group Lead's channel with team_status (\`channel: "#${label}·G1"\`), and pin and post\n`
+    + 'there with `channel`.\n';
+}
+
+/** How a Lead below the main one is told who it is: a sub-Lead under the main Lead, or a group Lead under its sub-Lead. */
+function subleadVars(label: string): Partial<PromptVars> {
+  const boss = leadOf(label);
+  if (!boss) {
+    return { ROLE: 'sub-Lead', BOSS: 'the main Lead', BOSS_LABEL: 'Lead', UP_CHANNEL: '#team', PEERS: 'the other sub-Leads' };
+  }
+  return { ROLE: 'group Lead', BOSS: `the sub-Lead ${boss}`, BOSS_LABEL: boss, UP_CHANNEL: `#${boss}`, PEERS: `${boss}'s other group Leads and workers` };
 }
 
 export function buildPrompt(role: 'lead' | 'sublead' | 'worker', vars: PromptVars, dir = PROMPTS_DIR): string {
@@ -36,7 +71,10 @@ export function buildPrompt(role: 'lead' | 'sublead' | 'worker', vars: PromptVar
   }
   let out = rules + '\n' + text;
   // One pass, so a value that contains "{{...}}" (the owner's brief, a task) is never expanded again.
-  const all: PromptVars = { CHANNEL: '#team', LAYOUT: '', LEADER: 'Lead', STARTING: AUTO_OFF, ...vars };
+  const all: PromptVars = {
+    CHANNEL: '#team', LAYOUT: '', LEADER: 'Lead', STARTING: AUTO_OFF, DEEP: '', GROUPS: '',
+    ...(role === 'sublead' ? subleadVars(vars.LABEL) : {}), ...vars,
+  };
   out = out.replace(/\{\{([A-Z_]+)\}\}/g, (whole, k: string) => (k in all ? (all[k as keyof PromptVars] ?? '') : whole));
   return out;
 }

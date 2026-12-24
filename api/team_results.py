@@ -11,6 +11,9 @@
   (api.teams.hidden_file) unless asked.
 - Thumbnails: a JPEG at most THUMB_PX wide, made once from the saved picture (or an output's own preview picture) and
   kept in storage next to the run's files.
+- Recordings: a stopped computer's screen recording plays on the team page through a signed link (`link` kind
+  "recording", then `recording`), with Range support so the player can seek, and downloads under a name that says whose
+  it is.
 - While the team is live, a computer's Save files now copy stands for its saved files (api.teams.files_kind): zips,
   `outputs` and saved single files (`copy_file`) work from it, and `results` offers the results zip once the copy
   holds any of them (docs/superpowers/plans/ws-j-report.md).
@@ -321,8 +324,20 @@ async def link(db: AsyncSession, team: Team, user_id: uuid.UUID, kind, label=Non
     kind "file": `label` and an absolute `path` (live or saved), or `rel`, a path among that computer's saved files
     (its Save files now copy while live).
     kind "zip": `scope` "all", "results", "<label>" or "<label>/<folder>", from saved files, or while the team is live
-    from the Save files now copies (409 until there is one)."""
+    from the Save files now copies (409 until there is one).
+    kind "recording": `label`, a stopped computer's screen recording (404 when it has none)."""
     runs = await team_api.members(db, team.id)
+    if kind == "recording":
+        try:
+            run = _member(runs, label)
+        except HTTPException:
+            await db.rollback()
+            raise
+        row = await _recording_row(db, run)
+        await db.commit()
+        if row is None:
+            raise HTTPException(404, NO_RECORDING)
+        return {"url": signed_url(user_id, f"/teams/{team.id}/recording/{run.team_label}", LINK_TTL_S)}
     saved = _scope_saved(team, runs)
     have: set[uuid.UUID] = set()  # while live: the members that have a Save files now copy
     copied = [r.id for r in runs if team_api.files_kind(team, r) == team_api.COPY] if not saved else []
@@ -342,7 +357,7 @@ async def link(db: AsyncSession, team: Team, user_id: uuid.UUID, kind, label=Non
         norm = team_api.clean_path(path)
         return {"url": _file_url(user_id, team.id, run.team_label, norm)}
     if kind != "zip" or not isinstance(scope, str) or not scope:
-        raise HTTPException(422, "kind must be file or zip, and a zip needs a scope")
+        raise HTTPException(422, "kind must be file, zip or recording, and a zip needs a scope")
     head, _, folder = scope.partition("/")
     if head not in ("all", "results"):
         run = _member(runs, head)
@@ -489,6 +504,43 @@ async def zip_response(db: AsyncSession, team: Team, scope: str, hidden: bool = 
                 yield part
 
     return StreamingResponse(filled(), media_type="application/zip", headers=headers)
+
+
+# -- screen recordings -----------------------------------------------------------------------------
+
+NO_RECORDING = "no screen recording was saved for this computer"
+
+
+async def _recording_row(db: AsyncSession, run: Run) -> RunFile | None:
+    """The row of the video a computer uploaded when it stopped (one per run), or None. A live computer has none to
+    play: its screen is on the page."""
+    if run.status in _LIVE:
+        return None
+    return (await db.execute(select(RunFile).where(RunFile.run_id == run.id, RunFile.kind == "video"))).scalars().first()
+
+
+def _recording_filename(team: Team, label: str) -> str:
+    base = re.sub(r"[^\w .-]+", "", f"{team.name} - {label.replace(team_api.SEP, '-')} - screen recording").strip()
+    return f"{base}.mp4"
+
+
+async def recording(request, db: AsyncSession, team: Team, label: str, download: bool = False):
+    """A member's screen recording, streamed with Range support for the page's player. `download` sends it as a file
+    named after the team and the member. The caller has checked that the user may see the team."""
+    runs = await team_api.members(db, team.id)
+    try:
+        run = _member(runs, label)
+    except HTTPException:
+        await db.rollback()
+        raise
+    row = await _recording_row(db, run)
+    await db.commit()  # no connection held while the body streams
+    if row is None:
+        raise HTTPException(404, NO_RECORDING)
+    response = await runs_api.file_response(request, str(run.id), "video", row)
+    if download:
+        response.headers["Content-Disposition"] = runs_api._disposition("output", _recording_filename(team, run.team_label))
+    return response
 
 
 # -- single files and thumbnails -------------------------------------------------------------------

@@ -20,6 +20,8 @@ test('a packaged app starts its own node.exe with the tool it carries, and the c
   assert.equal(s.entry, `${RES}\\cli\\dist\\index.js`);
   assert.deepEqual(s.upArgs, [`${RES}\\cli\\dist\\index.js`, 'up', '--host-app']);
   assert.deepEqual(s.openArgs, [`${RES}\\cli\\dist\\index.js`, 'open', '--host-app']);
+  // what the button Install Docker Desktop runs
+  assert.deepEqual(s.installDockerArgs, [`${RES}\\cli\\dist\\index.js`, 'install-docker', '--host-app']);
   assert.equal(s.icon, `${RES}\\cli\\assets\\scrutifai.ico`);
   assert.equal(s.logFile, `${HOME}\\.scrutifai\\local\\app.log`);
   assert.equal(s.cwd, HOME);

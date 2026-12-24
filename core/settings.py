@@ -40,6 +40,9 @@ class Settings(BaseSettings):
     # Off: a connected agent's computer (the `external` harness) is never stopped for being idle; the owner ends it.
     # On: one with no calls for idle_minutes is stopped.
     external_idle_stop: bool = False
+    # Team saving (api/team_continue.py, the open edition): a stopped team's kept files (each computer's home and the
+    # shared folder) are removed this many days after its last stop. 0 = kept until the team is deleted.
+    keep_days: int = Field(14, ge=0)
     # Agent teams (api/routes/teams.py and the team tools of api/routes/mcp.py). On by default (the open edition);
     # hosted production also sets it explicitly (deploy/cloud/install.sh, checked by hosted/production.py).
     teams_enabled: bool = True

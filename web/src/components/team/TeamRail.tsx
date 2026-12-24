@@ -1,10 +1,11 @@
 // A tree team's left rail (docs/superpowers/specs/2026-12-19-team-gpu-and-layouts-design.md L14, L15): the Lead's
 // group first ("Lead overlooking", with its own workers), then one group per sub-Lead that folds away. Each group shows
-// the sub-Lead's screen with a row of its workers' small screens under it. A screen streams only while it is on screen.
+// the sub-Lead's screen with a row of its workers' small screens under it, and (the experimental third level) one row
+// per group Lead: its small screen, then its workers'. A screen streams only while it is on screen.
 import { useEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import { t } from '../../i18n'
 import { firstLine, type TeamMember } from '../../team'
-import { groups, type Group } from '../../teamTree'
+import { groupSize, groups, type Group } from '../../teamTree'
 import ScreenCard from './ScreenCard'
 import type { ScreenProps } from './source'
 import '../../teamTree.css'
@@ -50,7 +51,7 @@ export function groupTask(g: Group): string {
 
 function RailGroup({ g, children }: { g: Group; children: ReactNode }) {
   const [open, setOpen] = useState(true)
-  const size = (g.lead ? 1 : 0) + g.workers.length
+  const size = groupSize(g)
   return (
     <section className="team-tree-group" data-group={g.key} aria-label={g.key === 'Lead' ? t('Lead overlooking') : t('Group {name}', { name: g.key })}>
       <button
@@ -83,6 +84,20 @@ export default function TeamRail({ members, ...tile }: TileProps & { members: Te
               ))}
             </div>
           )}
+          {(g.groups ?? []).map((s) => (
+            <div key={s.key} className="team-tree-nest" role="group" aria-label={t('Group {name}', { name: s.key })}>
+              <div className="team-tree-head is-static" title={groupTask(s)}>
+                <strong>{s.key}</strong>
+                <span className="team-tree-size">{computers(groupSize(s))}</span>
+              </div>
+              <div className="team-tree-row is-four">
+                {s.lead && <Tile m={s.lead} small {...tile} />}
+                {s.workers.map((w) => (
+                  <Tile key={w.run_id} m={w} small {...tile} />
+                ))}
+              </div>
+            </div>
+          ))}
         </RailGroup>
       ))}
     </aside>

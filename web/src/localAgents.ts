@@ -1,6 +1,7 @@
 // The open edition's agents (spec 2026-12-22-open-agents-without-installs): what the Connect page and the Start a team
 // box ask the user's own PC to do, through the host helper (api/routes/local.py, cli/src/helper.ts).
 // No React or DOM import, so `node --test` can drive it. The texts are English keys: the pages show them through t().
+import { formSize, shapeError, type Msg, type TeamLimits } from './teamSetup.ts'
 
 export type RequestStatus = 'queued' | 'running' | 'done' | 'failed'
 export interface PcRequest {
@@ -159,15 +160,49 @@ export function teamIntro(place: Place): string {
     : 'A Lead and its workers each get a computer on this PC. You watch them work.'
 }
 
+/** The experimental bigger team of the Start a team box (this PC only): a third level of Leads. Each sub-Lead has
+ *  group Leads, and each group Lead has workers of its own. Every number is 0 to 3. */
+export interface BigTeam {
+  sub_leads: number
+  workers_each: number
+  lead_workers: number
+  group_leads: number
+  group_workers: number
+}
+
+/** What the box starts with when the choice is turned on: 1 sub-Lead with 2 group Leads of 2 workers each (8 computers). */
+export const BIG_TEAM: BigTeam = { sub_leads: 1, workers_each: 0, lead_workers: 0, group_leads: 2, group_workers: 2 }
+
+/** How big a team may be on this PC, from GET /local/team-limits. Null when the server has no such answer. */
+export function limitsOf(result: unknown): TeamLimits | null {
+  if (!isObj(result)) return null
+  const { pc, plain, deep } = result
+  if (typeof plain !== 'number' || typeof deep !== 'number' || (pc !== null && typeof pc !== 'number')) return null
+  return { pc, plain, deep }
+}
+
+/** The line under the shape: what it needs and what this PC can run. */
+export function bigTeamLine(shape: BigTeam, limits: TeamLimits): Msg {
+  return { key: 'This team needs {n} computers. This PC can run {max} at once.', vars: { n: formSize(shape), max: limits.pc ?? limits.deep } }
+}
+
+/** Why this shape cannot start, or null. Too big for this PC: the line above already has the numbers. */
+export function bigTeamError(shape: BigTeam, limits: TeamLimits): Msg | null {
+  const why = shapeError(shape, undefined, limits)
+  if (why && formSize(shape) > limits.deep) return { key: 'Choose a smaller team.' }
+  return why
+}
+
 export interface TeamPayload {
   task: string
   place: Place
   members: { label: string; tool: string; model: string }[]
+  layout?: BigTeam
 }
 
 /** The `start_team` request: one pick (a choice's value) per member, Lead first. Null when there is no task or no
- *  agent to pick. */
-export function teamPayload(task: string, picks: string[], choices: AgentChoice[], place: Place): TeamPayload | null {
+ *  agent to pick. `layout` is the experimental bigger team: it goes with a team on this PC only. */
+export function teamPayload(task: string, picks: string[], choices: AgentChoice[], place: Place, layout?: BigTeam): TeamPayload | null {
   const text = task.trim()
   if (!text || !choices.length || !picks.length) return null
   const labels = memberLabels(picks.length - 1)
@@ -178,6 +213,7 @@ export function teamPayload(task: string, picks: string[], choices: AgentChoice[
       const c = choices.find((x) => x.value === picks[i]) ?? choices[0]
       return { label, tool: c.tool, model: c.model }
     }),
+    ...(layout && place === 'local' ? { layout } : {}),
   }
 }
 

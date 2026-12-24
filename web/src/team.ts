@@ -1,6 +1,7 @@
 // The agent team page's logic (pages/TeamView.tsx, api/routes/teams.py). No i18n or React import, so node --test can
 // load this file. Callers translate the strings with t().
-import type { TeamLayout, TeamSetup } from './teamSetup.ts'
+import { RECORDING_STRINGS } from './teamRecording.ts'
+import type { TeamLayout, TeamLimits, TeamSetup } from './teamSetup.ts'
 
 export interface FileCount {
   count: number
@@ -21,6 +22,7 @@ export interface TeamMember {
   gpu?: boolean // a GPU computer (G5)
   group?: string | null // the sub-Lead whose group it is in (L1)
   copy?: CopyState | null // its latest Save files now (teamFiles.ts)
+  recording?: { bytes: number } | null // its screen recording, once it has stopped (teamRecording.ts)
 }
 
 // A member's latest Save files now (docs/superpowers/plans/ws-j-report.md).
@@ -97,6 +99,7 @@ export interface TeamFeed {
   layout_text?: string | null
   layout?: TeamLayout | null // the owner's shape (teamSetup.ts)
   setup?: TeamSetup | null // auto start and the allowed models
+  limits?: TeamLimits | null // your own PC only: how big a team may be here (ScrutifAI's servers send none)
 }
 
 // GET /teams/{id}/files
@@ -167,6 +170,7 @@ export interface MemberOutputs {
 export type LinkRequest =
   | { kind: 'file'; label: string; path?: string; rel?: string }
   | { kind: 'zip'; scope: string }
+  | { kind: 'recording'; label: string } // a stopped computer's screen recording
 
 export const CHANNEL = '#team'
 export const OWNER = 'owner'
@@ -279,6 +283,8 @@ export const TEAM_STRINGS = [
   'Workers appear here as they start. A proposal that fits your set-up starts by itself.',
   'Started by your set-up',
   'Auto start left this one for you: it does not fit your set-up. The proposer was told what fits. You can still start it.',
+  // a stopped computer's screen recording (teamRecording.ts, components/team/Recordings.tsx)
+  ...RECORDING_STRINGS,
 ] as const
 
 // #team (POST /teams/{id}/messages) reaches members that are running or that the owner controls (user_control). A
@@ -291,9 +297,10 @@ export function canMessage(members: TeamMember[], tab: string): boolean {
   return members.some((m) => m.label === tab && m.status === 'running')
 }
 
+// The channel's Lead and the members right under it (a group Lead's workers are in its own channel, not its sub-Lead's).
 function inGroupChannel(label: string, channel: string): boolean {
   const sub = channel.slice(1)
-  return label === sub || label.startsWith(`${sub}·`)
+  return label === sub || (label.startsWith(`${sub}·`) && !label.slice(sub.length + 1).includes('·'))
 }
 
 // Only team- names: app-wide rules for .lead, .big or .small would otherwise reach the screens.
@@ -301,9 +308,9 @@ export function screenClass(isBig: boolean, role: string): string {
   return `team-screen ${isBig ? 'team-big' : 'team-small'}${role === 'lead' ? ' team-lead' : ''}`
 }
 
-// #team, each sub-Lead's channel (a tree team, L9), then every member.
+// #team, each sub-Lead's (and group Lead's) channel (a tree team, L9), then every member.
 export function tabs(members: TeamMember[]): string[] {
-  const subs = members.filter((m) => /^L\d+$/.test(m.label)).map((m) => `#${m.label}`)
+  const subs = members.filter((m) => /^L\d+(·G\d+)?$/.test(m.label)).map((m) => `#${m.label}`)
   return [CHANNEL, ...subs, ...members.map((m) => m.label)]
 }
 

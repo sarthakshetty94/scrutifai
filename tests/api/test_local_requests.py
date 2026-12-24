@@ -217,6 +217,16 @@ async def test_the_helper_gets_a_token_for_the_askers_agents(client, db):
     assert (await client.post(f"/local/helper/{rid}/token", headers=HELPER)).status_code == 409
 
 
+async def test_starting_a_teams_agents_again_gets_the_agents_token_too(client, db):
+    # Team saving: the team page's Start again asks the PC to start the agents again (`continue_team`).
+    rid = await _ask(client, kind="continue_team", payload={"team_id": "00000000-0000-4000-8000-000000000001"})
+    await client.post("/local/helper/claim", headers=HELPER)
+    r = await client.post(f"/local/helper/{rid}/token", headers=HELPER)
+    assert r.status_code == 200, r.text
+    _, row = await apitokens.user_for_token(db, r.json()["token"])
+    assert row.name == local.AGENT_TOKEN_NAME
+
+
 async def test_only_a_team_start_gets_a_token(client):
     rid = await _ask(client, kind="install_agent")
     await client.post("/local/helper/claim", headers=HELPER)
@@ -631,7 +641,7 @@ async def test_finished_requests_older_than_a_day_are_deleted(client, db):
 
 def test_the_words_a_person_reads_name_no_command():
     for text in (local.NOT_OPEN, local.STOPPED, local.KEY_LOST):
-        assert "scrutifai up" not in text and "(" not in text
+        assert "scrutifai up" not in text and "scrutifai start" not in text and "(" not in text
 
 
 def test_the_test_secret_is_long_enough_for_the_local_token_rule():

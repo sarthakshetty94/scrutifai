@@ -4,17 +4,22 @@
 // gives the middle its space and a slim Chat tab brings it back. Making a computer big opens its agent's chat tab. The
 // chat column also has a Files view. GET /teams/{id} is polled every 2 s while the team runs, every 3 s while its
 // computers save their files after the stop, then no more (feedPollMs). After the stop the page shows each computer
-// saving, the team's results, and the working files under a collapsed All files (docs/superpowers/plans/ws-g-report.md).
+// saving, the team's results, each computer's screen recording (components/team/Recordings.tsx), and the working files
+// under a collapsed All files (docs/superpowers/plans/ws-g-report.md). While the team is live, a computer that has
+// stopped shows its recording where its live screen was, once it is the big one.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import AllFiles, { DownloadButton, Spinner } from '../components/team/AllFiles'
 import ChatPanel from '../components/team/ChatPanel'
 import FilesPanel from '../components/team/FilesPanel'
 import MessageFlight from '../components/team/MessageFlight'
+import Recordings, { stoppedScreen } from '../components/team/Recordings'
+import EarlierRecordings from '../components/team/EarlierRecordings'
 import Overview, { ViewSwitch } from '../components/team/Overview'
 import TeamRail from '../components/team/TeamRail'
 import Results from '../components/team/Results'
 import ScreenCard from '../components/team/ScreenCard'
 import SetupPanel from '../components/team/SetupPanel'
+import StartAgain from '../components/team/StartAgain'
 import { VoiceBar, VoiceRing, type VoiceShown } from '../components/team/VoiceMode'
 import { realSource, type TeamSource } from '../components/team/source'
 import { isRtl, t } from '../i18n'
@@ -96,6 +101,7 @@ export default function TeamView({ id }: { id: string }) {
   const [seen, setSeen] = useState<Record<string, string | undefined>>({})
   const [overview, setOverview] = useState(false) // a tree team's Overview instead of Focus (L15)
   const [voice, setVoice] = useState<VoiceShown | null>(null) // voice mode on: its ring and bar go on the big screen
+  const [againNote, setAgainNote] = useState<string | null>(null) // after Start again: this PC's line about the agents
   // The owner's chosen chat width, kept as chosen; a narrower window only shrinks what is shown (chatW below).
   const [pref, setPref] = useState(() => storedChatWidth(readWidth(), Infinity))
   const [win, setWin] = useState(() => window.innerWidth)
@@ -232,6 +238,11 @@ export default function TeamView({ id }: { id: string }) {
             {t('Reconnecting…')}
           </span>
         )}
+        {againNote && !stopped && (
+          <span className="team-again-note" role="status">
+            {t(againNote)}
+          </span>
+        )}
         <span className="team-bar-fill" />
         {tree && !stopped && <ViewSwitch overview={overview} onChange={setOverview} />}
         {!stopped && <SetupPanel feed={feed} onSave={saveSetup} />}
@@ -263,12 +274,15 @@ export default function TeamView({ id }: { id: string }) {
               </div>
               {saving.length === 0 && <DownloadButton source={source} req={{ kind: 'zip', scope: 'all' }} label={t('Download everything')} text={t('Download everything')} />}
             </div>
+            {saving.length === 0 && !MOCK && <StartAgain id={id} name={feed.name} onStarted={load} onNote={setAgainNote} />}
             <ul className="team-saved-chips">
               {members.map((m) => (
                 <SavedChip key={m.label} m={m} />
               ))}
             </ul>
             <Results results={results} />
+            <Recordings source={source} members={members} />
+            {!MOCK && <EarlierRecordings id={id} />}
             <AllFiles source={source} members={members} />
           </div>
         ) : tree && overview ? (
@@ -305,6 +319,7 @@ export default function TeamView({ id }: { id: string }) {
                     onShow={() => undefined}
                     Screen={source.Screen}
                     overlay={voice && <VoiceBar v={voice} />}
+                    recording={stoppedScreen(source, bigMember)}
                   />
                 </div>
               )}

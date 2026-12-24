@@ -201,6 +201,10 @@ a.o1-btn:hover { text-decoration: none; }
 .o1-team-row { display: flex; align-items: center; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--o1-line); min-width: 0; }
 .o1-team-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .o1-team-main { flex: 1; min-width: 0; }
+/* A stopped team's row has up to three buttons: they go under the name when the box is too narrow for both. */
+.o1-team-row { flex-wrap: wrap; }
+.o1-team-main { flex-basis: 170px; }
+.o1-team-acts { display: flex; align-items: center; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-inline-start: auto; }
 .o1-team-main .o1-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 .o1-team-main .o1-dot { margin-inline-end: 8px; vertical-align: 1px; }
 .o1-meta { margin-top: 2px; font-size: 13px; line-height: 18px; color: var(--o1-muted); }
@@ -256,6 +260,12 @@ a.o1-btn:hover { text-decoration: none; }
 .o1-fields { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
 .o1-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 20px; font-weight: 500; color: var(--o1-muted); }
 .o1-fields .o1-btn { align-self: flex-start; }
+/* the Start a team box's experimental bigger team: a tick box, then the shape's five numbers */
+.o1-fields label.o1-check { flex-direction: row; align-items: center; gap: 8px; cursor: pointer; }
+.o1-fields label.o1-check input { width: auto; margin: 0; }
+.o1-shape { display: flex; flex-direction: column; gap: 8px; }
+.o1-shape p { margin: 0; }
+.o1-shape-counts { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
 .o1-box > .error, .o1-box > [role='status'] { margin-top: 12px; }
 .pr-list .pr-row-main select { margin-top: 4px; max-width: 320px; }
 

@@ -13,9 +13,9 @@ import { ChoiceError, findPack, imagesDir, loadPacks, PACK_ID, resolveChoice, sa
 import { join } from 'node:path';
 
 export const SAY = {
-  ownImage: (image: string) => `This install uses a set of programs of its own (${image}), so they are not chosen here. To choose them here, start it with: npx scrutifai up --apps recommended`,
-  notStarted: (names: string) => `ScrutifAI has not been started on this PC yet. Start it once first: npx scrutifai up --apps ${names}`,
-  notSetUpYet: 'ScrutifAI is not set up on this PC yet. Start it and choose: npx scrutifai up',
+  ownImage: (image: string) => `This install uses a set of programs of its own (${image}), so they are not chosen here. To choose them here, start it with: npx scrutifai start --apps recommended`,
+  notStarted: (names: string) => `ScrutifAI has not been started on this PC yet. Start it once first: npx scrutifai start --apps ${names}`,
+  notSetUpYet: 'ScrutifAI is not set up on this PC yet. Start it and choose: npx scrutifai start',
   keep: 'Computers that are running now keep the programs they started with. New computers get the new set.',
   already: (name: string) => `${name} is already on your computers.`,
   notChosen: (name: string) => `${name} is not one of your programs.`,
@@ -128,7 +128,7 @@ async function list(ctx: Ctx): Promise<number> {
   ctx.out('Add a program:     npx scrutifai apps add <name>');
   ctx.out('Remove a program:  npx scrutifai apps remove <name>');
   if (seen.has('failed')) ctx.out('"failed" programs could not be installed the last time. Try one again with: npx scrutifai apps add <name>');
-  if (seen.has('chosen')) ctx.out('"chosen" programs are set up the next time ScrutifAI starts: npx scrutifai up');
+  if (seen.has('chosen')) ctx.out('"chosen" programs are set up the next time ScrutifAI starts: npx scrutifai start');
   if (s.building) ctx.out(`The programs are being set up now${s.building.line ? `: ${s.building.line}` : '.'}`);
   return 0;
 }

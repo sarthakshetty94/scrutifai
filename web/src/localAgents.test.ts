@@ -20,6 +20,10 @@ import {
   serversOf,
   teamIdOf,
   teamPayload,
+  BIG_TEAM,
+  bigTeamError,
+  bigTeamLine,
+  limitsOf,
   type AgentState,
   type PcRequest,
 } from './localAgents.ts'
@@ -161,6 +165,48 @@ test('teamPayload: the task and each member\'s agent; a member with no choice ge
   assert.equal(teamPayload('T', ['claude|claude-opus-5-5'], choices, 'cloud').place, 'cloud')
   assert.equal(teamPayload('', ['claude|claude-opus-5-5'], choices, 'local'), null)
   assert.equal(teamPayload('T', [''], [], 'local'), null)
+})
+
+test('the experimental bigger team: its shape goes with the request, for this PC only', () => {
+  const choices = agentChoices(AGENTS)
+  const shape = { sub_leads: 2, workers_each: 1, lead_workers: 0, group_leads: 2, group_workers: 3 }
+  assert.deepEqual(teamPayload('T', ['claude|claude-opus-5-5'], choices, 'local', shape), {
+    task: 'T',
+    place: 'local',
+    members: [{ label: 'Lead', tool: 'claude', model: 'claude-opus-5-5' }],
+    layout: shape,
+  })
+  // ScrutifAI's servers have no such team: the shape is never sent there
+  assert.equal('layout' in teamPayload('T', ['claude|claude-opus-5-5'], choices, 'cloud', shape)!, false)
+  assert.equal('layout' in teamPayload('T', ['claude|claude-opus-5-5'], choices, 'local')!, false)
+  assert.deepEqual(BIG_TEAM, { sub_leads: 1, workers_each: 0, lead_workers: 0, group_leads: 2, group_workers: 2 })
+})
+
+test('the experimental bigger team: the form says what the shape needs and what this PC can run', () => {
+  const en = (m: { key: string; vars?: Record<string, number> } | null) => m && Object.entries(m.vars ?? {}).reduce((s, [k, v]) => s.split(`{${k}}`).join(String(v)), m.key)
+  assert.deepEqual(limitsOf({ pc: 6, plain: 6, deep: 6 }), { pc: 6, plain: 6, deep: 6 })
+  assert.deepEqual(limitsOf({ pc: null, plain: 16, deep: 52 }), { pc: null, plain: 16, deep: 52 })
+  assert.equal(limitsOf({ detail: 'Not Found' }), null)
+  assert.equal(limitsOf(null), null)
+  assert.equal(limitsOf({ pc: '6', plain: 6, deep: 6 }), null)
+  const six = { pc: 6, plain: 6, deep: 6 }
+  assert.equal(en(bigTeamLine(BIG_TEAM, six)), 'This team needs 8 computers. This PC can run 6 at once.')
+  assert.equal(en(bigTeamError(BIG_TEAM, six)), 'Choose a smaller team.')
+  assert.equal(en(bigTeamError({ ...BIG_TEAM, group_workers: 1 }, six)), null) // 1 + 1 + 2 x 2 = 6
+  assert.equal(en(bigTeamLine(BIG_TEAM, { pc: null, plain: 16, deep: 52 })), 'This team needs 8 computers. This PC can run 52 at once.')
+  assert.equal(en(bigTeamError({ ...BIG_TEAM, sub_leads: 0 }, six)), 'Group Leads need at least 1 sub-Lead.')
+  assert.equal(en(bigTeamError({ ...BIG_TEAM, group_leads: 0 }, six)), 'Workers per group Lead needs at least 1 group Lead.')
+})
+
+test('the Start a team box has the experimental bigger team: off at first, this PC only, never started when too big', () => {
+  const box = read('./components/o1/StartTeam.tsx')
+  assert.match(box, /useState\(false\) \/\/ the experimental bigger team: off until the user turns it on/)
+  assert.match(box, /api<unknown>\('GET', '\/local\/team-limits'\)/)
+  assert.match(box, /limits && here && \(/) // no limits (an older server, or not this PC): the choice is not shown
+  assert.match(box, /t\('Bigger team \(experimental\)'\)/)
+  assert.match(box, /t\('Every member is an AI agent that uses your own AI subscription\. A team of this size is not tested yet\.'\)/)
+  assert.match(box, /disabled=\{busy \|\| !task\.trim\(\) \|\| !!tooBig\}/)
+  assert.match(box, /teamPayload\(task, .*deep \? shape : undefined\)/)
 })
 
 test('teamIdOf: the new team\'s id from the PC\'s answer', () => {
@@ -348,6 +394,16 @@ const STRINGS = [
   "This PC",
   "ScrutifAI's servers",
   "Start team",
+  "Bigger team (experimental)",
+  "Sub-Leads",
+  "Workers per sub-Lead",
+  "Group Leads per sub-Lead",
+  "Workers per group Lead",
+  "Lead's own workers",
+  "Every member is an AI agent that uses your own AI subscription. A team of this size is not tested yet.",
+  "The Lead starts alone and builds the team up to this shape by itself.",
+  "This team needs {n} computers. This PC can run {max} at once.",
+  "Choose a smaller team.",
   "This PC did not finish that. Check that ScrutifAI's window is open on this PC, then try again.",
   "Done.",
   "Working on this PC…",

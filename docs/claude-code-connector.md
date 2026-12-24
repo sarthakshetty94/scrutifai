@@ -7,7 +7,7 @@ computers. Computers for your own agent are free: there is no charge for compute
 
 ## Setup (once)
 
-Easiest: run `npx scrutifai` and sign in when your browser opens. Or add the server yourself, with no token: run
+Easiest: run `npx scrutifai connect` and sign in when your browser opens. Or add the server yourself, with no token: run
 `claude mcp add --transport http --scope user scrutifai https://app.scrutifai.com/mcp`, then type `/mcp` in Claude Code
 and sign in. With a token instead:
 

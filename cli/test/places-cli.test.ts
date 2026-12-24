@@ -46,7 +46,7 @@ test('use local before ScrutifAI runs on this PC, use with a wrong name and use 
   const ctx = tempCtx();
   try {
     assert.equal(await main(['use', 'local'], ctx), 1);
-    assert.ok(ctx.lines.some((l) => /scrutifai up/.test(l)));
+    assert.ok(ctx.lines.some((l) => /scrutifai start/.test(l)));
     assert.equal(await main(['use', 'moon'], ctx), 1);
     assert.equal(await main(['use'], ctx), 1);
     assert.equal(ctx.lines.filter((l) => /local or cloud/.test(l)).length, 2);
@@ -111,7 +111,7 @@ test('status with no local place and no sign-in says how to get each', async () 
   try {
     assert.equal(await main(['status'], ctx), 0);
     const out = ctx.lines.join('\n');
-    assert.match(out, /This PC: +not set up.*scrutifai up/);
+    assert.match(out, /This PC: +not set up.*scrutifai start/);
     assert.match(out, /ScrutifAI's servers \(in use\): +https:\/\/app\.scrutifai\.com.*Not signed in.*scrutifai login/);
   } finally { ctx.cleanup(); }
 });
@@ -151,7 +151,7 @@ test('team on local with no token there does not start a cloud sign-in', async (
   savePlace(ctx, 'local', { api: DEAD, web: DEAD });
   try {
     assert.equal(await main(['team', 'Count the files', '--no-agents'], ctx), 1);
-    assert.ok(ctx.lines.some((l) => /scrutifai up/.test(l)));
+    assert.ok(ctx.lines.some((l) => /scrutifai start/.test(l)));
     assert.equal(cloud.requests.length, 0);
   } finally { await close(); }
 });
@@ -316,9 +316,9 @@ test('login --place local before ScrutifAI is set up on this PC, or while it is 
   savePlace(ctx, 'local', { api: DEAD, web: DEAD });
   try {
     assert.equal(await main(['login', '--place', 'local'], never), 1);
-    assert.match(never.lines.slice(-1)[0], /not set up on this PC yet\. Run: npx scrutifai up/);
+    assert.match(never.lines.slice(-1)[0], /not set up on this PC yet\. Run: npx scrutifai start/);
     assert.equal(await main(['login', '--place', 'local'], ctx), 1);
-    assert.match(ctx.lines.slice(-1)[0], /ScrutifAI on this PC did not answer\. Start it with: npx scrutifai up/);
+    assert.match(ctx.lines.slice(-1)[0], /ScrutifAI on this PC did not answer\. Start it with: npx scrutifai start/);
     assert.equal(cloud.requests.length, 0);
   } finally { never.cleanup(); await close(); }
 });

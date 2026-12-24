@@ -26,9 +26,18 @@ x-app-env: &app-env
   SCRUTIFAI_STORAGE_DIR: /data/storage
   # As many computers at once as this PC has slots for.
   SCRUTIFAI_MAX_CPU_RUNS: ${SCRUTIFAI_SLOTS:-1}
-  # The most computers one team may ever have. 16 is the biggest team there is: a Lead with 3 workers of its own
-  # and 3 sub-Leads with 3 workers each. A line in the .env file sets a smaller team.
-  SCRUTIFAI_TEAM_MAX_SEATS: ${SCRUTIFAI_TEAM_MAX_SEATS:-16}
+  # The most computers one team may ever have. A team is at most 16: a Lead with 3 workers of its own and 3 sub-Leads
+  # with 3 workers each. 52 is the biggest team with the experimental choice in Start a team, which gives each
+  # sub-Lead 3 group Leads with 3 workers each. No team is bigger than the computers at once above. A line in the .env
+  # file sets a smaller team.
+  SCRUTIFAI_TEAM_MAX_SEATS: ${SCRUTIFAI_TEAM_MAX_SEATS:-52}
+  # Off: a team runs until its owner stops it. A line SCRUTIFAI_EXTERNAL_IDLE_STOP=true in the .env file stops a team
+  # whose agents made no call for SCRUTIFAI_IDLE_MINUTES minutes. Its files are kept and it can be started again.
+  SCRUTIFAI_EXTERNAL_IDLE_STOP: ${SCRUTIFAI_EXTERNAL_IDLE_STOP:-false}
+  SCRUTIFAI_IDLE_MINUTES: ${SCRUTIFAI_IDLE_MINUTES:-15}
+  # A stopped team's kept files (each computer's home folder and the shared folder) are removed this many days after
+  # the team's last stop. Its chat, recordings and saved files stay. 0 keeps the files until the team is deleted.
+  SCRUTIFAI_KEEP_DAYS: ${SCRUTIFAI_KEEP_DAYS:-14}
 
 services:
   postgres:
@@ -104,6 +113,11 @@ services:
       # The list of known harmful packages (OpenSSF malicious-packages). The proxy downloads it at its first start
       # and once a day, and refuses package downloads until it has one. Kept here so a restart has it at once.
       - egress-data:/data
+    # The proxy's own settings folder, in memory. Its image declares a volume there, so with nothing mounted Docker
+    # made a new unnamed volume at every start. Nothing in it must outlive a start: the certificate is copied in from
+    # /certs each time. uid 1000 is the proxy's user in the image.
+    tmpfs:
+      - /home/mitmproxy/.mitmproxy:size=8m,uid=1000,gid=1000,mode=0700
     networks: [egress]
     restart: unless-stopped
 
@@ -128,9 +142,14 @@ services:
       SCRUTIFAI_HOST_AGENT_CONTAINER: ${SCRUTIFAI_PROJECT:-scrutifai-local}-host-agent
       # On your own PC a computer may run programs from its home and temp folders.
       SCRUTIFAI_RUN_NOEXEC: "0"
+      # A team's computer keeps its home folder on Docker's disk. No computer of a team starts while that disk, or
+      # the PC's drive under it, has less than this many GB free. 0 = no check.
+      SCRUTIFAI_MIN_FREE_GB: ${SCRUTIFAI_MIN_FREE_GB:-5}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - snapshot-spool:/spool
+      # An empty folder next to this file, only to read the free space of the PC's own drive (Docker's disk can say more).
+      - ./disk:/pc-disk:ro
     networks: [backend]
     depends_on:
       server:

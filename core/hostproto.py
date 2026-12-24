@@ -98,6 +98,11 @@ class StartRun(BaseModel):
     cpus: float | None = None
     memory: str | None = None
     pids_limit: int | None = None
+    # Team saving (api/team_continue.py, the open edition only): /home/agent is a named Docker volume of this run's own,
+    # and the team's shared folder is a volume too, both kept until the team is deleted (KeptFiles "remove"). A team
+    # that stopped, however it stopped, starts again with the same run ids and finds its files. False: /home/agent is a
+    # tmpfs and goes with the container, as before.
+    keep_home: bool = False
 
 
 class SendMessage(BaseModel):
@@ -212,6 +217,19 @@ class SaveFile(BaseModel):
     path: str  # an absolute path on the computer
 
 
+class KeptFiles(BaseModel):
+    """Team saving (api/team_continue.py): the volumes this host keeps for teams (StartRun.keep_home). `action`
+    "list": `Reply.data` is {"teams": {team id: {"shared": bytes or None, "homes": {run id: bytes or None}}}} for
+    `team_id`, or for every team when it is None (None for a size Docker could not tell). "remove": delete the kept
+    volumes of `team_id`; `Reply.data` is {"removed": [volume names]}. A volume a computer still uses is an error. A
+    host from before this message answers "bad message"."""
+
+    type: Literal["kept_files"] = "kept_files"
+    req_id: str
+    action: Literal["list", "remove"]
+    team_id: str | None = None
+
+
 class OpenTunnel(BaseModel):
     type: Literal["open_tunnel"] = "open_tunnel"
     req_id: str
@@ -237,6 +255,7 @@ Message = Annotated[
     | RunExec
     | SaveFiles
     | SaveFile
+    | KeptFiles
     | OpenTunnel,
     Field(discriminator="type"),
 ]

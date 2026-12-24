@@ -162,6 +162,89 @@ test('team --layout 3x3 sends the layout, with --gpu inside it', async () => {
   } finally { ctx.cleanup(); await api.close(); }
 });
 
+test('team --layout 2x1x2x3+1 sends the experimental third level: group Leads and their workers', async () => {
+  const { api, ctx } = await setup();
+  try {
+    assert.deepEqual(parseLayout('3x3x3x3+3'), { sub_leads: 3, workers_each: 3, lead_workers: 3, group_leads: 3, group_workers: 3 });
+    assert.deepEqual(parseLayout('1x0x2x2'), { sub_leads: 1, workers_each: 0, lead_workers: 0, group_leads: 2, group_workers: 2 });
+    // no group Leads asked for: the shape is the ordinary one, so the server reads it as it always did
+    assert.deepEqual(parseLayout('2x2x0x0+1'), { sub_leads: 2, workers_each: 2, lead_workers: 1 });
+    assert.throws(() => parseLayout('2x2x4x1'), /0 to 3/);
+    assert.throws(() => parseLayout('2x2x1'), /--layout is/);
+    assert.throws(() => parseLayout('0x0x2x2'), /group Leads need at least 1 sub-Lead/);
+    assert.throws(() => parseLayout('1x1x0x2'), /workers of a group Lead need at least 1 group Lead/);
+    assert.equal(await main(['team', 'Car', '--layout', '2x1x2x3+1', '--no-agents'], ctx), 0);
+    assert.deepEqual(api.requests.find((r) => r.path === '/teams')!.body.layout,
+      { sub_leads: 2, workers_each: 1, lead_workers: 1, group_leads: 2, group_workers: 3, gpu: false });
+    assert.equal(memberKey('L1·G2·W3'), 'l1-g2-w3');
+  } finally { ctx.cleanup(); await api.close(); }
+});
+
+test('tree: a group Lead starts with the sublead prompt one level down, its worker names its group Lead', async () => {
+  const { api, ctx } = await setup();
+  try {
+    const done = runTeam(ctx, { task: 'Build a car model', pollMs: 20,
+      layout: { sub_leads: 1, workers_each: 1, lead_workers: 0, group_leads: 2, group_workers: 2 }, autoStart: false });
+    await waitFor(() => agentPosts(api, 'Lead').length > 0);
+    const team = [...api.state.teams.values()][0];
+    const logDir = join(ctx.cwd, '.scrutifai', `team-${team.id}`);
+    const add = (label: string, role: string, task: string) => team.members.push({ label, role, run_id: `run-${memberKey(label)}`,
+      status: 'running', model: 'claude-haiku-5-5', task, agent: { state: 'none', detail: null } });
+    add('L1', 'sublead', 'Body team: shell and doors');
+    add('L1·G1', 'sublead', 'Doors group: four doors');
+    add('L1·G1·W1', 'worker', 'Front left door');
+    const lead = await waitFor(() => logLines(logDir, 'lead')[0]);
+    assert.match(lead.prompt, /each sub-Lead may also propose up to 3 group Leads/);
+    assert.doesNotMatch(lead.prompt, /at most 4 computers/);
+    const l1 = await waitFor(() => logLines(logDir, 'l1')[0]);
+    assert.match(l1.prompt, /Your role: sub-Lead L1/);
+    assert.match(l1.prompt, /under the main Lead/);
+    assert.match(l1.prompt, /you may propose\s+group Leads/);
+    assert.match(l1.prompt, /L1·G1, L1·G2, L1·G3/);
+    const g1 = await waitFor(() => logLines(logDir, 'l1-g1')[0]);
+    assert.match(g1.prompt, /Your role: group Lead L1·G1/);
+    assert.match(g1.prompt, /under the sub-Lead L1\./);
+    assert.match(g1.prompt, /Your group's channel is #L1·G1/);
+    assert.match(g1.prompt, /You are also in #L1 with the sub-Lead L1/);
+    assert.match(g1.prompt, /Doors group: four doors/);
+    assert.match(g1.prompt, /team_send to L1,/);
+    assert.match(g1.prompt, /team_post with channel #L1\./);
+    assert.doesNotMatch(g1.prompt, /the main Lead's proposal|team_send to Lead|propose\s+group Leads/);
+    assert.doesNotMatch(g1.prompt, /\{\{[A-Z_]+\}\}/);
+    const w = await waitFor(() => logLines(logDir, 'l1-g1-w1')[0]);
+    assert.match(w.prompt, /Your role: worker L1·G1·W1/);
+    assert.match(w.prompt, /your Lead is the group Lead L1·G1, not the main Lead/);
+    assert.match(w.prompt, /Your channel is #L1·G1/);
+    assert.match(w.prompt, /team_send to L1·G1\)/);
+    const cfg = JSON.parse(readFileSync(join(ctx.home, '.scrutifai', 'teams', team.id, 'mcp-l1-g1-w1.json'), 'utf8'));
+    assert.equal(cfg.mcpServers['scrutifai-team'].headers['X-ScrutifAI-Member'], 'run-l1-g1-w1');
+    team.stopped_at = new Date().toISOString();
+    assert.equal(await done, 0);
+  } finally { ctx.cleanup(); await api.close(); }
+});
+
+test('tree: a team without the experimental choice says nothing of group Leads', async () => {
+  const { api, ctx } = await setup();
+  try {
+    const done = runTeam(ctx, { task: 'Build a car model', pollMs: 20, layout: { sub_leads: 1, workers_each: 1, lead_workers: 0 } });
+    await waitFor(() => agentPosts(api, 'Lead').length > 0);
+    const team = [...api.state.teams.values()][0];
+    const logDir = join(ctx.cwd, '.scrutifai', `team-${team.id}`);
+    team.members.push({ label: 'L1', role: 'sublead', run_id: 'run-l1', status: 'running', model: 'claude-sonnet-5-5',
+      task: 'Body team', agent: { state: 'none', detail: null } });
+    const lead = await waitFor(() => logLines(logDir, 'lead')[0]);
+    const l1 = await waitFor(() => logLines(logDir, 'l1')[0]);
+    for (const p of [lead.prompt, l1.prompt]) {
+      assert.doesNotMatch(p, /group Lead/);
+      assert.doesNotMatch(p, /at most 4 computers/);
+      assert.doesNotMatch(p, /\{\{[A-Z_]+\}\}/);
+    }
+    assert.match(lead.prompt, /at most 3 sub-Leads and 3 workers of your own/);
+    team.stopped_at = new Date().toISOString();
+    assert.equal(await done, 0);
+  } finally { ctx.cleanup(); await api.close(); }
+});
+
 for (const autoStart of [true, false]) {
   test(`the Lead's and sub-Leads' prompts say auto start is ${autoStart ? 'on' : 'off'}`, async () => {
     const { api, ctx } = await setup();

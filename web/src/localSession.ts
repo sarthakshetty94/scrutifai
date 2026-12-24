@@ -7,7 +7,7 @@
 export const OPEN_FROM_ICON = 'Open ScrutifAI from its icon on the desktop'
 // The command-line tool's commands: open ScrutifAI signed in (a sign-in link works once, for a few minutes), and the start.
 export const NEW_LINK_COMMAND = 'npx scrutifai open'
-export const START_COMMAND = 'npx scrutifai up'
+export const START_COMMAND = 'npx scrutifai start'
 
 // Home's signed-out page in the open edition on this PC (pages/Home.tsx): the way back in, with NEW_LINK_COMMAND.
 // An install never shows that page (LocalGate is its signed-out page). The prototype does.

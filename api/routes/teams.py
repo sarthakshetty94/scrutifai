@@ -19,7 +19,8 @@ Start workers must be a person's press. The owner's #team post takes no token ei
   /teams/{id}/outputs?label=` one computer's saved files, `POST /teams/{id}/links` a signed link to a file or a zip.
   Signed links (or the sign-in) open `GET /teams/{id}/zip/{scope}` (streamed), `GET /teams/{id}/get/{label}/{path}`,
   `GET /teams/{id}/copy/{label}/{path}` (a live computer's Save files now copy) and `GET /teams/{id}/thumbs/{label}/{path}`
-  (api/team_results.py).
+  (api/team_results.py). `POST /teams/{id}/links` kind "recording" gives the link to a stopped computer's screen
+  recording, `GET /teams/{id}/recording/{label}`: the team page's player uses it, and `?download=1` saves it as a file.
 - `POST /teams/{id}/save-now` the signed-in owner's Save files now: a copy of each running computer's files, so zips
   download while the team is live (api.teams.save_now). A single big file needs no press: its download makes a copy of
   that one file when there is no current one (api.teams.download_file).
@@ -78,8 +79,8 @@ class AcceptIn(pydantic.BaseModel):
 
 
 class LinkIn(pydantic.BaseModel):
-    kind: str = pydantic.Field(max_length=10)  # file | zip
-    label: str | None = pydantic.Field(default=None, max_length=20)
+    kind: str = pydantic.Field(max_length=10)  # file | zip | recording
+    label: str | None = pydantic.Field(default=None, max_length=20)  # a file's or a recording's computer
     path: str | None = pydantic.Field(default=None, max_length=1000)  # a computer path
     rel: str | None = pydantic.Field(default=None, max_length=1000)  # a path among a computer's saved files
     scope: str | None = pydantic.Field(default=None, max_length=1000)  # a zip: all | results | <label>[/<folder>]
@@ -143,6 +144,9 @@ async def list_teams(user: User = Depends(token_or_account_user), db: AsyncSessi
 @router.get("/teams/{team_id}")
 async def get_team(team_id: str, user: User = Depends(token_or_account_user), db: AsyncSession = Depends(get_db)):
     team = await team_api.own_team(db, user, team_id)
+    from api import team_continue  # imports api.teams
+
+    await team_continue.settle(db, team)  # the open edition: a team whose computers are all gone shows as stopped
     out = await team_api.feed(db, team)
     await db.commit()
     return out
@@ -242,6 +246,15 @@ async def team_copy_file(
 ):
     team = await team_api.own_team(db, user, team_id)
     return await team_results.copy_file(request, db, team, label, path)
+
+
+@router.get("/teams/{team_id}/recording/{label}")
+async def team_recording(
+    request: Request, team_id: str, label: str, download: bool = False, user: User = Depends(file_user),
+    db: AsyncSession = Depends(get_db),
+):
+    team = await team_api.own_team(db, user, team_id)
+    return await team_results.recording(request, db, team, label, download)
 
 
 @router.post("/teams/{team_id}/save-now")

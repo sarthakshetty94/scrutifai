@@ -17,6 +17,7 @@ import { createInterface } from 'node:readline';
 import { CERT_FILES, certPair, certsBelong, certState, makeCertificate, MIXED, NOT_A_PAIR } from './cert.ts';
 import { loadLocalPlace, saveLocalPlace, scrutifaiDir, upLock } from './config.ts';
 import { badName, dk, IMAGE_NAME, lastLines, makePrivate } from './docker.ts';
+import { DOCKER_URL, offerDockerDesktop, startDockerDesktop, tellApp, type DockerHelp } from './docker_desktop.ts';
 import { downloadParts } from './download.ts';
 import type { Ctx } from './env.ts';
 import { checkGraphics, graphicsChange, GRAPHICS_KEY, graphicsLine, graphicsMode, graphicsState, lastCheck, rememberCheck,
@@ -30,7 +31,7 @@ import { PKG_ROOT } from './paths.ts';
 import { BUILT_HERE, partName as nameOf, PARTS as RELEASE_PARTS, releaseOf, type Release } from './release.ts';
 import { makeShortcut, type ShortcutOptions } from './shortcut.ts';
 
-export const DOCKER_URL = 'https://docs.docker.com/get-docker/';
+export { DOCKER_URL };
 
 /** The same defaults as deploy/open/docker-compose.yml (test/local.test.ts checks they agree). */
 export const DEFAULTS = {
@@ -129,9 +130,9 @@ export function parseEnv(text: string): Record<string, string> {
 }
 
 const ENV_HEADER = [
-  '# The settings of ScrutifAI on this PC. Made by: npx scrutifai up',
+  '# The settings of ScrutifAI on this PC. Made by: npx scrutifai start',
   '# Keep this file private: whoever has SCRUTIFAI_LOCAL_TOKEN can sign in to this install.',
-  '# You may change SCRUTIFAI_PORT and SCRUTIFAI_SLOTS (computers at once). Then run: npx scrutifai up',
+  '# You may change SCRUTIFAI_PORT and SCRUTIFAI_SLOTS (computers at once). Then run: npx scrutifai start',
   '# SCRUTIFAI_WEB_URL is set from SCRUTIFAI_PORT each time.',
   '# SCRUTIFAI_GRAPHICS_CARD is auto, on or off: change it on the Programs page of the app. SCRUTIFAI_GPU_SLOTS and',
   '# SCRUTIFAI_WSL_GPU are worked out from it at each start.',
@@ -194,6 +195,8 @@ export interface UpOptions extends StopOptions {
   apps?: Choice;
   /** Tests: the PC's memory in bytes, and how many health checks before giving up. */
   totalMem?: number; healthTries?: number;
+  /** Tests: how many looks at Docker after Docker Desktop was started, and whether a file is there (docker_desktop.ts). */
+  dockerTries?: number; fileThere?: (path: string) => boolean;
   /** Open ScrutifAI in a browser tab, not in a window of its own (--browser). */
   browser?: boolean;
   /** Make the desktop and menu icon after the first good start (shortcut.ts). The command passes its own entry file;
@@ -282,7 +285,7 @@ async function writeInstall(ctx: Ctx, docker: string, o: UpOptions, dockerMem: n
       ctx.out(`  ${VOLUMES.map((v) => `${project}_${v}`).join(', ')}`);
       return null;
     }
-    ctx.out('If you have a copy of that file, put it back and run this again: npx scrutifai up');
+    ctx.out('If you have a copy of that file, put it back and run this again: npx scrutifai start');
     ctx.out('Or start fresh. This deletes the old database and its saved files for good:');
     ctx.out(`  docker volume rm ${VOLUMES.map((v) => `${project}_${v}`).join(' ')}`);
     return null;
@@ -318,18 +321,34 @@ async function writeInstall(ctx: Ctx, docker: string, o: UpOptions, dockerMem: n
 }
 
 /** The docker command when Docker is installed and running, with the memory Docker has. Says what is wrong otherwise.
- *  `again`: the command to run again then. `hostApp`: the person is in the desktop app, which has a button for that. */
-export async function dockerReady(ctx: Ctx, again: string, o: { hostApp?: boolean } = {}): Promise<{ docker: string; mem?: number; old: boolean } | null> {
+ *  `again`: the command to run again then. `hostApp`: the person is in the desktop app, which has a button for that.
+ *  `help`: only `start` passes it. On Windows it then starts a Docker Desktop that is not running and waits for it,
+ *  and offers to install one that is missing (docker_desktop.ts). The other commands only say what is wrong. When
+ *  the person stops it with Ctrl+C (`signal`), null comes back and nothing more is said. */
+export async function dockerReady(ctx: Ctx, again: string, o: { hostApp?: boolean; help?: boolean } & Omit<DockerHelp, 'again' | 'hostApp'> = {}): Promise<{ docker: string; mem?: number; old: boolean } | null> {
   const desktop = ctx.platform !== 'linux';
   const then = o.hostApp ? `Then ${APP_AGAIN}.` : `Then run this again: ${again}`;
+  const helps = o.help === true && ctx.platform === 'win32';
+  const help: DockerHelp = { again, hostApp: o.hostApp, signal: o.signal, sleep: o.sleep, dockerTries: o.dockerTries, fileThere: o.fileThere };
   const docker = ctx.which('docker');
   if (!docker) {
     ctx.out('ScrutifAI runs its computers in Docker, and Docker is not installed on this PC.');
+    // The desktop app has a button for the install. At a terminal the person is asked. With nobody to ask, the
+    // lines below, as before.
+    if (helps && o.hostApp) { tellApp(ctx, help); return null; }
+    if (helps && (await offerDockerDesktop(ctx, help)) !== 'nobody') return null;
     ctx.out(`Install ${desktop ? 'Docker Desktop' : 'Docker Engine'} from: ${DOCKER_URL}`);
     ctx.out(then);
     return null;
   }
-  const info = await dk(ctx, docker, ['info', '--format', '{{.MemTotal}} {{.ServerVersion}}']);
+  const INFO = ['info', '--format', '{{.MemTotal}} {{.ServerVersion}}'];
+  let info = await dk(ctx, docker, INFO);
+  if (info.code !== 0 && helps) {
+    ctx.out('Docker is installed, but it is not running.');
+    const answer = await startDockerDesktop(ctx, docker, INFO, then, help);
+    if (!answer) return null;
+    info = answer;
+  }
   if (info.code !== 0) {
     ctx.out('Docker is installed, but it is not running.');
     ctx.out(desktop
@@ -601,7 +620,7 @@ async function stopAll(ctx: Ctx, docker: string, i: Install, o: StopOptions, ask
   if (agents.teams) ctx.out(`The agents of ${agents.teams} ${agents.teams === 1 ? 'team' : 'teams'} on this PC were stopped.`);
   for (const line of agents.notEnded) ctx.out(line);
   const kept = ended.lost ? 'Files saved before this are kept.' : 'Your saved files and settings are kept.';
-  ctx.out(o.hostApp ? kept : `${kept} Start it again with: npx scrutifai up`);
+  ctx.out(o.hostApp ? kept : `${kept} Start it again with: npx scrutifai start`);
   return 0;
 }
 
@@ -794,12 +813,12 @@ async function prepare(ctx: Ctx, docker: string, i: Install, o: { apps?: Choice;
   if (have === 'broken') {
     ctx.out(`The certificate files in ${certs} are not complete: ${CERT_FILES.join(' and ')} belong together.`);
     ctx.out(o.hostApp ? `Put the missing one back, or delete that folder and ${APP_AGAIN}.`
-      : 'Put the missing one back, or delete that folder and run this again: npx scrutifai up');
+      : 'Put the missing one back, or delete that folder and run this again: npx scrutifai start');
     return 'no';
   }
   if (have === 'ready' && !certsBelong(certs)) {
     ctx.out(MIXED);
-    ctx.out(`They are in ${certs}. Put back the two that belong together, or delete that folder and ${o.hostApp ? `${APP_AGAIN}.` : 'run this again: npx scrutifai up'}`);
+    ctx.out(`They are in ${certs}. Put back the two that belong together, or delete that folder and ${o.hostApp ? `${APP_AGAIN}.` : 'run this again: npx scrutifai start'}`);
     return 'no';
   }
   // Only the user may read the key. Done at every start: a start that was cut off may have left it as it was made.
@@ -807,7 +826,7 @@ async function prepare(ctx: Ctx, docker: string, i: Install, o: { apps?: Choice;
   if (have === 'none' && own) {
     ctx.out(`This install uses a set of programs of its own (${desktop}). It needs the certificate files that set was built with,`);
     ctx.out(`${CERT_FILES.join(' and ')}, in ${certs}`);
-    ctx.out(o.hostApp ? `Copy them there, then ${APP_AGAIN}.` : 'Copy them there, or name their folder: npx scrutifai up --certs <folder>');
+    ctx.out(o.hostApp ? `Copy them there, then ${APP_AGAIN}.` : 'Copy them there, or name their folder: npx scrutifai start --certs <folder>');
     return 'no';
   }
   if (have === 'none') {
@@ -816,7 +835,7 @@ async function prepare(ctx: Ctx, docker: string, i: Install, o: { apps?: Choice;
     if (!made.ok) {
       ctx.out('ScrutifAI could not make the certificate for this PC. Docker said:');
       ctx.out(made.why);
-      ctx.out(o.hostApp ? 'Press Try again.' : 'Try again with: npx scrutifai up');
+      ctx.out(o.hostApp ? 'Press Try again.' : 'Try again with: npx scrutifai start');
       return 'no';
     }
   }
@@ -871,7 +890,7 @@ async function start(ctx: Ctx, docker: string, i: Install, o: UpOptions, ...flag
       ctx.out(`Port ${i.port} is already in use on this PC.`);
       // The app has no place to type a port. The settings file has, and `up` keeps what is written there.
       ctx.out(o.hostApp ? `Close the program that uses it, or change SCRUTIFAI_PORT in this file, then ${APP_AGAIN}: ${i.envPath}`
-        : `Pick another one, for example: npx scrutifai up --port ${i.port + 1}`);
+        : `Pick another one, for example: npx scrutifai start --port ${i.port + 1}`);
     } else {
       ctx.out('Docker could not start ScrutifAI. Docker said:');
       ctx.out(lastLines(why));
@@ -1010,8 +1029,12 @@ async function setGraphicsNow(ctx: Ctx, mode: GraphicsMode, o: { signal?: AbortS
 }
 
 export async function up(ctx: Ctx, o: UpOptions): Promise<number> {
-  const ready = await dockerReady(ctx, 'npx scrutifai up', { hostApp: o.hostApp });
-  if (!ready) return 1;
+  const ready = await dockerReady(ctx, 'npx scrutifai start', { hostApp: o.hostApp, help: true, signal: o.signal, sleep: o.sleep, dockerTries: o.dockerTries, fileThere: o.fileThere });
+  if (!ready) {
+    // Ctrl+C while Docker Desktop was being installed or was starting
+    if (o.signal?.aborted) { ctx.out('Stopped. Nothing was started.'); return 0; }
+    return 1;
+  }
   const { docker } = ready;
   if (ready.old) {
     ctx.out('Docker on this PC is older than version 28. With it, a machine on the same network could reach the port of ScrutifAI.');
@@ -1023,7 +1046,7 @@ export async function up(ctx: Ctx, o: UpOptions): Promise<number> {
     if (o.apps !== undefined) {
       ctx.out(Array.isArray(o.apps)
         ? 'ScrutifAI is already running. To change the programs, run: npx scrutifai apps add NAME'
-        : `ScrutifAI is already running. To change the programs, close it first, then run: npx scrutifai up --apps ${o.apps}`);
+        : `ScrutifAI is already running. To change the programs, close it first, then run: npx scrutifai start --apps ${o.apps}`);
       return 1;
     }
     // Started a second time (the desktop icon was clicked again): when it runs and answers, open it, as `open` does.
@@ -1171,7 +1194,7 @@ export async function up(ctx: Ctx, o: UpOptions): Promise<number> {
   }
 }
 
-export const NOT_SET_UP = 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai up';
+export const NOT_SET_UP = 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai start';
 
 export async function down(ctx: Ctx, o: StopOptions = {}): Promise<number> {
   const i = readInstall(ctx);
@@ -1181,7 +1204,7 @@ export async function down(ctx: Ctx, o: StopOptions = {}): Promise<number> {
   phase = 'stopping';
   try {
     const code = await stopAll(ctx, ready.docker, i, o, true);
-    if (code === 0 && otherWindow(ctx)) ctx.out('The window where "npx scrutifai up" runs can be closed now.');
+    if (code === 0 && otherWindow(ctx)) ctx.out('The window where "npx scrutifai start" runs can be closed now.');
     return code;
   } finally { phase = 'idle'; }
 }
@@ -1219,7 +1242,7 @@ export async function update(ctx: Ctx, all: StopOptions & Pick<UpOptions, 'healt
     if (what) ctx.out(what);
     ctx.out(graphicsLine(graphics.state, graphics.waits));
     ctx.out('To open it, run: npx scrutifai open');
-    if (!otherWindow(ctx)) ctx.out('Your agents can only be started on this PC while this runs in a window: npx scrutifai up');
+    if (!otherWindow(ctx)) ctx.out('Your agents can only be started on this PC while this runs in a window: npx scrutifai start');
     return 0;
   } finally { phase = 'idle'; }
 }
@@ -1233,7 +1256,7 @@ export async function openApp(ctx: Ctx, o: { browser?: boolean; hostApp?: boolea
   if (!i) { ctx.out(o.hostApp ? 'ScrutifAI is not set up on this PC.' : NOT_SET_UP); return 1; }
   const h = await health(i);
   if (!h.ok) {
-    ctx.out(o.hostApp ? 'ScrutifAI is not running on this PC.' : 'ScrutifAI is not running on this PC. Start it with: npx scrutifai up');
+    ctx.out(o.hostApp ? 'ScrutifAI is not running on this PC.' : 'ScrutifAI is not running on this PC. Start it with: npx scrutifai start');
     return 1;
   }
   const link = signInLink(i, await codeClock(ctx, i, h.now));
@@ -1272,7 +1295,7 @@ export async function localStatus(ctx: Ctx, head = 'This PC:'): Promise<boolean>
   const ps = await dk(ctx, docker, composeArgs(i, 'ps', '-a', '--format', 'json'));
   if (ps.code !== 0) { ctx.out(`${head} Docker is not running, so ScrutifAI is stopped.`); return true; }
   const services = parseServices(ps.stdout).filter((s) => s.Service);
-  if (!services.length) { ctx.out(`${head} stopped. Start it with: npx scrutifai up`); return true; }
+  if (!services.length) { ctx.out(`${head} stopped. Start it with: npx scrutifai start`); return true; }
   ctx.out(`${head} ${i.url}`);
   const order = Object.keys(PARTS);
   const place = (s: Service) => (order.indexOf(s.Service!) + 1) || order.length + 1;

@@ -147,9 +147,11 @@ REC_DIR = "/rec"
 REC_RESERVE = 16 * 1024 * 1024
 REC_MIN_PART = 1024 * 1024
 # `set --` leaves /rec's block size, block count and free blocks in $1 $2 $3. A file system that reports no size
-# (count 0, or no answer) has no limit to keep to: the checks that use it are then skipped.
+# (count 0, or no answer) has no limit to keep to: the checks that use it are then skipped. So is one that reports
+# a size no disk has (13 digits of blocks or more, as a sandbox may for "no limit"): the sum below would run over
+# and come out negative, and no recording would start.
 _REC_SPACE = "set -- $(stat -f -c '%S %b %a' /rec 2>/dev/null); "
-_REC_SIZED = '[ "${2:-0}" -gt 0 ] 2>/dev/null'
+_REC_SIZED = '[ "${2:-0}" -gt 0 ] 2>/dev/null && [ "${#2}" -lt 13 ] && [ "${#3}" -lt 13 ]'
 # Each start writes the next part, /rec/part-001.mkv, part-002.mkv, ... A password pause ends a part.
 RECORDER_START = [
     "bash",
@@ -264,6 +266,7 @@ UPSTREAM_RETRY = "upstream_retry"
 EXECUTOR = "executor"  # the two sides of a two-model run. A run with one model has only this side
 ORCHESTRATOR = "orchestrator"
 HARNESS_ERROR = "harness_error"
+COMPUTER_LOST = "computer_lost"  # the container ended without a stop (RunSupervisor.lost)
 # Error reasons that mean the agent software itself is gone, so they end the run even during takeover.
 OUT_OF_CREDIT = "out of credit"  # the message of the gateway's 402 (api/routes/gateway.py)
 SIZE_LIMIT = "reached its size limit"  # the message of the gateway's 403 at the job's size limit, before its save step
@@ -619,7 +622,9 @@ class RunSupervisor:
         self.gpu = bool(profile.gpu)
         locked = self.msg.config.get("locked", False)
         if self.msg.team_id:
-            self.container = await self._run(self.runner.create, self.run_id, profile, locked, team=self.msg.team_id)
+            # Team saving (StartRun.keep_home): the member's home and the shared folder are kept volumes.
+            keep = {"keep": True} if getattr(self.msg, "keep_home", False) else {}
+            self.container = await self._run(self.runner.create, self.run_id, profile, locked, team=self.msg.team_id, **keep)
         else:
             self.container = await self._run(self.runner.create, self.run_id, profile, locked)
         resume = self.msg.resume
@@ -1132,6 +1137,16 @@ class RunSupervisor:
             await self._destroy()
             self._hand_over(snapshot)
             await self._send_final(RunStatus(run_id=self.run_id, status="done", reason=reason))
+
+    async def lost(self) -> None:
+        """The computer's container is gone without a stop (it was killed, ran out of memory, or Docker was closed).
+        Nothing can be read from it: what is left of it is removed and the run ends as failed, COMPUTER_LOST. Kept
+        volumes stay (team saving), so the team can be started again with its files."""
+        async with self._lock:
+            if self.finished:
+                return
+            log.warning("run %s: its computer is gone without a stop", self.run_id)
+            await self._fail(upload=False, reason=COMPUTER_LOST)
 
     async def _command(self, fn: Callable[[], Awaitable], reason: str = HARNESS_ERROR) -> None:
         async with self._lock:

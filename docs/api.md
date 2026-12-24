@@ -77,6 +77,21 @@ A team is a Lead computer and workers. Open the team page (`url`) to watch every
 | `POST /v1/teams/{id}/messages` | `{"text"}`: you write in #team. Every member's agent gets it as your instruction. |
 | `POST /v1/teams/{id}/stop` | Stop the workers, then the Lead. |
 
+### A stopped team, on your own PC
+
+These calls exist only in ScrutifAI on your own PC, and they are not under `/v1`. ScrutifAI's servers answer 404.
+
+| Method and path | What it does |
+|---|---|
+| `POST /teams/{id}/start-again` | Start a stopped team again: the same team, members, chat and page. Each computer gets its home folder and the shared folder back, and keeps its `run_id`. 200 with `{"id", "name", "watch_url", "members"}`. |
+| `GET /teams/{id}/kept` | What a stopped team keeps on the disk: `{"kept", "bytes", "can_start", "why", "message", "days_left", "kept_until", "kept_days", ...}`. `days_left` and `kept_until` say how long the kept folders stay. `kept_days` is set when they were removed after that many days. |
+| `GET /kept-teams` | The same in short for each of your stopped teams: `{"teams": {id: {"kept", "bytes", "can_start", "why", "days_left", "kept_days"}}}`. |
+| `DELETE /teams/{id}` | Delete a stopped team for good: its kept folders, chat, screen recordings and saved files. Only from the app, signed in: a token gets 401. |
+
+A refused start is `{"detail": {"code", "message", ...}}`, with the reason in plain words in `message`. Codes: `running`, `saving`, `not_kept` (nothing is kept, or the kept folders were removed after `kept_days` days), `files_missing` (`labels`), `no_room` (`needed`, `free`), `pc_full`, `disk_low` (`free_gb`, `min_gb`: the disk Docker uses is nearly full), `host_away`, `start_failed`.
+
+The MCP connector has the same start as the tool `start_team_again` `{"team_id"}`. It returns `team_id`, `watch_url` and the members with their run ids. A member of a team cannot call it.
+
 ## Errors
 
 Errors are JSON `{"detail": "..."}` in plain words.

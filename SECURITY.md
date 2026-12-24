@@ -16,13 +16,13 @@ This page covers the open edition of ScrutifAI, the one you run on your own comp
 - **Package downloads** from a computer (npm, PyPI, Go, crates.io) are checked against the OpenSSF list of known harmful packages, and a listed package is refused. The internet gate downloads the list from GitHub at its first start and once a day. Until it has one, package downloads are refused.
 - **The email sign-in used while ScrutifAI was built** (`X-Dev-User`) is off. `SCRUTIFAI_DEV_AUTH` turns it on, and then anyone who reaches the port can act as any user. Never set it on an install.
 
-Other programs and other people signed in to the same computer can reach `127.0.0.1`. They still need the secret, an unused link or one of your tokens. The sign-in link is on the command line of the browser or window that opens it. On Linux and Mac, another user of the computer could read it there and use it first. On Windows, any user of the computer can make a folder `C:\node_modules`, and when you type `npx scrutifai up`, npm looks for programs there first, before any of ScrutifAI's own code runs.
+Other programs and other people signed in to the same computer can reach `127.0.0.1`. They still need the secret, an unused link or one of your tokens. The sign-in link is on the command line of the browser or window that opens it. On Linux and Mac, another user of the computer could read it there and use it first. On Windows, any user of the computer can make a folder `C:\node_modules`, and when you type `npx scrutifai start`, npm looks for programs there first, before any of ScrutifAI's own code runs.
 
 Your browser sends the session cookie to every web server on this computer that you open under the same name, whatever its port. ScrutifAI opens as `127.0.0.1`. Do not run a web server you do not trust on the same computer.
 
 ## Agents that run on this computer
 
-- **The window where `npx scrutifai up` runs acts only on requests the signed-in owner makes in the app**: install an agent tool, start its sign-in, start a team's agents, sign in to ScrutifAI's servers, add ScrutifAI to one of your AI tools. It checks each request first and takes them only from the install on this computer.
+- **The window where `npx scrutifai start` runs acts only on requests the signed-in owner makes in the app**: install an agent tool, start its sign-in, start a team's agents, sign in to ScrutifAI's servers, add ScrutifAI to one of your AI tools. It checks each request first and takes them only from the install on this computer.
 - **A sign-in window that ScrutifAI opened is closed by ScrutifAI.** On Windows it runs Windows PowerShell with a fixed script, and stops only that window and its own programs. While the window is open, `~/.scrutifai/agents/sign-in-to-<account>.window.json` holds its process number, start time and a mark.
 - **Agent tools are installed from npm** into `~/.scrutifai/agents`, each at one exact version. Only those copies are run.
 - **The parts of ScrutifAI are downloaded only from the place its own code names**, unless `SCRUTIFAI_REGISTRY` or `SCRUTIFAI_VERSION` is set in the environment ScrutifAI is started from (the installed desktop app does not read them), which no web page, request or list of programs can do.
@@ -38,7 +38,7 @@ Your browser sends the session cookie to every web server on this computer that 
 
 ## Changing the secret
 
-Stop ScrutifAI first: press Ctrl+C in the window where `npx scrutifai up` runs, or run `npx scrutifai down`. Delete the line that starts with `SCRUTIFAI_LOCAL_TOKEN` in `~/.scrutifai/local/.env`, then run `npx scrutifai up`. It makes a new secret. Every browser is signed out, and every old sign-in link and token (`scr_...`) stops working. Connect your agents again. A secret you write yourself needs at least 32 characters.
+Stop ScrutifAI first: press Ctrl+C in the window where `npx scrutifai start` runs, or run `npx scrutifai down`. Delete the line that starts with `SCRUTIFAI_LOCAL_TOKEN` in `~/.scrutifai/local/.env`, then run `npx scrutifai start`. It makes a new secret. Every browser is signed out, and every old sign-in link and token (`scr_...`) stops working. Connect your agents again. A secret you write yourself needs at least 32 characters.
 
 ## The host agent has full control of Docker
 

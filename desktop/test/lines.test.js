@@ -5,7 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const { lineSplitter, isEventLine, readLine, redact, forScreen, dockerProblem, DOCKER_MISSING, DOCKER_STOPPED, MAX_LINE } = require('../src/lines.js');
+const { lineSplitter, isEventLine, readLine, redact, forScreen, dockerProblem, dockerIsBack, DOCKER_MISSING, DOCKER_STOPPED, DOCKER_RUNNING, MAX_LINE } = require('../src/lines.js');
 
 const LINK = 'http://127.0.0.1:8642/auth/local?code=1766500000.0123456789abcdef0123456789abcdef.aa11';
 const KEY = 'test-shared-value-0123456789abcdef';
@@ -126,6 +126,21 @@ test('the command-line tool still writes the sentences and the JSON line this ap
   assert.ok(local.includes(DOCKER_MISSING), 'the sentence for Docker not installed');
   assert.ok(local.includes(DOCKER_STOPPED), 'the sentence for Docker not running');
   assert.ok(local.includes("const APP_AGAIN = 'press Try again';"), 'in the app its sentences name the button Try again');
+  // Docker Desktop on Windows: started by the tool, and installed from the app's button (cli/src/docker_desktop.ts)
+  const desktop = fs.readFileSync(path.join(__dirname, '..', '..', 'cli', 'src', 'docker_desktop.ts'), 'utf8');
+  assert.ok(desktop.includes(`running: '${DOCKER_RUNNING}',`), 'the sentence for Docker that was started and answers');
+  assert.equal(dockerIsBack(DOCKER_RUNNING), true);
+  for (const other of ['Docker is running, but its Compose part is missing.', 'Docker is installed, but it is not running.', '', undefined]) assert.equal(dockerIsBack(other), false);
+  // the words of the app's buttons, as the tool names them, are the words on the buttons
+  const html = fs.readFileSync(path.join(__dirname, '..', 'src', 'start', 'start.html'), 'utf8');
+  assert.ok(desktop.includes("appButtons: 'Press Install Docker Desktop. Or install it yourself, then press Check again.',"));
+  assert.ok(desktop.includes("appAgain: 'Then press Check again.',"));
+  assert.ok(html.includes('<button id="install" type="button" class="primary" hidden>Install Docker Desktop</button>'));
+  const state = fs.readFileSync(path.join(__dirname, '..', 'src', 'state.js'), 'utf8');
+  assert.ok(state.includes("retryLabel: 'Check again'"));
+  // the command the button runs is one the tool has
+  const commands = fs.readFileSync(path.join(__dirname, '..', '..', 'cli', 'src', 'index.ts'), 'utf8');
+  assert.ok(commands.includes("case 'install-docker':"));
   // the lines of a first start, as the tests of the start screen use them
   const image = fs.readFileSync(path.join(__dirname, '..', '..', 'cli', 'src', 'image.ts'), 'utf8');
   for (const said of [

@@ -33,7 +33,7 @@ def test_security_md_names_every_way_in():
     assert "one time" in low and "five minutes" in low and "not in the link" in low  # the sign-in link (S3)
     assert "never after scrutifai restarts" in low  # L2: a restart forgets the used links, so it ends them all
     assert "?token=" not in text  # the link no longer holds the secret
-    assert "npx scrutifai open" in text and "npx scrutifai up" in text and "scrutifai status" not in text
+    assert "npx scrutifai open" in text and "npx scrutifai start" in text and "scrutifai status" not in text
     assert "SCRUTIFAI_ALLOWED_HOSTS" in text and "SCRUTIFAI_WEB_URL" in text  # the Host rule (S5)
     assert "agent computers and teams" in low  # what a scr_ token can do
     assert "SCRUTIFAI_HOST_TOKEN" in text and "SCRUTIFAI_FILE_LINK_SECRET" in text  # the two other ways in
@@ -122,7 +122,7 @@ def test_security_md_says_who_can_read_a_command_line():
     assert "on linux and mac, another user of the computer could read it there and use it first" in low
     # RF-1c: a typed start on a Windows PC with more than one user. npm's lookups come before ScrutifAI's own code
     assert "on windows, any user of the computer can make a folder `c:\\node_modules`" in low
-    assert "when you type `npx scrutifai up`, npm looks for programs there first, before any of scrutifai's own code runs" in low
+    assert "when you type `npx scrutifai start`, npm looks for programs there first, before any of scrutifai's own code runs" in low
     # ScrutifAI's own window keeps its sign-in apart from the user's browser
     assert "~/.scrutifai/local/app-window" in text and "apart from your browser" in low
 

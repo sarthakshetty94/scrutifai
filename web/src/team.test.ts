@@ -307,6 +307,7 @@ test('the team page styles live in team.css, none are left in index.css', () => 
 const TEAM_FILES = [
   './pages/TeamView.tsx', './components/team/ChatPanel.tsx', './components/team/FilesPanel.tsx', './components/team/ProposalCard.tsx',
   './components/team/ScreenCard.tsx', './components/team/AllFiles.tsx', './components/team/Results.tsx', './components/team/VoiceMode.tsx',
+  './components/team/Recordings.tsx',
 ]
 
 test('every string the team page passes to t() is in TEAM_STRINGS, so the locale test covers it', () => {

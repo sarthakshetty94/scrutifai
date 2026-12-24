@@ -264,7 +264,7 @@ test('a build that fails somewhere else: says what Docker said, keeps the choice
     p.w.onBuild = () => ({ out: step(6, 'alpha', 'ERROR'), result: fail('line 1\nERROR: failed to solve: no space left on device') });
     const r = await p.go({ apps: 'recommended' });
     assert.equal(r.ok, false);
-    assert.deepEqual(p.said.slice(1), ['The programs for your computers could not be set up. Docker said:', 'line 1\nERROR: failed to solve: no space left on device', 'Try again with: npx scrutifai up']);
+    assert.deepEqual(p.said.slice(1), ['The programs for your computers could not be set up. Docker said:', 'line 1\nERROR: failed to solve: no space left on device', 'Try again with: npx scrutifai start']);
     const saved = readApps(p.inst.dir);
     assert.equal(saved.choice, 'recommended');
     assert.deepEqual(saved.built?.packs, [], 'what is in the image did not change');
@@ -699,14 +699,14 @@ test('H3, H8: certificate files that do not belong together are never built into
     assert.equal(p.w.builds.length, 0);
     assert.deepEqual(p.said, [
       'The two certificate files do not belong together: the certificate in the key file is not the one in the other file.',
-      `They are in ${certs}. Put back the two that belong together, or delete that folder and run this again: npx scrutifai up`,
+      `They are in ${certs}. Put back the two that belong together, or delete that folder and run this again: npx scrutifai start`,
     ]);
     assert.deepEqual(r, { ok: false, message: 'The two certificate files do not belong together: the certificate in the key file is not the one in the other file. They are in the folder .scrutifai/local/certs of your user folder.' });
     // a file that is no certificate at all
     writeFileSync(join(certs, 'mitmproxy-ca-cert.pem'), 'hello');
     p.said.length = 0;
     const bad = await p.go({ apps: ['beta'] });
-    assert.deepEqual(p.said, [`The certificate file in ${certs} cannot be used. Delete that folder, then run: npx scrutifai up`]);
+    assert.deepEqual(p.said, [`The certificate file in ${certs} cannot be used. Delete that folder, then run: npx scrutifai start`]);
     assert.deepEqual(bad, { ok: false, message: 'The certificate file of this PC cannot be used. It is in the folder .scrutifai/local/certs of your user folder.' });
   } finally { p.done(); }
 });

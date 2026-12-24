@@ -58,6 +58,14 @@ def _decide(run: Run, host: Host | None, now: datetime) -> str | None:
     return None
 
 
+async def _idle_as_a_team(db: AsyncSession, run: Run) -> bool:
+    if run.team_id is None:
+        return False
+    from api import team_continue  # imports the API's modules, and this one
+
+    return await team_continue.idle_as_a_team(db, run)
+
+
 async def _reap_run(db: AsyncSession, hub, run_id: uuid.UUID, now: datetime) -> tuple[uuid.UUID, str] | None:
     run = (
         await db.execute(select(Run).where(Run.id == run_id).with_for_update().execution_options(populate_existing=True))
@@ -67,6 +75,8 @@ async def _reap_run(db: AsyncSession, hub, run_id: uuid.UUID, now: datetime) -> 
         return None
     host = await db.get(Host, run.host_id, populate_existing=True) if run.host_id is not None else None
     action = _decide(run, host, now)
+    if action == "idle" and await _idle_as_a_team(db, run):
+        action = None  # the open edition: its team is stopped as a whole, never one member alone
     if action is None:
         await db.rollback()
         return None

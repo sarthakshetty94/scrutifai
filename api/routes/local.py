@@ -6,6 +6,7 @@ the helper claims, does the work and reports.
 
 - `POST /local/requests` {kind, payload} -> {id}. The signed-in owner (never a `scr_` token: agents hold one).
 - `GET /local/requests/{id}` -> {id, kind, status: queued|running|done|failed, message, result}. The asker only.
+- `GET /local/team-limits` -> {pc, plain, deep}: how big a team may be on this PC, for the Start a team form.
 - `POST /local/helper/claim` -> {id, kind, payload}, the oldest queued request, or 204.
 - `POST /local/helper/{id}/progress` {message}: a line for the page while the request runs.
 - `POST /local/helper/{id}/beat`: "still working". The helper sends it every 20 s for each request it works on.
@@ -51,6 +52,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from api import local_auth
+from api import teams as team_api
 from api.auth import LOCAL_IDENTITY, account_user, user_for_email
 from api.local_auth import local_helper
 from core import apitokens
@@ -79,7 +81,8 @@ AGENT_TOKEN_NAME = "Agents on this PC"
 HELPER_TOKEN_NAME = "This PC"  # the command-line tool's own token, as the Connect page lists it
 TEAM_KIND = "start_team"
 CONNECT_KIND = "connect_tool"
-TOKEN_KINDS = (TEAM_KIND, CONNECT_KIND)  # the kinds whose helper work needs the asker's token
+CONTINUE_KIND = "continue_team"  # team saving: the agents of a team that was started again (api/team_continue.py)
+TOKEN_KINDS = (TEAM_KIND, CONTINUE_KIND, CONNECT_KIND)  # the kinds whose helper work needs the asker's token
 # The owner's own AI tools the command-line tool can add ScrutifAI to (cli/src/connect/targets.ts TARGETS, kept equal
 # by a test): payload `target` -> the tool's name. The tool's token is named by `connect_token_name`.
 CONNECT_TOOL_NAMES = {
@@ -243,6 +246,14 @@ async def ask(body: RequestIn, user: User = Depends(account_user), db: AsyncSess
     return {"id": str(row.id)}
 
 
+@router.get("/local/team-limits")
+async def team_limits(user: User = Depends(account_user), db: AsyncSession = Depends(get_db)):
+    """How big a team may be on this PC, for the Start a team form: {"pc": the computers this PC runs at once (null:
+    not set), "plain": the most for a team with a Lead, sub-Leads and workers, "deep": the most with the experimental
+    group Leads} (api.teams.limits)."""
+    return await team_api.limits(db, user)
+
+
 @router.get("/local/requests/{request_id}")
 async def read(request_id: str, user: User = Depends(account_user), db: AsyncSession = Depends(get_db)):
     rid = _uuid(request_id)
@@ -360,8 +371,8 @@ async def done(request_id: str, body: DoneIn, _: None = Depends(local_helper), d
 async def agent_token(request_id: str, _: None = Depends(local_helper), db: AsyncSession = Depends(get_db)):
     """A `scr_` token of the asker. Only while the helper works on the request.
 
-    `start_team`: for the agents the helper starts on the PC (the launcher signs in to /teams and /mcp with it). The
-    helper keeps it in the user's own folder.
+    `start_team` and `continue_team`: for the agents the helper starts on the PC (the launcher signs in to /teams and
+    /mcp with it). The helper keeps it in the user's own folder.
     `connect_tool`: for the one AI tool the request names (payload `target`, one of CONNECT_TOOL_NAMES). The helper
     writes it into that tool's own settings. Its name is `connect_token_name`. Nothing is ended here: the tokens
     made before under that name are ended when the helper says the tool holds the new one (`done`). Which token

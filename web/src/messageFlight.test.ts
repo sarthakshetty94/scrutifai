@@ -207,6 +207,28 @@ test('tree edges: one connector line per member with a parent on the page', () =
   assert.deepEqual(xy(edges[0]), ['500,200', '500,215', '250,215', '250,230'])
 })
 
+test('third level: a group Lead hangs under its sub-Lead, its workers under it, in the sub-Lead group colour', () => {
+  assert.equal(treeParent('L1·G1'), 'L1')
+  assert.equal(treeParent('L1·G2·W3'), 'L1·G2')
+  assert.equal(flightTint('L2·G1'), flightTint('L2'))
+  assert.equal(flightTint('L2·G1·W3'), flightTint('L2'))
+  assert.equal(flightTint('L1·G3·W1'), '#0e9384')
+  const box = { ...BOX, 'L1·G1': { x: 150, top: 650, bottom: 700 }, 'L1·G1·W1': { x: 150, top: 720, bottom: 770 } }
+  const geo: TreeGeo = {
+    port: (p) => (box[p] ? { x: box[p].x, y: box[p].bottom } : null),
+    top: (c) => (box[c] ? { x: box[c].x, y: /^L\d+$/.test(c) ? 230 : box[c].top } : null),
+  }
+  const labels = [...TREE.map((m) => m.label), 'L1·G1', 'L1·G1·W1']
+  assert.equal(treeEdges(labels, geo).length, 10)
+  const up = treePath('L1·G1·W1', 'Lead', geo)
+  assert.deepEqual(xy(up)?.[0], '150,720')
+  assert.deepEqual(xy(up)?.at(-1), '500,200')
+  // a post in a group Lead's channel reaches its own workers only
+  const members = labels.map(member)
+  assert.deepEqual(receivers(msg('L1·G1', '#L1·G1'), members), ['L1·G1·W1'])
+  assert.deepEqual(receivers(msg('L1', '#L1'), members), ['L1·W1', 'L1·W2', 'L1·W3', 'L1·G1'])
+})
+
 test('focus path: out to the track, along it, in to the receiver', () => {
   assert.deepEqual(xy(focusPath({ x: 300, y: 100 }, { x: 318, y: 600 }, 306)), ['300,100', '306,100', '306,600', '318,600'])
   // from a tiny tile in the middle of the rail: the piece under its neighbours is hidden

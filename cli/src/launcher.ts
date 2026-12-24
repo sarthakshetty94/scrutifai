@@ -25,7 +25,8 @@ import { ensurePinnedTools } from './agents/tools.ts';
 import { isModelId, isTeamId } from './agents/validate.ts';
 import { sameStart, SELF_STARTED, startTimes } from './procs.ts';
 import { detectHarnesses, HARNESSES, memberKey, modelsOf, spawnAgent, writePlanFiles, type Found, type LaunchPlan, type MemberSetup, type Model } from './harnesses/index.ts';
-import { buildPrompt, startingNote } from './prompts.ts';
+import { buildPrompt, DEEP_LEAD, groupLeadsNote, leadOf, startingNote } from './prompts.ts';
+import { againPlan, CONTINUE_NOTE, CONTINUE_RESUME, saveMember, type AgentsAgain } from './continue.ts';
 import {
   backoffMs, classifyExit, CrashCounter, DEFAULT_POLICY, probeUrl, probeUrlOf, RESTART_NOTE, RESUME_PROMPT, resumeArgs,
   sessionIdOf, wait, type ExitVerdict, type ReconnectPolicy,
@@ -42,16 +43,29 @@ interface Member {
 interface Feed {
   id: string; name: string; stopped_at: string | null; watch_url?: string; url?: string; task?: string | null;
   models?: Model[]; members: Member[]; layout_text?: string | null; setup?: { auto_start: boolean } | null;
+  layout?: { group_leads?: number } | null;
 }
 
-/** The team shape the owner asks for: sub-Leads, workers per sub-Lead, the Lead's own workers, one GPU worker. */
-export interface Layout { sub_leads: number; workers_each: number; lead_workers: number; gpu?: boolean }
+/** The team shape the owner asks for: sub-Leads, workers per sub-Lead, the Lead's own workers, one GPU worker. The
+ *  experimental third level (ScrutifAI on your own PC only): group Leads per sub-Lead, and workers per group Lead. */
+export interface Layout {
+  sub_leads: number; workers_each: number; lead_workers: number; gpu?: boolean; group_leads?: number; group_workers?: number;
+}
 
-/** `--layout 3x3` (3 sub-Leads with 3 workers each), `2x2+1` (and 1 worker of the Lead's own), `0x0+3`. */
+/** `--layout 3x3` (3 sub-Leads with 3 workers each), `2x2+1` (and 1 worker of the Lead's own), `0x0+3`. Experimental:
+ *  `2x1x2x3` (each of the 2 sub-Leads also has 2 group Leads with 3 workers each), `3x3x3x3+3` (the full 52). */
 export function parseLayout(text: string): Layout {
-  const m = text.trim().match(/^([0-3])x([0-3])(?:\+([0-3]))?$/i);
-  if (!m) throw new Error('--layout is <sub-Leads>x<workers each>[+<Lead\'s own workers>], each 0 to 3, like 3x3 or 2x2+1');
-  return { sub_leads: Number(m[1]), workers_each: Number(m[2]), lead_workers: Number(m[3] ?? 0) };
+  const m = text.trim().match(/^([0-3])x([0-3])(?:x([0-3])x([0-3]))?(?:\+([0-3]))?$/i);
+  if (!m) {
+    throw new Error('--layout is <sub-Leads>x<workers each>[+<Lead\'s own workers>], each 0 to 3, like 3x3 or 2x2+1. '
+      + 'Experimental, on your own PC: <sub-Leads>x<workers each>x<group Leads each>x<workers per group Lead>, like 2x1x2x3');
+  }
+  const layout: Layout = { sub_leads: Number(m[1]), workers_each: Number(m[2]), lead_workers: Number(m[5] ?? 0) };
+  const groupLeads = Number(m[3] ?? 0);
+  const groupWorkers = Number(m[4] ?? 0);
+  if (groupLeads && !layout.sub_leads) throw new Error('--layout: group Leads need at least 1 sub-Lead, like 1x0x2x2');
+  if (groupWorkers && !groupLeads) throw new Error('--layout: workers of a group Lead need at least 1 group Lead, like 1x0x2x2');
+  return groupLeads ? { ...layout, group_leads: groupLeads, group_workers: groupWorkers } : layout;
 }
 
 /** Where a team runs: a ScrutifAI server's addresses and the token its agents use (contract C4's place). */
@@ -68,6 +82,11 @@ export interface TeamOpts {
   members?: MemberChoice[];
   /** Called once the team exists, before its agents start. */
   onCreated?: (team: { id: string; watchUrl: string }) => void;
+  /** With `attach`: the team was stopped and started again (team saving). Every member's agent is started again,
+   *  the Lead's too: resumed where its tool can, else fresh with a note of what happened (continue.ts). */
+  continued?: boolean;
+  /** With `continued`: called once, when the agents were started again. */
+  onAgents?: (agents: AgentsAgain) => void;
   /** False: do not open the watch link in the browser (the app that asked is already open). */
   open?: boolean;
   /** The launcher runs inside the helper (the app's Start a team form), not in a window of its own: its process is
@@ -299,7 +318,9 @@ class Launcher {
     return { why: `the worker names no model and the team does not say which agent tool its Lead runs: start the launcher with --model <id> (connected: ${ids})` };
   }
 
-  async start(feed: Feed, m: Member, watchUrl: string): Promise<void> {
+  /** Start a member's agent. `again`: its team was stopped and started again, so it resumes its session where its
+   *  tool can. Says how it went: `resumed`, `fresh` (a new session), or `none` (not started; the reason was said). */
+  async start(feed: Feed, m: Member, watchUrl: string, again = false): Promise<'resumed' | 'fresh' | 'none'> {
     this.handled.add(m.label);
     const key = memberKey(m.label);
     let pick = this.choose(m, feed);
@@ -308,7 +329,7 @@ class Launcher {
     if (!pick.found) {
       this.ctx.out(`${m.label}: agent not started: ${pick.why}`);
       if (!this.noAgents) await this.report(feed.id, m.label, 'failed', pick.why ?? 'unknown');
-      return;
+      return 'none';
     }
     const setup: MemberSetup = {
       label: m.label, runId: m.run_id, mcpUrl: this.mcp, token: this.token, model: pick.model,
@@ -322,18 +343,21 @@ class Launcher {
       const why = (e as Error).message;
       this.ctx.out(`${m.label}: agent not started: ${why}`);
       if (!this.noAgents) await this.report(feed.id, m.label, 'failed', why);
-      return;
+      return 'none';
     }
     const workers = feed.members.filter((x) => x.role === 'worker').map((x) => x.label);
     const brief = feed.task ?? '';
     const role = m.role === 'lead' ? 'lead' : m.role === 'sublead' ? 'sublead' : 'worker';
-    const group = m.label.match(/^(L\d+)/)?.[1];
+    // A Lead below the main Lead talks in its own channel; a worker in its Lead's.
+    const group = role === 'sublead' ? m.label : leadOf(m.label);
+    const deep = Boolean(feed.layout?.group_leads);
     const prompt = buildPrompt(role, {
       LABEL: m.label, RUN_ID: m.run_id, TEAM_NAME: feed.name, TEAM_ID: feed.id,
       TEAM_LIST: feed.members.map((x) => `- ${x.label} (${x.role}), run ${x.run_id}`).join('\n'),
       TEAM_URL: watchUrl, WORKERS: workers.length ? workers.join(', ') : 'none yet: propose them with propose_workers',
       BRIEF: brief, TASK: m.task ?? brief, MODELS: modelList(this.models),
       CHANNEL: group ? `#${group}` : '#team', LEADER: group ?? 'Lead',
+      DEEP: deep ? DEEP_LEAD : '', GROUPS: deep && role === 'sublead' ? groupLeadsNote(m.label) : '',
       STARTING: startingNote(feed.setup, feed.layout_text),
       LAYOUT: feed.layout_text ? `The owner asked for this layout: ${feed.layout_text}. Propose exactly that.`
         : 'The owner named no layout: choose the shape the work needs (most work needs no sub-Leads).',
@@ -349,20 +373,41 @@ class Launcher {
       `${envPart}${joinLine(plan.file, plan.args)} < "${promptFile}" > "${log}" 2> "${err}"   (working folder: ${plan.cwd})\n`, 'utf8');
     if (this.noAgents) {
       this.ctx.out(`${m.label}  computer ${m.run_id}  (agent not started: --no-agents)`);
-      return;
+      return 'none';
     }
     const spec: AgentSpec = { member: m, harness: pick.found.harness.id, plan, fake: pick.found.fake, prompt, promptFile, log, err };
+    // Written down for a later start again of the team (continue.ts): the tool and model this member runs.
+    saveMember(this.dirs.priv, { hosted: this.hosted, cwd: this.ctx.cwd }, m.label, spec.harness, pick.model);
+    // Started again after the team was stopped: the same command with the tool's resume option and one line, or (no
+    // session to resume) the whole prompt again and a note of what happened. The log goes on in the same file.
+    const back = again ? againPlan(spec.harness, plan.args, log) : null;
+    let firstWords = promptFile;
+    if (back) {
+      firstWords = join(this.dirs.priv, `continue-${key}.md`);
+      writeFileSync(firstWords, back.session ? CONTINUE_RESUME : prompt + CONTINUE_NOTE, 'utf8');
+    }
     let entry: AgentEntry;
     try {
-      entry = this.spawn(spec, plan.args, promptFile);
+      entry = this.spawn(spec, back?.args ?? plan.args, firstWords);
     } catch (e) {
       const why = `${pick.found.harness.name} could not start: ${(e as Error).message}`;
       this.ctx.out(`${m.label}: ${why}`);
       await this.report(feed.id, m.label, 'failed', why);
-      return;
+      return 'none';
     }
     this.ctx.out(`${m.label}  ${pick.found.harness.name} (${pick.model})  pid ${entry.pid}  log ${log}`);
+    if (back) {
+      this.ctx.out(back.session ? `${m.label}'s agent resumed (session ${back.session}).`
+        : `${m.label}'s agent started with its prompt and a note (no session to resume).`);
+    }
     await this.report(feed.id, m.label, 'started', null, pick.entry); // the model it really runs: its tag shows it
+    return back?.session ? 'resumed' : 'fresh';
+  }
+
+  /** The members this PC still runs an agent for, by the team's own file: a launcher from before the stop that has
+   *  not ended yet. Read before this launcher writes the file. */
+  stillRunning(): string[] {
+    return readPids(this.pidFile).filter((p) => p.label !== 'launcher' && isAlive(p.pid)).map((p) => p.label);
   }
 
   /** Follow each running agent's log: when it grew (any event, thinking included), tell ScrutifAI at most every
@@ -588,7 +633,25 @@ export async function runTeam(ctx: Ctx, opts: TeamOpts): Promise<number> {
     return 0;
   }
 
-  if (!opts.attach) {
+  if (opts.attach && opts.continued) {
+    // The team was stopped and started again: every computer that comes back gets its agent back, the Lead's too.
+    const running = launcher.stillRunning();
+    ctx.out('Waiting for the computers to start…');
+    const feed = await waitRunning(api, teamId, (f) => f.members.filter((m) => !ENDED.has(m.status)), startTimeout, Math.min(pollMs, 2000));
+    const agents: AgentsAgain = { resumed: [], fresh: [], failed: [] };
+    for (const m of feed.members.filter((x) => x.status === 'running')) {
+      if (running.includes(m.label)) { launcher.handled.add(m.label); continue; } // never two agents for one member
+      const how = await launcher.start(feed, m, watchUrl, true);
+      (how === 'resumed' ? agents.resumed : how === 'fresh' ? agents.fresh : agents.failed).push(m.label);
+    }
+    if (running.length) agents.running = running;
+    opts.onAgents?.(agents);
+    if (running.length) {
+      // Their own launcher still runs and keeps them: a second one would end them when it ends.
+      ctx.out(`The agents of ${running.join(', ')} still run on this PC. Nothing was started twice.`);
+      if (!agents.resumed.length && !agents.fresh.length) return 0;
+    }
+  } else if (!opts.attach) {
     ctx.out('Waiting for the Lead\'s computer to start…');
     const feed = await waitRunning(api, teamId, (f) => f.members.filter((m) => m.role === 'lead'), startTimeout, Math.min(pollMs, 2000));
     for (const m of feed.members.filter((x) => x.role === 'lead')) await launcher.start(feed, m, watchUrl);

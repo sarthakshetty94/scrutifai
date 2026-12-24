@@ -337,7 +337,7 @@ async def test_upload_link_works_with_curl_style_put(client, db, hub):
 
 
 async def test_the_link_of_a_stopped_computer_is_a_page_the_web_app_has(client, db, hub, monkeypatch):
-    """The run page belongs to an add-on's web app. With no add-on a stopped computer's link is its team page."""
+    """A stopped computer's link is its team page, with or without an add-on: no web app has a run page."""
     user, headers = await _token(db)
     run = await _run(db, user, status="rating_pending")
     team = Team(user_id=user.id)
@@ -350,7 +350,7 @@ async def test_the_link_of_a_stopped_computer_is_a_page_the_web_app_has(client, 
     assert f"watch: https://app.example.com/teams/{team.id}" in text and "/runs/" not in text
     monkeypatch.setattr(settings, "addon", "hosted")
     text = text_of(await call(client, headers, "list_outputs", {"run_id": str(run.id)}))
-    assert f"watch: https://app.example.com/runs/{run.id}" in text
+    assert f"watch: https://app.example.com/teams/{team.id}" in text and "/runs/" not in text
 
 
 async def test_stop_and_outputs(client, db, hub):

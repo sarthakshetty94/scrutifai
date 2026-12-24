@@ -55,7 +55,7 @@ test('apps: a pack that could not be installed, and one that is chosen but not b
     forget(p);
     await run(p);
     assert.ok(p.ctx.lines.includes('  chosen     beta   Beta (600 MB): A 3D program.'));
-    assert.ok(p.ctx.lines.includes('"chosen" programs are set up the next time ScrutifAI starts: npx scrutifai up'));
+    assert.ok(p.ctx.lines.includes('"chosen" programs are set up the next time ScrutifAI starts: npx scrutifai start'));
   } finally { p.done(); }
 });
 
@@ -66,9 +66,9 @@ test('apps before ScrutifAI was ever started here: the list, nothing marked, and
     assert.equal(await run(p), 0);
     assert.equal(p.ctx.lines[0], 'The programs your computers can have.');
     assert.ok(p.ctx.lines.includes('             beta   Beta (600 MB): A 3D program.'));
-    assert.equal(p.ctx.lines.at(-1), 'ScrutifAI is not set up on this PC yet. Start it and choose: npx scrutifai up');
+    assert.equal(p.ctx.lines.at(-1), 'ScrutifAI is not set up on this PC yet. Start it and choose: npx scrutifai start');
     assert.equal(await run(p, 'add', 'beta'), 1);
-    assert.equal(p.ctx.lines.at(-1), 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai up');
+    assert.equal(p.ctx.lines.at(-1), 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai start');
   } finally { p.done(); }
 });
 
@@ -170,7 +170,7 @@ test('apps add without Docker, with an install that has a desktop image of its o
     assert.equal(await run(own, 'add', 'beta'), 1);
     assert.deepEqual(own.ctx.lines, [APPS_SAY.ownImage('scrutifai-desktop:l1')]);
     assert.equal(APPS_SAY.ownImage('scrutifai-desktop:l1'),
-      'This install uses a set of programs of its own (scrutifai-desktop:l1), so they are not chosen here. To choose them here, start it with: npx scrutifai up --apps recommended');
+      'This install uses a set of programs of its own (scrutifai-desktop:l1), so they are not chosen here. To choose them here, start it with: npx scrutifai start --apps recommended');
     forget(own);
     assert.equal(await run(own), 0);
     assert.equal(own.ctx.lines.at(-1), APPS_SAY.ownImage('scrutifai-desktop:l1'));
@@ -180,7 +180,7 @@ test('apps add without Docker, with an install that has a desktop image of its o
   try {
     rmSync(join(fresh.inst.dir, 'certs'), { recursive: true });
     assert.equal(await run(fresh, 'add', 'beta'), 1);
-    assert.deepEqual(fresh.ctx.lines, ['ScrutifAI has not been started on this PC yet. Start it once first: npx scrutifai up --apps beta']);
+    assert.deepEqual(fresh.ctx.lines, ['ScrutifAI has not been started on this PC yet. Start it once first: npx scrutifai start --apps beta']);
   } finally { fresh.done(); }
   const p = pc();
   try {
@@ -257,7 +257,7 @@ test('appsStatus: nothing chosen yet, a build under way, an install with an imag
     assert.deepEqual((await appsStatus(p.ctx)).building, { line: 'Getting Beta, 1 of 2' });
     rmSync(join(p.inst.dir, '.env'));
     const none = await appsStatus(p.ctx);
-    assert.deepEqual([none.available, none.reason, none.packs.length], [false, 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai up', 5]);
+    assert.deepEqual([none.available, none.reason, none.packs.length], [false, 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai start', 5]);
   } finally { p.done(); }
   const own = pc({ image: 'scrutifai-desktop:l1' });
   try {

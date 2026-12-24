@@ -59,9 +59,9 @@ export function pathRule(tool: string, path: string, platform: NodeJS.Platform =
   return `${tool}(${p}/**)`;
 }
 
-/** The labels ScrutifAI gives: Lead, W1, L1, L1·W2 (api/teams.py). */
-const GIVEN_LABEL = /^(Lead|W\d{1,4}|L\d{1,4}|L\d{1,4}·W\d{1,4})$/;
-/** A member's file name part: Lead -> lead, L1·W2 -> l1-w2. Each member's own within a team: any other label
+/** The labels ScrutifAI gives: Lead, W1, L1, L1·W2, and in the experimental third level L1·G2, L1·G2·W3 (api/teams.py). */
+const GIVEN_LABEL = /^(Lead|W\d{1,4}|L\d{1,4}(·G\d{1,4})?(·W\d{1,4})?)$/;
+/** A member's file name part: Lead -> lead, L1·W2 -> l1-w2, L1·G2·W3 -> l1-g2-w3. Each member's own within a team: any other label
  *  (W1 and w1, W 1 and W-1, a label with no ASCII letter) folds to a name another label can fold to as well, and a
  *  Gemini member's start empties the folder named after it. Such a label gets a part made from its exact text. */
 export const memberKey = (label: string): string => {

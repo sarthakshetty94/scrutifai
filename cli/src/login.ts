@@ -48,7 +48,7 @@ export async function deviceLogin(ctx: Ctx, opts: DeviceLoginOpts = {}): Promise
   try {
     start = await postForm(`${cfg.api}/oauth/device`, { client_id: CLIENT_ID, client_name: 'ScrutifAI CLI' });
   } catch (e) {
-    if (place === 'local') throw new Error('ScrutifAI on this PC did not answer. Start it with: npx scrutifai up');
+    if (place === 'local') throw new Error('ScrutifAI on this PC did not answer. Start it with: npx scrutifai start');
     throw e;
   }
   if (start.status !== 200 || !start.body.device_code) {

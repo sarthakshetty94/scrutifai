@@ -12,6 +12,7 @@ import { activePlace, isPlaceName, loadConfig, loadPlaces, NO_LOCAL, noSignIn, P
   type Config, type PlaceName } from './config.ts';
 import { placeServers, runConnect } from './connect/index.ts';
 import { TARGETS } from './connect/targets.ts';
+import { installDockerCommand } from './docker_desktop.ts';
 import { defaultCtx, type Ctx } from './env.ts';
 import './helper_apps.ts';
 import './helper_cloud.ts';
@@ -21,6 +22,7 @@ import { GRAPHICS_MODES, isGraphicsMode } from './graphics.ts';
 import { detectHarnesses } from './harnesses/index.ts';
 import { isLoopback, runHelper } from './helper.ts';
 import { parseLayout, runTeam, runWorker, stopTeam } from './launcher.ts';
+import { continueTeam } from './agents/continue-team.ts';
 import { down, interruptAction, localPhase, localStatus, openApp, openInstall, up, update } from './local.ts';
 import { deviceLogin, logout } from './login.ts';
 import { choiceFromText } from './packs.ts';
@@ -34,9 +36,11 @@ const HELP = `ScrutifAI: give your AI agent its own computers. Watch them work.
 
 Usage: npx scrutifai [command]
 
-  (no command)          Sign in if needed, then connect the AI tools on this computer.
-  up                    Start ScrutifAI on this PC (needs Docker) and open it in a window of its own, signed in.
+  (no command)          The first time, asks where ScrutifAI should run: on this PC (start) or on ScrutifAI's
+                        servers (connect). After that: sign in if needed, then connect the AI tools on this computer.
+  start                 Start ScrutifAI on this PC (needs Docker) and open it in a window of its own, signed in.
                         The first time, it also puts a ScrutifAI icon on your desktop and in the app menu.
+                        "up" is the older name of "start" and still works.
       --port <n>        The app's port on this PC (default 8642).
       --slots <n>       How many computers may run at once (default: from this PC's memory).
       --apps <choice>   The programs your computers have: recommended, basic, or names with commas
@@ -51,6 +55,8 @@ Usage: npx scrutifai [command]
       --host-app        For the ScrutifAI desktop app, which starts this itself: open nothing and make no icon,
                         write the sign-in link as one line of JSON, stop when the input closes or says "stop".
                         The first start asks nothing and takes the basic programs. No line names a command.
+  install-docker        On Windows: install Docker Desktop, which "start" needs. It comes from Docker with its own
+                        terms. This asks first, and you accept Docker's terms yourself. "start" offers the same.
   open                  Open ScrutifAI on this PC in a window of its own, signed in. Takes --browser too.
   down                  Stop ScrutifAI on this PC. Running computers save their files first.
       --force           Do not ask before ending computers whose files could not be saved.
@@ -81,9 +87,15 @@ Usage: npx scrutifai [command]
       --gpu             With --workers: W1 gets a GPU computer when one is free. With --layout: one worker needs a GPU.
       --layout <shape>  The team's shape: <sub-Leads>x<workers each>[+<Lead's own workers>], like 3x3 (13 computers).
                         The Lead proposes it, and each proposal that fits starts by itself (auto start).
+                        Experimental, with ScrutifAI on your own PC: a third level of Leads,
+                        <sub-Leads>x<workers each>x<group Leads each>x<workers per group Lead>[+<Lead's own workers>],
+                        like 2x1x2x3 (21 computers). Not tested at this size yet. Every member is an AI agent that
+                        uses your own AI subscription, and a team never has more computers than your PC runs at once.
       --no-auto-start   With --layout: you press Start workers for each proposal instead.
       --attach <id>     Start agents for the workers of a team that already exists.
                         With --model, also for its Lead when no agent runs for it.
+      --continue <id>   Start a stopped team again: its computers with their files, its chat, and its agents.
+                        Programs installed outside the home folder are not kept.
       --no-agents       Make the team and write the agents' files, start no agent.
   worker --team <id> --label <W1>
                         Start one member's agent on this computer and wait for it.
@@ -103,12 +115,59 @@ Settings: ~/.scrutifai/config.json. SCRUTIFAI_API and SCRUTIFAI_WEB override the
 async function ensureToken(ctx: Ctx): Promise<string> {
   const cfg = loadConfig(ctx);
   if (cfg.token) return cfg.token;
-  // The place in use answers the browser sign-in: the servers, or ScrutifAI on this PC (`up` saves no token for it).
+  // The place in use answers the browser sign-in: the servers, or ScrutifAI on this PC (`start` saves no token for it).
   return deviceLogin(ctx, { place: activePlace(ctx) });
 }
 
 /** What a new user types in their AI tool first (the same words on the app's Connect page). */
 export const FIRST_ASK = 'Use ScrutifAI to make a spreadsheet of the 10 largest countries.';
+
+/** The question of `npx scrutifai` with no command, on a PC where nothing says yet where ScrutifAI should run. One
+ *  text, handed to the terminal whole: where there is no terminal to ask on, none of it is printed. */
+export const WHERE_QUESTION = [
+  'Where should ScrutifAI run?',
+  '  1. On this PC. Your computers run here, in Docker.',
+  "  2. On ScrutifAI's servers. You sign in, and your AI tools use the computers there.",
+  'Type 1 or 2, then press Enter: ',
+].join('\n');
+
+/** Why `npx scrutifai` with no command does not ask where ScrutifAI should run, or null when it asks:
+ *   option     an option came with it (--tool, --dry-run, --place, ...): those are options of `connect`
+ *   named      SCRUTIFAI_PLACE, SCRUTIFAI_API or SCRUTIFAI_WEB names the place or its address for this run
+ *   this-pc    ScrutifAI has run on this PC: `start` saved this PC's address when it got as far as running. A
+ *              settings file alone is a first start that did not finish, so the person is asked again
+ *   signed-in  a sign-in to ScrutifAI's servers is saved
+ *  In each of these the command does what it always did: sign in if needed, then connect the AI tools. */
+export function whyNoQuestion(ctx: Ctx, optionGiven: boolean): 'option' | 'named' | 'this-pc' | 'signed-in' | null {
+  if (optionGiven) return 'option';
+  if (ctx.env.SCRUTIFAI_PLACE || ctx.env.SCRUTIFAI_API || ctx.env.SCRUTIFAI_WEB) return 'named';
+  const places = loadPlaces(ctx);
+  if (places.local) return 'this-pc';
+  if (places.cloud.token) return 'signed-in';
+  return null;
+}
+
+/** Ask where ScrutifAI should run. `start` or `connect`: the command to go on with. `connect` also when there is
+ *  nobody to ask (no terminal). `none`: three answers that were no choice. `stopped`: Ctrl+C at the question. */
+async function askWhere(ctx: Ctx, signal?: AbortSignal): Promise<'start' | 'connect' | 'none' | 'stopped'> {
+  if (!ctx.ask) return 'connect';
+  for (let n = 0; n < 3; n++) {
+    const a = await ctx.ask(WHERE_QUESTION);
+    if (a === null) return signal?.aborted ? 'stopped' : 'connect';
+    const t = a.trim().toLowerCase().replace(/\s+/g, ' ');
+    if (t === '1' || t === 'pc' || t === 'this pc' || t === 'on this pc') {
+      ctx.out('To start ScrutifAI on this PC another time, run: npx scrutifai start');
+      return 'start';
+    }
+    if (t === '2' || t === 'servers' || t === "scrutifai's servers" || t === "on scrutifai's servers") {
+      ctx.out("To use ScrutifAI's servers another time, run: npx scrutifai connect");
+      return 'connect';
+    }
+    if (n < 2) ctx.out("Type 1 for this PC, or 2 for ScrutifAI's servers.");
+  }
+  ctx.out("Nothing was chosen. For this PC, run: npx scrutifai start   For ScrutifAI's servers, run: npx scrutifai connect");
+  return 'none';
+}
 
 /** The wait of `up --wait-on-error`: until Enter, until Ctrl+C (the signal), or until there is nothing to read from.
  *  Only at a terminal: an input that is not one (a pipe a starting program keeps open and never writes to) has
@@ -124,7 +183,7 @@ export function enterPressed(signal?: AbortSignal, input: NodeJS.ReadableStream 
   });
 }
 
-/** For `up --host-app`: call `stop` once, when the line `stop` arrives on the input or the input ends. The ScrutifAI
+/** For `up --host-app` and `install-docker --host-app`: call `stop` once, when the line `stop` arrives on the input or the input ends. The ScrutifAI
  *  desktop app starts `up` without a console, and Windows has no Ctrl+C for such a program: the app stops it by
  *  closing this pipe. An app that crashed closes it too, so nothing it started is left half alive. */
 export function stopOnInput(input: NodeJS.ReadableStream, stop: () => void): void {
@@ -155,6 +214,7 @@ export async function main(argv: string[], ctx: Ctx, o: { signal?: AbortSignal;
         help: { type: 'boolean', short: 'h' }, version: { type: 'boolean', short: 'v' },
         tool: { type: 'string' }, 'dry-run': { type: 'boolean' }, 'with-token': { type: 'boolean' },
         name: { type: 'string' }, workers: { type: 'string' }, model: { type: 'string' }, attach: { type: 'string' },
+        continue: { type: 'string' },
         'no-agents': { type: 'boolean' }, gpu: { type: 'boolean' }, layout: { type: 'string' }, 'no-auto-start': { type: 'boolean' }, team: { type: 'string' }, label: { type: 'string' },
         api: { type: 'string' },
         place: { type: 'string' },
@@ -170,20 +230,27 @@ export async function main(argv: string[], ctx: Ctx, o: { signal?: AbortSignal;
     return 2;
   }
   const { values: v, positionals: pos } = parsed;
-  const cmd = pos[0];
+  let cmd = pos[0];
   if (v.help || cmd === 'help') { ctx.out(HELP); return 0; }
   if (v.version) { ctx.out(version()); return 0; }
   try {
+    // No command: `connect`, as it always was. Only on a PC where nothing says yet where ScrutifAI should run, and
+    // with someone to ask, the person chooses between this PC (`start`) and ScrutifAI's servers (`connect`) first.
+    if (cmd === undefined) {
+      const where = whyNoQuestion(ctx, Object.keys(v).length > 0) === null ? await askWhere(ctx, o.signal) : 'connect';
+      if (where === 'stopped') { ctx.out('Stopped. Nothing was changed.'); return 0; }
+      if (where === 'none') return 1;
+      cmd = where;
+    }
     if (v.place !== undefined) {
       ctx = withPlace(ctx, v.place);
     } else if (!ctx.env.SCRUTIFAI_PLACE) {
       // A team remembers the place it was started on (config.ts teamPlace): stop, worker and --attach go there.
-      const team = cmd === 'stop' ? pos[1] : cmd === 'worker' ? v.team : cmd === 'team' ? v.attach : undefined;
+      const team = cmd === 'stop' ? pos[1] : cmd === 'worker' ? v.team : cmd === 'team' ? v.attach ?? v.continue : undefined;
       const remembered = team ? teamPlace(ctx, team) : undefined;
       if (remembered) ctx = withPlace(ctx, remembered);
     }
     switch (cmd) {
-      case undefined:
       case 'connect': {
         const dryRun = Boolean(v['dry-run']);
         const onThisPc = Boolean(loadPlaces(ctx).local);
@@ -227,7 +294,8 @@ export async function main(argv: string[], ctx: Ctx, o: { signal?: AbortSignal;
         if (!v['no-open'] && !(place === 'local' && await openInstall(ctx, web))) ctx.openUrl(web);
         return 0;
       }
-      case 'up': {
+      case 'start':
+      case 'up': { // the older name of `start`: the desktop icon and the desktop app start it by that name
         let code: number;
         try {
           const port = v.port === undefined ? undefined : Number(v.port);
@@ -261,6 +329,12 @@ export async function main(argv: string[], ctx: Ctx, o: { signal?: AbortSignal;
           await (o.waitForEnter ?? (() => enterPressed(o.signal)))();
         }
         return code;
+      }
+      case 'install-docker': {
+        const hostApp = Boolean(v['host-app']);
+        // the desktop app ends an install that still downloads by closing this command's input, as it ends `up`
+        if (hostApp && o.stop) stopOnInput(o.input ?? process.stdin, o.stop);
+        return await installDockerCommand(ctx, { hostApp, signal: o.signal });
       }
       case 'open':
         return await openApp(ctx, { browser: Boolean(v.browser), hostApp: Boolean(v['host-app']) });
@@ -301,6 +375,10 @@ export async function main(argv: string[], ctx: Ctx, o: { signal?: AbortSignal;
         return 0;
       }
       case 'team': {
+        if (v.continue) { // team saving: a stopped team, started again with its files, chat and agents
+          await ensureToken(ctx);
+          return await continueTeam(ctx, v.continue, { signal: o.signal });
+        }
         if (!v.attach && !pos.slice(1).join(' ').trim()) throw new Error('give the task: npx scrutifai team "what the team should do"');
         await ensureToken(ctx);
         const workers = v.workers === undefined ? undefined : Number(v.workers);
@@ -319,7 +397,7 @@ export async function main(argv: string[], ctx: Ctx, o: { signal?: AbortSignal;
       case 'status':
         return await status(ctx);
       case 'helper': {
-        // `scrutifai up` runs the helper itself. This is the helper alone, for an install started another way.
+        // `scrutifai start` runs the helper itself. This is the helper alone, for an install started another way.
         // The address comes only from --api, never from the saved settings or SCRUTIFAI_API: those can name
         // ScrutifAI's servers, and the local token must never be sent there.
         if (!v.api || !isLoopback(v.api)) throw new Error('give this PC\'s ScrutifAI address: npx scrutifai helper --api http://127.0.0.1:8000');
@@ -359,7 +437,7 @@ async function status(ctx: Ctx): Promise<number> {
       // Set up here with `up`: its parts and computers (local.ts). Otherwise only the address that was saved.
       installed = await localStatus(ctx, label);
       if (!places.local) {
-        if (!installed) ctx.out(`${label} not set up. To run ScrutifAI on this PC: npx scrutifai up`);
+        if (!installed) ctx.out(`${label} not set up. To run ScrutifAI on this PC: npx scrutifai start`);
         continue;
       }
     }

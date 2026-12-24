@@ -48,14 +48,18 @@ def test_it_is_the_open_edition_with_the_local_sign_in_only():
 
 
 def test_a_team_may_be_as_big_as_the_biggest_team_there_is():
-    """On the user's own PC nothing but the PC's slots limits a team: the setting is the full tree (api/teams.py),
-    and a line in the .env file makes it smaller."""
+    """On the user's own PC nothing but the PC's slots limits a team: the setting is the full tree with the
+    experimental group Leads (api/teams.py), and a line in the .env file makes it smaller. A team without that choice
+    is at most the full tree with two levels of Leads, whatever the setting (api.teams.owner_seats)."""
     from api import teams
 
-    full = teams.layout_size({k: teams.GROUP_MAX for k in teams.LAYOUT_KEYS})
-    assert full == 16
+    assert teams.layout_size({k: teams.GROUP_MAX for k in teams.LAYOUT_KEYS}) == 16 == teams.TREE_MAX
+    full = teams.layout_size({k: teams.GROUP_MAX for k in (*teams.LAYOUT_KEYS, *teams.DEEP_KEYS)})
+    assert full == 52 == teams.DEEP_MAX
     for service in ("server", "worker"):
         assert _env(service)["SCRUTIFAI_TEAM_MAX_SEATS"] == f"${{SCRUTIFAI_TEAM_MAX_SEATS:-{full}}}"
+        # The computers this PC runs at once: no team has more (api.teams.pc_computers).
+        assert _env(service)["SCRUTIFAI_MAX_CPU_RUNS"] == "${SCRUTIFAI_SLOTS:-1}"
 
 
 def test_the_worker_does_not_get_the_secrets_only_the_server_uses():
@@ -91,10 +95,11 @@ def test_only_the_host_agent_holds_dockers_control_socket_and_no_service_has_ext
         for key in ("cap_add", "pid", "ipc", "devices", "security_opt"):
             assert key not in service, (name, key)
         assert service["restart"] == "unless-stopped", name
-    # Only the proxy's certificate folder comes from the PC's own files, and it is read-only.
+    # Only two folders come from the PC's own files, both read-only: the proxy's certificate folder, and one empty
+    # folder for the host agent, which reads the free space of the PC's drive from it (team saving).
     binds = {name: [v for v in s.get("volumes", []) if str(v).startswith((".", "/", "~"))] for name, s in SERVICES.items()}
     assert binds["egress"] == ["./certs:/certs:ro"]
-    assert binds["host-agent"] == ["/var/run/docker.sock:/var/run/docker.sock"]
+    assert binds["host-agent"] == ["/var/run/docker.sock:/var/run/docker.sock", "./disk:/pc-disk:ro"]
     assert not any(v for name, v in binds.items() if name not in ("egress", "host-agent"))
 
 
@@ -188,3 +193,39 @@ def test_the_published_images_say_what_they_are_and_not_what_they_are_built_on()
         # the base image's own facts are cleared, not kept
         for name in ("version", "revision", "created"):
             assert labels[f"org.opencontainers.image.{name}"] == "", (path, name)
+
+
+def test_the_team_saving_settings_reach_the_services_that_read_them():
+    """SCRUTIFAI_KEEP_DAYS is the server's (its reaper loop ends kept files), SCRUTIFAI_MIN_FREE_GB the host agent's
+    (it refuses a start on a nearly full disk). Both have a default, so an install from before them starts."""
+    assert _env("server")["SCRUTIFAI_KEEP_DAYS"] == "${SCRUTIFAI_KEEP_DAYS:-14}"
+    assert _env("worker")["SCRUTIFAI_KEEP_DAYS"] == "${SCRUTIFAI_KEEP_DAYS:-14}"
+    assert _env("host-agent")["SCRUTIFAI_MIN_FREE_GB"] == "${SCRUTIFAI_MIN_FREE_GB:-5}"
+    example = (OPEN / ".env.example").read_text(encoding="utf-8")
+    for line in ("# SCRUTIFAI_KEEP_DAYS=14", "# SCRUTIFAI_MIN_FREE_GB=5", "# SCRUTIFAI_EXTERNAL_IDLE_STOP=false",
+                 "# SCRUTIFAI_IDLE_MINUTES=15"):
+        assert re.search(rf"^{re.escape(line)}$", example, re.M), line
+
+
+def test_the_host_agent_can_read_the_free_space_of_the_pcs_own_drive():
+    """Docker Desktop keeps Docker's disk in a file on the PC's drive, and that disk can say it has more room than the
+    drive has. So the host agent also gets one empty folder of the PC, read-only, to read the drive's free space
+    from (host_agent/main.py `docker_disk_free`). Never the certificate folder: its key is not the host agent's."""
+    mounts = SERVICES["host-agent"]["volumes"]
+    assert "./disk:/pc-disk:ro" in mounts
+    assert not any("certs" in m for m in mounts)
+    assert sorted(mounts) == sorted(["/var/run/docker.sock:/var/run/docker.sock", "snapshot-spool:/spool", "./disk:/pc-disk:ro"])
+    assert re.search(r"^\s*# .*free space.*\n\s*- \./disk:/pc-disk:ro$", COMPOSE_TEXT, re.M)  # one line says why
+
+
+def test_the_proxy_leaves_no_unnamed_volume_behind():
+    """The proxy's image declares a volume at its settings folder. With nothing mounted there, Docker makes a new
+    unnamed volume at every start and never removes it. The folder holds nothing that must outlive a start (the
+    certificate is copied in from /certs each time, proxy/Dockerfile), so it is a small memory folder of the
+    proxy's own user (uid 1000 in the image)."""
+    egress = SERVICES["egress"]
+    assert egress["tmpfs"] == ["/home/mitmproxy/.mitmproxy:size=8m,uid=1000,gid=1000,mode=0700"]
+    assert not any(".mitmproxy" in v for v in egress["volumes"])
+    assert "./certs:/certs:ro" in egress["volumes"]
+    dockerfile = (ROOT / "proxy" / "Dockerfile").read_text(encoding="utf-8")
+    assert "conf=/home/mitmproxy/.mitmproxy" in dockerfile and 'cp /certs/mitmproxy-ca.pem /certs/mitmproxy-ca-cert.pem "$conf/"' in dockerfile

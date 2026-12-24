@@ -64,6 +64,7 @@ function run() {
   let view = null; // ScrutifAI's own pages
   let tray = null;
   let tool = null; // `scrutifai up`
+  let installer = null; // `scrutifai install-docker`, while the button's install runs
   let slowStop = null; // the wait before a stop offers Close anyway
   let leaving = false; // the app is closing: windows may close
   let linkWanted = false; // the page did not load: the next Open asks for a fresh link
@@ -108,6 +109,7 @@ function run() {
       case 'start-screen': dropView(); showWindow(); break;
       case 'stop-child': if (tool) tool.stop(); break;
       case 'spawn': startUp(); break;
+      case 'install-docker': installDocker(); break;
       case 'exit-app': leave(); break;
       default: break;
     }
@@ -134,9 +136,33 @@ function run() {
     if (!ended) tool = started;
   }
 
+  /** The button Install Docker Desktop: the tool's own `install-docker --host-app`, the same install as
+   *  `scrutifai start` offers at a terminal. Its lines show on the start screen. It accepts nothing of Docker's for
+   *  the person. */
+  function installDocker() {
+    if (!fs.existsSync(cfg.node) || !fs.existsSync(cfg.entry)) {
+      dispatch({ type: 'line', text: 'A part of the ScrutifAI app is missing. Install ScrutifAI again.' });
+      dispatch({ type: 'install-exit', code: -1 });
+      return;
+    }
+    log.write('app: installing Docker Desktop');
+    let started = null;
+    let ended = false;
+    started = startTool(cfg.node, cfg.installDockerArgs, { env: cfg.childEnv, cwd: cfg.cwd, input: true }, {
+      text: (line) => { log.write(line); dispatch({ type: 'line', text: line }); },
+      errText: (line) => { log.write(`! ${line}`); },
+      event: () => {},
+      exit: (code) => { ended = true; if (installer === started) installer = null; log.write(`app: the install of Docker Desktop ended with code ${code}`); dispatch({ type: 'install-exit', code }); },
+    });
+    if (!ended) installer = started;
+  }
+
   function leave() {
     if (leaving) return;
     leaving = true;
+    // An install that still downloads is asked to stop, as `up` is: by its input. Docker's own installer, once it
+    // is open, stays.
+    if (installer) { installer.stop(); installer = null; }
     // a proof picture that is still being saved is finished first
     Promise.allSettled(pictures).then(() => {
       log.write('app: closing');
@@ -383,7 +409,7 @@ function run() {
     ready: showScreen,
     press: (action) => {
       if (action === 'get-docker') shell.openExternal(DOCKER_URL).catch(() => {});
-      else dispatch({ type: action }); // retry, quit, close-anyway
+      else dispatch({ type: action }); // retry, quit, install-docker, close-anyway
     },
   });
 

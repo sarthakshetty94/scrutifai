@@ -36,6 +36,11 @@ L1..L3) proposes and leads its own workers (L1·W1..) in its own channel (#L1). 
 team_status take a `channel`: the main Lead may use every channel, a sub-Lead #team and its own, a worker only its own.
 team_send, worker_messages and a screenshot of another member reach only members who share a channel with the caller
 (the main Lead reaches everyone, a sub-Lead its own workers).
+
+The experimental third level (open edition, api/teams.py `deep_allowed`): a group Lead (role `sublead` too, L1·G1..) is
+to its sub-Lead what a sub-Lead is to the main Lead, in its own channel (#L1·G1) and its sub-Lead's (#L1). Every Lead
+reaches everyone below it. The words about it are added to the tool texts and the instructions only where the level
+is allowed (`team_tools`, `start_team_tool`, `team_instructions`): the hosted service's texts are unchanged.
 """
 
 import asyncio
@@ -174,13 +179,25 @@ def team_instructions(member: "Member") -> str:
         "(the run tools use it when you leave run_id out). "
     )
     if member.role == team_api.SUBLEAD:
+        # A sub-Lead under the main Lead, or a group Lead under its sub-Lead: the same words, one level down.
+        boss = team_api.lead_of(member.label) or team_api.LEAD
+        group_lead = team_api.lead_level(member.label) == 2
+        above, to = (f"the sub-Lead {boss}", boss) if group_lead else ("the main Lead", "the main Lead")
+        up = team_api.channel_name(team_api.group_of(boss))
+        more = (
+            " When the owner's set-up has group Leads (team_status shows group_leads_left for you), you may also "
+            "propose group Leads (role lead), at most 3, each with its group's brief as its task: each leads its own "
+            f"group of up to 3 workers in its own channel (#{member.label}·G1, ...) and reports to you."
+            if team_api.deep_allowed() and not group_lead else ""
+        )
         role = (
-            f"You are a sub-Lead: you lead your own group, channel #{member.label}, under the main Lead. The main Lead "
-            "gave you your group's brief (your task, pinned in #team). " + AUTO_START + "Propose your group's workers "
+            f"You are a {team_api.lead_name(member.label)}: you lead your own group, channel #{member.label}, under "
+            f"{above}. {to[0].upper()}{to[1:]} "
+            f"gave you your group's brief (your task, pinned in {up}). " + AUTO_START + "Propose your group's workers "
             "with propose_workers (at most 3, each one's full task, and a model as the Lead's instructions say), then "
-            "read its result or wait for the owner. Assign and combine your workers' work in "
-            f"#{member.label} (team_post and team_pin there by default); report to the main Lead with team_send to Lead "
-            "or a team_post with channel #team, and follow the main Lead's assignments. Check on your workers with "
+            f"read its result or wait for the owner.{more} Assign and combine your workers' work in "
+            f"#{member.label} (team_post and team_pin there by default); report to {to} with team_send to {boss} "
+            f"or a team_post with channel {up}, and follow {to}'s assignments. Check on your workers with "
             "worker_messages and a screenshot or zoom of their run_id (read-only). "
         )
     elif member.role == "lead":
@@ -195,7 +212,11 @@ def team_instructions(member: "Member") -> str:
             "team_pin, and combine the workers' results. Check on a worker with worker_messages and with screenshot "
             "or zoom of its run_id (read-only: you never click or type on a worker's computer). For work that splits "
             "into separate streams, you may propose sub-Leads (role lead) instead: each leads its own group of up to 3 "
-            "workers in its own channel (#L1, ...) and reports to you. You can read every channel (team_status with a "
+            "workers in its own channel (#L1, ...) and reports to you. " + (
+                "When the owner's set-up has group Leads (an experimental choice: team_status shows it in layout), a "
+                "sub-Lead may propose up to 3 group Leads of its own, each with up to 3 workers: say so in each "
+                "sub-Lead's task. " if team_api.deep_allowed() else ""
+            ) + "You can read every channel (team_status with a "
             "channel). At the end, put the finished files in /home/agent/team/final (or /home/agent/output) and call "
             "deliver with them, a one-line note per file: the owner sees them first, under Results. "
         )
@@ -204,6 +225,12 @@ def team_instructions(member: "Member") -> str:
             "The Lead assigns your work: read the pins with team_pins, follow the Lead's assignments, and post findings "
             "everyone needs in #team. "
         )
+        boss = team_api.lead_of(member.label)
+        if team_api.lead_level(boss) == 2:  # a group Lead's worker (the experimental third level)
+            role += (
+                f"Your Lead is the group Lead {boss}, not the main Lead: where this says the Lead it means {boss}, and "
+                f"your channel is #{boss}, not #team. "
+            )
     return (
         you + role + "Talk to the team with team_post (#team: everyone reads it; @W2 marks who should act) and team_send "
         "(private, to one teammate). Attach files from your computer with `files`: each receiver gets them in "
@@ -533,6 +560,76 @@ START_TEAM_TOOL = {
         }
     ),
 }
+# Team saving (api/team_continue.py): listed and answered in the open edition only.
+START_AGAIN_TOOL = {
+    "name": "start_team_again",
+    "description": "Start a stopped team again: the same team, members, chat and team page, and each computer has "
+    "its /home/agent and the shared folder as they were. Programs installed outside the home folder are not kept. "
+    "Returns team_id, watch_url and the members with their run ids (the same ids as before). Only a stopped team "
+    "can be started again.",
+    "inputSchema": _schema(
+        {"team_id": {"type": "string", "description": "The stopped team's id: start_team gave it, and the team "
+                     "page's address ends with it"}},
+        ["team_id"],
+    ),
+}
+
+
+# -- the tool texts with the experimental third level (open edition) ---------------------------------
+
+DEEP_CHANNEL = ("#team, a sub-Lead's group channel (#L1, #L2, #L3) or, in a team with group Leads, a group Lead's "
+                "(#L1·G1, ...). Default: your own")
+DEEP_PROPOSE = (
+    " In a team whose set-up has group Leads (an experimental choice of the owner: team_status shows group_leads_left), "
+    f"a sub-Lead may also propose up to {team_api.GROUP_MAX} group Leads (role lead), each with its group's brief as "
+    "its task; a group Lead then proposes its own workers, and proposes no Leads."
+)
+DEEP_ROLE = ("lead: a sub-Lead (from the main Lead) or, in a team with group Leads, a group Lead (from a sub-Lead). "
+             "Default worker")
+DEEP_LAYOUT = (
+    f". Experimental, for a big PC: group_leads (group Leads under each sub-Lead, 0-{team_api.GROUP_MAX}) and "
+    f"group_workers (workers under each group Lead, 0-{team_api.GROUP_MAX}) add a third level of Leads, up to "
+    f"{team_api.DEEP_MAX} computers in all, each with its own AI agent on the owner's AI subscription; not tested at "
+    "that size yet. A team never has more computers than this PC runs at once"
+)
+
+
+def _with_deep(tool: dict) -> dict:
+    """A team tool as the open edition lists it: its texts also name the group Leads."""
+    tool = json.loads(json.dumps(tool))
+    props = tool["inputSchema"].get("properties", {})
+    if "channel" in props:
+        props["channel"]["description"] = DEEP_CHANNEL
+    if tool["name"] == "team_pin":
+        tool["description"] = tool["description"].replace("A sub-Lead pins", "A sub-Lead or a group Lead pins")
+    if tool["name"] == "worker_messages":
+        tool["description"] = tool["description"].replace(
+            "a worker's (or, for the main Lead, a sub-Lead's) chat", "the chat of a member below you (a worker, or a Lead under you)"
+        )
+    if tool["name"] == "propose_workers":
+        tool["description"] += DEEP_PROPOSE
+        props["workers"]["items"]["properties"]["role"]["description"] = DEEP_ROLE
+    if tool["name"] == "start_team":
+        layout = props["layout"]
+        layout["description"] += DEEP_LAYOUT
+        layout["properties"].update({"group_leads": {"type": "integer"}, "group_workers": {"type": "integer"}})
+    return tool
+
+
+def propose_tool() -> dict:
+    return _with_deep(PROPOSE_TOOL) if team_api.deep_allowed() else PROPOSE_TOOL
+
+
+def start_team_tool() -> dict:
+    return _with_deep(START_TEAM_TOOL) if team_api.deep_allowed() else START_TEAM_TOOL
+
+
+def team_tools() -> list[dict]:
+    """The team tools a member is listed: unchanged where the third level is not allowed (the hosted edition)."""
+    tools = TEAM_TOOLS + [PROPOSE_TOOL, DELIVER_TOOL]
+    return [_with_deep(t) for t in tools] if team_api.deep_allowed() else tools
+
+
 # Tools that act on one run, given by run_id. A team member may name only its own run, except LEAD_WATCH for a Lead.
 RUN_TOOLS = {
     "run_command", "add_files", "stop_computer", "list_outputs", "send_message", "ask_user", "read_messages",
@@ -561,9 +658,9 @@ def run_watch_url(run: Run) -> str:
 
 
 def result_url(run: Run) -> str:
-    """The page for a run that has stopped. The run page (/runs/<id>) is a page of an add-on's web app. With no
-    add-on the web app does not have it, so the link is the run's team page."""
-    return watch_url(run.id) if settings.addon else run_watch_url(run)
+    """The page for a run that has stopped: its team page, which shows the files and plays the screen recording. No
+    web app has a run page (/runs/<id>) any more, with or without an add-on."""
+    return run_watch_url(run)
 
 
 def _text(text: str) -> dict:
@@ -808,9 +905,9 @@ async def t_start_team(db, hub, user: User, args: dict) -> dict:
         layout = team_api.clean_layout(args.get("layout"))
     except HTTPException as e:
         raise ToolError(_detail(e)) from None
-    most = await team_api.owner_seats(db, user)
-    if layout is not None and team_api.layout_size(layout) > most:
-        raise ToolError(f"this layout needs {team_api.layout_size(layout)} computers: a team can have at most {most}")
+    most = await team_api.owner_seats(db, user, layout)
+    if layout is not None and (why := team_api.too_big(team_api.layout_size(layout), most, limit="")):
+        raise ToolError(why)
     body = CreateRun(
         task_text=team_api.TEAM_TASK, config={"harness": EXTERNAL, "hardware": "cpu"}, title=f"{name}: {team_api.LEAD}"[:80]
     )
@@ -826,6 +923,28 @@ async def t_start_team(db, hub, user: User, args: dict) -> dict:
             "team_id": str(team_id), "lead_run_id": str(rid), "watch_url": team_api.watch_url(team_id),
             "status": status, "note": _ready_note(status) + " You are the Lead: drive this computer by lead_run_id, "
             "propose workers with propose_workers (run_id: lead_run_id) and share watch_url with the user." + shape,
+        }
+    )
+
+
+async def t_start_team_again(db, hub, user: User, args: dict) -> dict:
+    from api import team_continue  # imports api.routes.runs
+
+    if not settings.teams_enabled or not team_api.open_edition():
+        raise ToolError("a stopped team cannot be started again here")
+    try:
+        team = await team_api.own_team(db, user, args.get("team_id"))
+        out = await team_continue.start_again(db, hub, user.id, team)
+    except HTTPException as e:
+        raise ToolError(_detail(e)) from None
+    return _json_text(
+        {
+            "team_id": out["id"], "watch_url": out["watch_url"],
+            "members": [{"label": m["label"], "role": m["role"], "run_id": m["run_id"], "status": m["status"]}
+                        for m in out["members"]],
+            "note": "The computers are starting with their files in place. Programs installed outside the home "
+            "folder are not kept, and programs that were running are not running. The same run ids work again: "
+            "read the chat (read_messages) and carry on.",
         }
     )
 
@@ -1117,7 +1236,7 @@ async def resolve_member(db: AsyncSession, user: User, value: str) -> Member:
 async def _member_args(db: AsyncSession, member: Member, name: str, args: dict) -> dict:
     """The call's arguments for this member: its own run when run_id is left out. ToolError for a run that is not its
     own (A1), except the Lead's screenshot or zoom of one of its workers (D11), and for start_computer."""
-    if name in ("start_computer", "start_team"):
+    if name in ("start_computer", "start_team", "start_team_again"):
         raise ToolError(f"you are {member.label} of a team and use your own computer, run {member.run_id}: a team "
                         "computer cannot start another")
     if name not in RUN_TOOLS:
@@ -1212,12 +1331,13 @@ async def _pass_files(db, hub, user: User, member: Member, files: list[str], rec
 
 
 def _leads(member: Member, label) -> bool:
-    """Whether `member` leads the member `label`: the main Lead leads everyone else, a sub-Lead its own workers."""
+    """Whether `member` leads the member `label`: the main Lead leads everyone else, a Lead below it everyone under
+    it (a sub-Lead its workers and, with the experimental third level, its group Leads and their workers)."""
     if label == member.label:
         return False
     if member.role == "lead":
         return True
-    return member.role == team_api.SUBLEAD and team_api.group_of(label) == member.label and label != member.label
+    return member.role == team_api.SUBLEAD and str(label).startswith(f"{member.label}{team_api.SEP}")
 
 
 def _shares_channel(a: str, b: str) -> bool:
@@ -1263,13 +1383,17 @@ async def _team_message(db, hub, user: User, member: Member, args: dict, to) -> 
         if target.id == member.run_id:
             await db.rollback()
             raise ToolError("that is you: send it to a teammate")
-        if member.role != "lead" and target.team_role != "lead" and not _shares_channel(member.label, target.team_label):
+        if (member.role != "lead" and target.team_role != "lead" and not _shares_channel(member.label, target.team_label)
+                and not _leads(member, target.team_label)):
             who = target.team_label
             await db.rollback()
             raise ToolError(f"{who} is in another group: write to your own group or to its Lead")
         if member.role != "lead" and target.team_role == "lead" and not _shares_channel(member.label, target.team_label):
             await db.rollback()
-            raise ToolError(f"write to your sub-Lead {team_api.group_of(member.label)}: it reports to the Lead")
+            boss = team_api.lead_of(member.label)
+            top = team_api.lead_of(boss)
+            raise ToolError(f"write to your {team_api.lead_name(boss)} {boss}: it reports to "
+                            f"{'the Lead' if top == team_api.LEAD else top}")
         if target.status not in CHAT_STATUSES:
             gone = target.team_label  # read before the rollback expires the row
             await db.rollback()
@@ -1508,7 +1632,9 @@ async def t_propose_workers(db, hub, user: User, member: Member, args: dict) -> 
 
 async def t_deliver(db, hub, user: User, member: Member, args: dict) -> dict:
     if member.role != "lead":  # a sub-Lead reports to the main Lead, which delivers
-        raise ToolError("only the Lead can deliver the team's results: send yours to the Lead")
+        boss = team_api.lead_of(member.label)
+        third = team_api.lead_level(member.label) == 2 or team_api.lead_level(boss) == 2  # the experimental level
+        raise ToolError(f"only the Lead can deliver the team's results: send yours to {boss if third else 'the Lead'}")
     try:
         out = await team_results.deliver(db, hub, member.team_id, member.run_id, args.get("files"), args.get("note"))
     except HTTPException as e:
@@ -1578,6 +1704,7 @@ HANDLERS = {
     "read_messages": t_read_messages,
     "wait_for_message": t_wait_for_message,
     "start_team": t_start_team,
+    "start_team_again": t_start_team_again,
 }
 # Tools whose result also brings the owner's new chat messages (read_messages and wait_for_message return them anyway).
 WITH_MESSAGES = {"run_command", "add_files", "send_message", "ask_user"}
@@ -1585,6 +1712,10 @@ WITH_MESSAGES = {"run_command", "add_files", "send_message", "ask_user"}
 
 # read_messages and wait_for_message also bring a team member's teammate messages.
 MEMBER_AWARE = {"read_messages", "wait_for_message"}
+
+
+def _again_tools() -> list[dict]:
+    return [START_AGAIN_TOOL] if team_api.open_edition() else []
 
 
 def _error_result(e: Exception) -> dict:
@@ -1686,9 +1817,9 @@ async def mcp_post(request: Request, db: AsyncSession = Depends(get_db), hub=Dep
         result = {}
     elif method == "tools/list":
         if member is not None:
-            result = {"tools": TOOLS + TEAM_TOOLS + [PROPOSE_TOOL, DELIVER_TOOL]}
+            result = {"tools": TOOLS + team_tools()}
         elif settings.teams_enabled:
-            result = {"tools": TOOLS + [START_TEAM_TOOL, PROPOSE_TOOL, DELIVER_TOOL]}
+            result = {"tools": TOOLS + [start_team_tool(), propose_tool(), DELIVER_TOOL] + _again_tools()}
         else:
             result = {"tools": TOOLS}
     elif method == "tools/call":

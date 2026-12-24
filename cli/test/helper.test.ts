@@ -286,6 +286,33 @@ test('start_team: the team starts on this PC with each member on its own tool, a
   });
 });
 
+test('start_team: the experimental bigger team sends its shape, and the Lead builds it by itself', async () => {
+  const w = await running({ env: { SCRUTIFAI_FAKE_HARNESS: 'claude' } });
+  await closing(w, async () => {
+    const lead = { label: 'Lead', tool: 'claude', model: 'claude-haiku-5-5' };
+    const layout = { sub_leads: 2, workers_each: 0, lead_workers: 1, group_leads: 2, group_workers: 3 };
+    const done = await doneOf(w.api, askHelper(w.api, 'start_team', { task: 'Big job', members: [lead], layout }));
+    assert.equal(done.ok, true, done.message);
+    const create = w.api.requests.find((r) => r.method === 'POST' && r.path === '/teams')!;
+    assert.deepEqual(create.body.layout, { ...layout, gpu: false });
+    assert.equal(create.body.auto_start, true);
+    assert.equal(create.body.workers, 0);
+    // a shape that is not five plain numbers from 0 to 3 never reaches the server
+    const before = w.api.requests.filter((r) => r.path === '/teams').length;
+    for (const bad of [{ sub_leads: 4 }, { sub_leads: '2' }, { sub_leads: 1, extra: 1 }, [1, 2], 'big', { sub_leads: 1.5 }]) {
+      const no = await doneOf(w.api, askHelper(w.api, 'start_team', { task: 'T', members: [lead], layout: bad }));
+      assert.equal(no.ok, false, JSON.stringify(bad));
+      assert.match(no.message, /That team shape cannot be used/);
+    }
+    assert.equal(w.api.requests.filter((r) => r.path === '/teams').length, before);
+    // no shape: the request is what it always was
+    await doneOf(w.api, askHelper(w.api, 'start_team', { task: 'Small job', members: [lead] }));
+    const last = w.api.requests.filter((r) => r.method === 'POST' && r.path === '/teams').at(-1)!;
+    assert.equal('layout' in last.body, false);
+    assert.equal('auto_start' in last.body, false);
+  });
+});
+
 test('start_team: closing ScrutifAI stops the agents it started', async () => {
   const w = await running({ env: { SCRUTIFAI_FAKE_HARNESS: 'claude' } });
   let stopped = false;

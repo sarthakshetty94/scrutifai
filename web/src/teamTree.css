@@ -49,6 +49,16 @@
 .team-zoom button:disabled { opacity: 0.4; }
 .team-overview-top { display: flex; flex-direction: column; gap: 6px; align-self: center; width: min(calc(440px * var(--tz, 1)), 100%); }
 .team-overview-cols { display: grid; gap: 12px; align-items: start; }
+/* the experimental third level: a sub-Lead's group Leads side by side, each over its own workers, one under the other */
+.team-tree-subs { display: grid; gap: 6px; align-items: start; margin-top: max(32px, calc(48px * var(--tz, 1))); }
+.team-tree-subgroup { padding: 4px 4px 4px 8px; gap: 4px; background: var(--tp-bg); }
+[dir='rtl'] .team-tree-subgroup { padding: 4px 8px 4px 4px; }
+.team-tree-subgroup .team-tree-head { padding: 0 2px; }
+.team-tree-stack { display: grid; gap: 4px; }
+.team-tree-nest { display: flex; flex-direction: column; gap: 4px; padding-top: 4px; border-top: 1px solid var(--tp-line); }
+.team-tree-row.is-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* narrow screens: the dot says the state, so the name fits */
+.team-tree-row.is-four .team-card-state, .team-tree-subgroup .team-card-state { display: none; }
 
 .team-tabs-sep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--tp-line-2); }
 .team-tab-more { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 24px; border-radius: 999px; color: var(--tp-muted); }

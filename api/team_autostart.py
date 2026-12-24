@@ -4,7 +4,9 @@ press. One that does not fit stays pending and its proposer is told what would f
 
 The set-up is the team's `layout` JSON: the shape {"sub_leads", "workers_each", "lead_workers", "gpu"} plus
 "auto_start" (bool) and "models" (allowed model ids, or absent for any connected model). A layout without
-"auto_start" (a team made before this) counts as off.
+"auto_start" (a team made before this) counts as off. A team with the experimental third level (api/teams.py
+DEEP_KEYS) also has "group_leads" and "group_workers" in its shape: a sub-Lead's proposal is checked against both
+its workers and its group Leads, a group Lead's against "group_workers".
 
 `check` holds the fit rules (F1-F6) and touches no database. `after_proposal`, `run_pending` and `save_setup` are what
 api/teams.py and the routes call.
@@ -22,9 +24,9 @@ from api import teams as team_api
 from api.events import record_event
 from core.compute.pool import is_gpu
 from core.sessions.lifecycle import LIVE
-from db.models import Run, Team, TeamMessage, TeamProposal
+from db.models import Run, Team, TeamMessage, TeamProposal, User
 
-SHAPE_KEYS = ("sub_leads", "workers_each", "lead_workers", "gpu")
+SHAPE_KEYS = ("sub_leads", "workers_each", "lead_workers", "gpu", *team_api.DEEP_KEYS)
 _W = re.compile(r"^W\d+$")
 
 
@@ -87,7 +89,7 @@ def check(layout: dict, members: list[dict], entries: list[dict], proposer: str,
     seat_room = cap - len(members)
     # F1 structure, F5 full
     if proposer == team_api.LEAD:
-        subs_have = sum(1 for x in members if x["role"] == team_api.SUBLEAD)
+        subs_have = sum(1 for x in members if x["role"] == team_api.SUBLEAD and team_api.lead_level(x["label"]) == 1)
         own_have = sum(1 for x in members if _W.match(str(x["label"])))
         subs_room, own_room = lay["sub_leads"] - subs_have, lay["lead_workers"] - own_have
         if subs_new and len(subs_new) > subs_room:
@@ -104,17 +106,23 @@ def check(layout: dict, members: list[dict], entries: list[dict], proposer: str,
                 reasons.append(_room_text("the Lead", "worker", own_have, lay["lead_workers"]))
         full = seat_room <= 0 or (subs_room <= 0 and own_room <= 0)
     else:
-        have = sum(
-            1 for x in members
-            if team_api.group_of(x["label"]) == proposer and team_api._LW.match(str(x["label"]))
-        )
-        group_room = lay["workers_each"] - have
+        # A sub-Lead (its workers and, with the experimental third level, its group Leads) or a group Lead (workers).
+        most_w, most_l = _group_caps(lay, proposer)
+        have, leads_have = _group_has(members, proposer)
+        group_room, leads_room = most_w - have, most_l - leads_have
         if len(workers_new) > group_room:
             if group_room <= 0:
-                reasons.append(f"{proposer}'s group is full ({have} of {lay['workers_each']} workers)")
+                reasons.append(f"{proposer}'s group is full ({have} of {most_w} workers)")
             else:
-                reasons.append(_room_text(proposer, "worker", have, lay["workers_each"]))
-        full = seat_room <= 0 or group_room <= 0
+                reasons.append(_room_text(proposer, "worker", have, most_w))
+        if subs_new and len(subs_new) > leads_room:
+            if most_l == 0:
+                reasons.append(f"the set-up gives {proposer} no group Leads")
+            elif leads_room <= 0:
+                reasons.append(f"{proposer} already has all {team_api._plural(most_l, 'group Lead')} of the set-up")
+            else:
+                reasons.append(_room_text(proposer, "group Lead", leads_have, most_l))
+        full = seat_room <= 0 or (group_room <= 0 and leads_room <= 0)
     # F2 count
     if len(entries) > seat_room:
         reasons.append(f"the team has {team_api._plural(max(seat_room, 0), 'free seat')} (at most {cap} computers)")
@@ -155,16 +163,34 @@ def check(layout: dict, members: list[dict], entries: list[dict], proposer: str,
         why += f" Nothing more to propose for {who}: carry on with the computers you have."
     else:
         why += " " + _what_fits(proposer, subs_new, workers_new, seat_room,
-                                *((subs_room, own_room) if proposer == team_api.LEAD else (0, group_room)))
+                                *((subs_room, own_room) if proposer == team_api.LEAD else (leads_room, group_room)))
         why += " Propose again so it fits, and it starts at once."
     return Fit(False, why=why, full=full, gpu=gpu, no_gpu=no_gpu)
 
 
+def _group_caps(lay: dict, lead: str) -> tuple[int, int]:
+    """(workers, Leads) the set-up gives a Lead below the main one: a sub-Lead "workers_each" and "group_leads", a
+    group Lead "group_workers" and no Leads."""
+    if team_api.lead_level(lead) == 1:
+        return lay["workers_each"], lay.get("group_leads", 0)
+    return lay.get("group_workers", 0), 0
+
+
+def _group_has(members: list[dict], lead: str) -> tuple[int, int]:
+    """(workers, Leads) a Lead has had under it: a stopped one still counts."""
+    mine = [str(x["label"]) for x in members if team_api.lead_of(x["label"]) == lead]
+    leads = sum(1 for label in mine if team_api.lead_level(label) is not None)
+    return len(mine) - leads, leads
+
+
 def _what_fits(proposer: str, subs_new: list, workers_new: list, seat_room: int, subs_room: int, own_room: int) -> str:
     """The room the proposer has left, as advice: "Propose sub-Leads (2 left) instead of workers." For a sub-Lead
-    `own_room` is its group's room."""
+    `own_room` is its group's room and `subs_room` its group Leads' (0 without the experimental third level)."""
     subs, own = min(max(subs_room, 0), seat_room), min(max(own_room, 0), seat_room)
     if proposer != team_api.LEAD:
+        if subs:
+            return (f"What fits now: up to {team_api._plural(subs, 'group Lead')} (role lead)"
+                    + (f" and up to {team_api._plural(own, 'worker')} of your own." if own else "."))
         return f"What fits now: up to {team_api._plural(own, 'worker')} in your group."
     if workers_new and own == 0 and subs:
         return f"Propose sub-Leads ({subs} left) instead of workers: each sub-Lead proposes its own workers."
@@ -177,24 +203,25 @@ def _what_fits(proposer: str, subs_new: list, workers_new: list, seat_room: int,
 
 def room(layout, members: list[dict], seats: int, models: list[dict]) -> dict | None:
     """What the owner's set-up still has room for, for team_status: seats, sub-Leads, the Lead's own workers, each
-    sub-Lead's workers, the GPU and the allowed models. None without a layout. Stopped members count, as in `check`."""
+    sub-Lead's workers, the GPU and the allowed models. None without a layout. Stopped members count, as in `check`.
+    With the experimental third level: "group_leads_left" per sub-Lead, and each group Lead's workers are in
+    "group_workers_left" beside the sub-Leads'."""
     lay = shape(layout)
     if not lay:
         return None
-    subs = [x["label"] for x in members if x["role"] == team_api.SUBLEAD]
+    leads = sorted((x["label"] for x in members if x["role"] == team_api.SUBLEAD), key=team_api._order)
+    subs = [s for s in leads if team_api.lead_level(s) == 1]
     allowed = setup(layout)["models"]
+    left = {s: (_group_caps(lay, s), _group_has(members, s)) for s in leads}
+    deep = {"group_leads_left": {s: max(left[s][0][1] - left[s][1][1], 0) for s in subs}} if team_api.is_deep(lay) else {}
     return {
         "auto_start": is_on(layout),
         "layout": team_api.layout_text(lay),
         "seats_left": max(min(seats, team_api.layout_size(lay)) - len(members), 0),
         "sub_leads_left": max(lay["sub_leads"] - len(subs), 0),
         "lead_workers_left": max(lay["lead_workers"] - sum(1 for x in members if _W.match(str(x["label"]))), 0),
-        "group_workers_left": {
-            s: max(lay["workers_each"] - sum(
-                1 for x in members if team_api.group_of(x["label"]) == s and team_api._LW.match(str(x["label"]))
-            ), 0)
-            for s in sorted(subs, key=team_api._order)
-        },
+        "group_workers_left": {s: max(left[s][0][0] - left[s][1][0], 0) for s in leads},
+        **deep,
         "gpu_left": max((1 if lay.get("gpu") else 0) - sum(1 for x in members if x.get("gpu")), 0),
         "models": [team_api.model_name(models, i) or i for i in allowed] if allowed else "any connected model",
     }
@@ -251,8 +278,8 @@ async def _start(db: AsyncSession, hub, team: Team, p: TeamProposal, fit: Fit) -
     channel = "" if proposer == team_api.LEAD else f" in #{proposer}"
     text = (f"Your proposal fits the owner's set-up, so it started at once (auto start): {', '.join(names)} {_verb(names)} "
             f"starting. Each one's task is pinned (team_pins{channel}). Combine their results when they report.")
-    if any(m["role"] == team_api.SUBLEAD for m in started):
-        text += " Each sub-Lead proposes its own workers; those that fit the set-up start at once too."
+    if lead := next((m["label"] for m in started if m["role"] == team_api.SUBLEAD), None):
+        text += f" Each {team_api.lead_name(lead)} proposes its own workers; those that fit the set-up start at once too."
     text += "".join(f" {label} asked for a GPU, but the set-up has none left: it runs without one." for label in fit.no_gpu)
     text += "".join(f" {label} {team_api.GPU_NONE_FREE}" for label in no_free)
     return Outcome("started", text, names)
@@ -353,12 +380,10 @@ async def save_setup(db: AsyncSession, hub, team: Team, raw_layout, auto_start: 
         if raw_layout is None:
             raise HTTPException(422, "the set-up needs a layout: sub_leads, workers_each, lead_workers and gpu")
         layout = team_api.setup_layout(team_api.clean_layout(raw_layout), list(team.models or []), auto_start)
-        most = await team_api.seats_max(db, team)
-        if team_api.layout_size(layout) > most:
-            raise HTTPException(
-                422, f"this layout needs {team_api._plural(team_api.layout_size(layout), 'computer')}: a team can have "
-                f"at most {most} (your limit)"
-            )
+        owner = await db.get(User, team.user_id)
+        most = await team_api.owner_seats(db, owner, layout)  # by the new layout: it may add or drop the group Leads
+        if why := team_api.too_big(team_api.layout_size(layout), most):
+            raise HTTPException(422, why)
     except HTTPException:
         await db.rollback()
         raise

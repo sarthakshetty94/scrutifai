@@ -77,9 +77,14 @@ TEAM_HEAD = (
 )
 SYSTEM = "system"  # the sender of a system line: shown, never delivered to an agent
 FEED_MAX = 500
-GROUP_MAX = 3  # sub-Leads in a team, and workers under one Lead (main or sub)
-SUBLEAD = "sublead"  # a sub-Lead's team_role; "lead" is the main Lead only
-SEP = "·"  # L1·W1: worker 1 of sub-Lead L1
+GROUP_MAX = 3  # Leads under one Lead, and workers under one Lead
+# The team_role of every Lead below the main one: a sub-Lead (L1) and, in a team with the experimental third level, a
+# group Lead (L1·G1). Which of the two it is comes from its label (`lead_level`). "lead" is the main Lead only.
+SUBLEAD = "sublead"
+SEP = "·"  # L1·W1: worker 1 of sub-Lead L1. L1·G2·W1: worker 1 of group Lead G2 of sub-Lead L1
+TREE_MAX = 1 + GROUP_MAX + GROUP_MAX * (1 + GROUP_MAX)  # 16: the full tree with two levels of Leads
+DEEP_MAX = 1 + GROUP_MAX + GROUP_MAX * (1 + GROUP_MAX + GROUP_MAX * (1 + GROUP_MAX))  # 52: with group Leads too
+LEAD_NAMES = {1: "sub-Lead", 2: "group Lead"}  # what people read for a Lead of each level below the main one
 PROPOSAL_TASK_MAX = 4000
 NOTE_MAX = 2000
 DETAIL_MAX = 500
@@ -108,10 +113,13 @@ EXEC_RETRIES = 3
 COPY_WAIT_S = 60
 COPY_WAIT_RATE = 1024 * 1024
 COPY_POLL_S = 0.5
-_MENTION = re.compile(r"@([A-Za-z][A-Za-z0-9]*(?:[·.\-][A-Za-z][A-Za-z0-9]*)?)")
+_MENTION = re.compile(r"@([A-Za-z][A-Za-z0-9]*(?:[·.\-][A-Za-z][A-Za-z0-9]*){0,2})")
 _W = re.compile(r"^W(\d+)$")
 _L = re.compile(r"^L(\d+)$")
 _LW = re.compile(r"^L(\d+)·W(\d+)$")
+_LG = re.compile(r"^L(\d+)·G(\d+)$")  # a group Lead (the experimental third level)
+_LGW = re.compile(r"^L(\d+)·G(\d+)·W(\d+)$")
+_CHANNEL = re.compile(r"^L(\d+)(?:[·.\-]?G(\d+))?$")
 
 
 @dataclass(frozen=True)
@@ -128,24 +136,33 @@ def labels(workers: int) -> list[str]:
     return [LEAD] + [f"W{i}" for i in range(1, workers + 1)]
 
 
-def _order(label: str | None) -> tuple[int, int]:
-    """Lead, W1.., then L1, L1·W1.., L2, ..."""
+def _order(label: str | None) -> tuple[int, int, int, int, int]:
+    """Lead, W1.., then L1, L1·W1.., L1·G1, L1·G1·W1.., L1·G2, .., L2, ..."""
     label = str(label)
     if label == LEAD:
-        return (0, 0)
+        return (0, 0, 0, 0, 0)
     if m := _W.match(label):
-        return (1, int(m.group(1)))
+        return (1, int(m.group(1)), 0, 0, 0)
     if m := _L.match(label):
-        return (2, int(m.group(1)) * 100)
+        return (2, int(m.group(1)), 0, 0, 0)
     if m := _LW.match(label):
-        return (2, int(m.group(1)) * 100 + int(m.group(2)))
-    return (3, 0)
+        return (2, int(m.group(1)), 1, int(m.group(2)), 0)
+    if m := _LG.match(label):
+        return (2, int(m.group(1)), 2, int(m.group(2)), 0)
+    if m := _LGW.match(label):
+        return (2, int(m.group(1)), 2, int(m.group(2)), int(m.group(3)))
+    return (3, 0, 0, 0, 0)
 
 
 # -- the tree (docs/superpowers/specs/2026-12-19-team-gpu-and-layouts-design.md Part 2) --------------
 # The tree lives in the labels: Lead, its workers W1..W3, sub-Leads L1..L3 and their workers L1·W1... A sub-Lead's group
 # talks in its own channel (#L1, stored as "L1"); #team (stored as None) is the main Lead's, the sub-Leads' and the
 # main Lead's own workers'.
+#
+# The experimental third level (open edition, a team whose layout has "group_leads"): under a sub-Lead, group Leads
+# L1·G1..L1·G3 and their workers L1·G1·W1... A group Lead is to its sub-Lead what a sub-Lead is to the main Lead: it is
+# in its sub-Lead's channel (#L1) and leads its own (#L1·G1). The same code serves both levels: it asks `lead_of`,
+# `lead_level` and `group_of`, never the level by name.
 
 
 def label_key(label) -> str:
@@ -158,20 +175,48 @@ def find_member(runs: list[Run], label) -> Run | None:
     return next((r for r in runs if key and label_key(r.team_label) == key), None)
 
 
-def group_of(label) -> str | None:
-    """The sub-Lead whose group the member is in ("L1" for L1 and L1·W1), None for the main group."""
+def lead_of(label) -> str | None:
+    """The Lead a member answers to: the main Lead for W1 and L1, L1 for L1·W1 and L1·G1, L1·G1 for L1·G1·W1. None
+    for the main Lead, and for a label that is no member's."""
     label = str(label)
-    if m := _L.match(label) or _LW.match(label):
+    if _W.match(label) or _L.match(label):
+        return LEAD
+    if m := _LW.match(label) or _LG.match(label):
         return f"L{m.group(1)}"
+    if m := _LGW.match(label):
+        return f"L{m.group(1)}{SEP}G{m.group(2)}"
     return None
 
 
+def lead_level(label) -> int | None:
+    """0 for the main Lead, 1 for a sub-Lead (L1), 2 for a group Lead (L1·G1). None for a worker."""
+    label = str(label)
+    if label == LEAD:
+        return 0
+    return 1 if _L.match(label) else 2 if _LG.match(label) else None
+
+
+def lead_name(label) -> str:
+    """What people read for a Lead: "Lead", "sub-Lead" or "group Lead"."""
+    return LEAD_NAMES.get(lead_level(label), LEAD)
+
+
+def group_of(label) -> str | None:
+    """The Lead below the main one whose group the member is in: "L1" for L1 and L1·W1, "L1·G2" for L1·G2 and
+    L1·G2·W1. None for the main group."""
+    label = str(label)
+    if lead_level(label) in LEAD_NAMES:
+        return label
+    return lead_of(label) if _LW.match(label) or _LGW.match(label) else None
+
+
 def channels_of(label) -> set:
-    """The channels a member is in: None for #team, "L1" for #L1. A sub-Lead is in #team and its own."""
+    """The channels a member is in: None for #team, "L1" for #L1. A Lead below the main one is in its own Lead's
+    channel and in its own (a sub-Lead in #team and #L1, a group Lead in #L1 and #L1·G1); a worker in its Lead's."""
     group = group_of(label)
     if group is None:
         return {None}
-    return {None, group} if _L.match(str(label)) else {group}
+    return {group_of(lead_of(label)), group} if group == str(label) else {group}
 
 
 def own_channel(label) -> str | None:
@@ -184,28 +229,99 @@ def channel_name(channel: str | None) -> str:
 
 
 def parse_channel(value) -> str | None:
-    """"#L1", "L1" or "l1" -> "L1"; "#team", "team" -> None. ValueError for anything else."""
+    """"#L1", "L1" or "l1" -> "L1"; "#L1·G2", "l1-g2" or "L1G2" -> "L1·G2" (a group Lead's); "#team", "team" -> None.
+    ValueError for anything else."""
     text = str(value).strip().lstrip("#")
     if text.lower() == "team":
         return None
-    if m := _L.match(text.upper()):
-        return f"L{m.group(1)}"
-    raise ValueError(f"no channel {value!r}: use #team or #L1, #L2, #L3")
+    if m := _CHANNEL.match(text.upper()):
+        return f"L{m.group(1)}" + (f"{SEP}G{m.group(2)}" if m.group(2) else "")
+    more = " or a group Lead's (#L1·G1)" if deep_allowed() else ""
+    raise ValueError(f"no channel {value!r}: use #team or #L1, #L2, #L3{more}")
+
+
+# -- the edition, the experimental third level and the PC's own limit ---------------------------------
+
+
+def open_edition() -> bool:
+    """No add-on is loaded: ScrutifAI on the owner's own PC."""
+    return ext.loaded is None
+
+
+def deep_allowed() -> bool:
+    """Whether a team may have the experimental third level of Leads (group Leads): the open edition only. The
+    hosted service refuses it and its limits stay as they are."""
+    return open_edition()
+
+
+def is_deep(layout) -> bool:
+    """The owner chose the experimental third level for this team: its layout has group Leads."""
+    return isinstance(layout, dict) and bool(layout.get("group_leads"))
+
+
+def pc_computers() -> int | None:
+    """Open edition: the computers this install runs at once (`settings.max_cpu_runs`, which the Compose file sets
+    from SCRUTIFAI_SLOTS). A team never has more. None when it is not set, and in the hosted edition, where that
+    setting is a cap across all users."""
+    return (settings.max_cpu_runs or None) if open_edition() else None
 
 
 async def seats_max(db: AsyncSession, team: Team) -> int:
     """Computers the team may ever have (L8): the smaller of team_max_seats and its owner's live-computer limit
     (the start policy's; the open edition has none)."""
-    return await owner_seats(db, await db.get(User, team.user_id))
+    return await owner_seats(db, await db.get(User, team.user_id), team.layout)
 
 
-async def owner_seats(db: AsyncSession, user: User) -> int:
-    """Computers a team of `user` may have: `settings.team_max_seats`, or less when the start policy limits the user."""
+async def owner_seats(db: AsyncSession, user: User, layout: dict | None = None) -> int:
+    """Computers a team of `user` may have: `settings.team_max_seats`, or less when the start policy limits the user.
+    Open edition: the install's setting is the full experimental tree (DEEP_MAX), and a team without that choice
+    (`layout` has no group Leads) is at most the full two-level tree (TREE_MAX)."""
     cap = await ext.starts.live_limit(db, user)
-    return settings.team_max_seats if cap is None else min(settings.team_max_seats, cap)
+    most = settings.team_max_seats if cap is None else min(settings.team_max_seats, cap)
+    if open_edition() and not is_deep(layout):
+        most = min(most, TREE_MAX)
+    return most
+
+
+def too_big(size: int, most: int, limit: str = " (your limit)") -> str | None:
+    """Why a team of `size` computers cannot be: more than this PC runs at once (open edition), or more than a team
+    may have (`most`). None when it fits."""
+    pc = pc_computers()
+    if pc is not None and size > pc and pc <= most:
+        return (f"this layout needs {_plural(size, 'computer')}: this PC can run at most {pc} at once. "
+                "Choose a smaller team.")
+    if size > most:
+        return f"this layout needs {_plural(size, 'computer')}: a team can have at most {most}{limit}"
+    return None
+
+
+def pc_full(live: int, new: int) -> str | None:
+    """Why `new` more computers cannot start in a team with `live` running: this PC runs no more at once (open
+    edition). None when they fit."""
+    pc = pc_computers()
+    if pc is None or live + new <= pc:
+        return None
+    room = max(pc - live, 0)
+    return (f"this PC can run at most {_plural(pc, 'computer')} at once, and the team has {live} running: "
+            + (f"at most {room} more can start now" if room else "no more can start until one stops"))
+
+
+async def limits(db: AsyncSession, user: User) -> dict | None:
+    """Open edition: how big a team of `user` may be here, for the Start a team form and the Set-up panel: {"pc":
+    the computers this PC runs at once (None: not set), "plain": the most for a team with two levels of Leads, "deep":
+    the most with the experimental third level}. None in the hosted edition, which shows no such choice."""
+    if not deep_allowed():
+        return None
+    pc = pc_computers()
+    plain = await owner_seats(db, user)
+    deep = await owner_seats(db, user, {"group_leads": 1})
+    return {"pc": pc, "plain": plain if pc is None else min(plain, pc), "deep": deep if pc is None else min(deep, pc)}
 
 
 LAYOUT_KEYS = ("sub_leads", "workers_each", "lead_workers")
+# The experimental third level (D1): group Leads under each sub-Lead, and workers under each group Lead. A layout
+# keeps these two keys only when it has group Leads, so a team without the choice is stored as it always was.
+DEEP_KEYS = ("group_leads", "group_workers")
 
 
 SETUP_MODELS_MAX = 20
@@ -214,24 +330,39 @@ SETUP_MODELS_MAX = 20
 def clean_layout(raw) -> dict | None:
     """The layout the owner asked for (L3): {"sub_leads", "workers_each", "lead_workers": 0..3, "gpu": bool}, or
     None. 422 when malformed. The set-up's "auto_start" (bool) and "models" (model ids) are kept when given
-    (api/team_autostart.py); `new_team` checks the models and fills in auto_start."""
+    (api/team_autostart.py); `new_team` checks the models and fills in auto_start. The experimental third level
+    (open edition only, 422 elsewhere): "group_leads" (group Leads under each sub-Lead) and "group_workers" (workers
+    under each group Lead), 0..3, kept only when the layout has group Leads."""
     if raw is None:
         return None
-    if not isinstance(raw, dict) or set(raw) - {*LAYOUT_KEYS, "gpu", "auto_start", "models"}:
+    if not isinstance(raw, dict) or set(raw) - {*LAYOUT_KEYS, *DEEP_KEYS, "gpu", "auto_start", "models"}:
+        more = f", {', '.join(DEEP_KEYS)} (experimental, 0 to {GROUP_MAX})" if deep_allowed() else ""
         raise HTTPException(
-            422, f"layout takes {', '.join(LAYOUT_KEYS)} (0 to {GROUP_MAX}), gpu (true or false), auto_start and models"
+            422, f"layout takes {', '.join(LAYOUT_KEYS)} (0 to {GROUP_MAX}){more}, gpu (true or false), auto_start and models"
         )
     out = {}
-    for k in LAYOUT_KEYS:
+    deep = {}
+    for k in (*LAYOUT_KEYS, *DEEP_KEYS):
         v = raw.get(k, 0)
         if not isinstance(v, int) or isinstance(v, bool) or not 0 <= v <= GROUP_MAX:
             raise HTTPException(422, f"layout {k} must be 0 to {GROUP_MAX}")
-        out[k] = v
+        (deep if k in DEEP_KEYS else out)[k] = v
     if not isinstance(raw.get("gpu", False), bool):
         raise HTTPException(422, "layout gpu must be true or false")
     out["gpu"] = raw.get("gpu", False)
     if out["sub_leads"] == 0 and out["workers_each"]:
         raise HTTPException(422, "workers_each is for sub-Leads' workers: with no sub-Leads use lead_workers")
+    if deep["group_leads"] or deep["group_workers"]:
+        if not deep_allowed():
+            raise HTTPException(
+                422, "group Leads (group_leads, group_workers) are an experimental choice of ScrutifAI on your own PC: "
+                "a team here has a Lead, sub-Leads and workers"
+            )
+        if out["sub_leads"] == 0:
+            raise HTTPException(422, "group_leads are group Leads under each sub-Lead: the layout needs at least 1 sub-Lead")
+        if deep["group_leads"] == 0:
+            raise HTTPException(422, "group_workers is for group Leads' workers: with no group Leads use workers_each")
+        out.update(deep)
     if "auto_start" in raw:
         if not isinstance(raw["auto_start"], bool):
             raise HTTPException(422, "auto_start must be true or false")
@@ -265,16 +396,22 @@ def setup_layout(layout: dict | None, models: list[dict], auto_start: bool | Non
 
 
 def layout_size(layout: dict) -> int:
-    return 1 + layout["sub_leads"] * (1 + layout["workers_each"]) + layout["lead_workers"]
+    group = layout.get("group_leads", 0) * (1 + layout.get("group_workers", 0))
+    return 1 + layout["sub_leads"] * (1 + layout["workers_each"] + group) + layout["lead_workers"]
 
 
 def layout_text(layout: dict | None) -> str:
-    """"3 sub-Leads with 3 workers each (13 computers)", for the Lead's prompt and team_status."""
+    """"3 sub-Leads with 3 workers each (13 computers)", for the Lead's prompt and team_status. With the experimental
+    third level: "3 sub-Leads with 3 workers and 3 group Leads each, 3 workers under each group Lead (49 computers)"."""
     if not layout:
         return ""
     parts = []
     if layout["sub_leads"]:
-        each = f" with {_plural(layout['workers_each'], 'worker')} each" if layout["workers_each"] else ""
+        has = ([_plural(layout["workers_each"], "worker")] if layout["workers_each"] else []) + (
+            [_plural(layout["group_leads"], "group Lead")] if is_deep(layout) else [])
+        each = f" with {' and '.join(has)} each" if has else ""
+        if is_deep(layout) and layout.get("group_workers"):
+            each += f", {_plural(layout['group_workers'], 'worker')} under each group Lead"
         parts.append(f"{_plural(layout['sub_leads'], 'sub-Lead')}{each}")
     if layout["lead_workers"]:
         parts.append(f"{_plural(layout['lead_workers'], 'worker')} under the Lead")
@@ -297,8 +434,9 @@ def mentions(text: str, known: list[str]) -> list[str]:
     by_key = {label_key(k): k for k in known}
     out: list[str] = []
     for m in _MENTION.finditer(text):
-        word = m.group(1)
-        label = by_key.get(label_key(word)) or by_key.get(label_key(re.split(r"[·.\-]", word)[0]))
+        parts = re.split(r"[·.\-]", m.group(1))
+        # The longest start of the word that is a member: "@L1.W1.Thanks" is L1·W1, "@W2.then" is W2.
+        label = next((by_key[k] for n in range(len(parts), 0, -1) if (k := label_key("".join(parts[:n]))) in by_key), None)
         if label and label not in out:
             out.append(label)
     return out
@@ -555,13 +693,13 @@ async def create_team(
         raise HTTPException(422, f"workers must be 0 to {GROUP_MAX}")
     layout = clean_layout(layout)
     user = await db.get(User, user_id)
-    most = await owner_seats(db, user)
-    if layout is not None and layout_size(layout) > most:
-        raise HTTPException(
-            422, f"this layout needs {_plural(layout_size(layout), 'computer')}: a team can have at most {most} (your limit)"
-        )
+    most = await owner_seats(db, user, layout)
+    if layout is not None and (why := too_big(layout_size(layout), most)):
+        raise HTTPException(422, why)
     if 1 + workers > most:
         raise HTTPException(422, f"a team can have at most {most} computers (your limit)")
+    if why := pc_full(0, 1 + workers):
+        raise HTTPException(422, why)
     known = [m.get("id") for m in (DEFAULT_MODELS if models is None else models)]
     if lead_model is not None and lead_model not in known:
         raise HTTPException(422, f"lead_model must be one of the team's models: {', '.join(map(str, known)) or 'none'}")
@@ -674,36 +812,38 @@ async def stop_team(db: AsyncSession, hub, user_id: uuid.UUID, team_id: uuid.UUI
 
 def _new_labels(runs: list[Run], entries: list[dict], proposer: str) -> list[str]:
     """Labels for proposed entries, after the highest used in each kind, so numbering never reuses one: the main
-    Lead's workers W1.., sub-Leads L1.., a sub-Lead's workers L1·W1.."""
-    used = [str(r.team_label) for r in runs]
-    top_w = max((int(m.group(1)) for u in used if (m := _W.match(u))), default=0)
-    top_l = max((int(m.group(1)) for u in used if (m := _L.match(u))), default=0)
-    top_g = max((int(m.group(2)) for u in used if (m := _LW.match(u)) and f"L{m.group(1)}" == proposer), default=0)
+    Lead's workers W1.., sub-Leads L1.., a sub-Lead's workers L1·W1.. and group Leads L1·G1.., a group Lead's workers
+    L1·G1·W1.."""
+    mine = [str(r.team_label) for r in runs if lead_of(r.team_label) == proposer]
+    last = lambda labels: max((int(re.search(r"(\d+)$", u).group(1)) for u in labels), default=0)  # noqa: E731
+    top_l = last([u for u in mine if lead_level(u) is not None])
+    top_w = last([u for u in mine if lead_level(u) is None])
+    under = "" if proposer == LEAD else f"{proposer}{SEP}"
+    lead_letter = "L" if proposer == LEAD else "G"
     out = []
     for e in entries:
         if e.get("role") == "lead":
             top_l += 1
-            out.append(f"L{top_l}")
-        elif proposer == LEAD:
-            top_w += 1
-            out.append(f"W{top_w}")
+            out.append(f"{under}{lead_letter}{top_l}")
         else:
-            top_g += 1
-            out.append(f"{proposer}{SEP}W{top_g}")
+            top_w += 1
+            out.append(f"{under}W{top_w}")
     return out
 
 
 def _counts(runs: list[Run], proposer: str) -> tuple[int, int]:
-    """(sub-Leads the team has had, workers the proposer has had): a stopped one still counts."""
-    subs = sum(1 for r in runs if r.team_role == SUBLEAD)
-    if proposer == LEAD:
-        mine = sum(1 for r in runs if _W.match(str(r.team_label)))
-    else:
-        mine = sum(1 for r in runs if group_of(r.team_label) == proposer and _LW.match(str(r.team_label)))
-    return subs, mine
+    """(Leads the proposer has had under it, workers the proposer has had): a stopped one still counts. For the main
+    Lead the Leads are the team's sub-Leads, for a sub-Lead its group Leads."""
+    mine = [str(r.team_label) for r in runs if lead_of(r.team_label) == proposer]
+    leads = sum(1 for u in mine if lead_level(u) is not None)
+    return leads, len(mine) - leads
 
 
-def _clean_workers(raw, models: list[dict], free: int, most: int, proposer: str = LEAD, runs: list[Run] = ()) -> list[dict]:
+def _clean_workers(raw, models: list[dict], free: int, most: int, proposer: str = LEAD, runs: list[Run] = (),
+                   deep: bool = False) -> list[dict]:
+    """`deep`: the team has the experimental third level, so a sub-Lead may propose group Leads."""
+    level = lead_level(proposer) or 0
+    below = LEAD_NAMES[min(level + 1, 2)]  # what a Lead proposed here is called
     if free <= 0:
         raise HTTPException(
             409, f"the team has no free seat: a team has at most {most} computers, and a stopped one still counts"
@@ -738,10 +878,12 @@ def _clean_workers(raw, models: list[dict], free: int, most: int, proposer: str 
         role = w.get("role", "worker")
         if role not in ("worker", "lead"):
             raise HTTPException(422, "role must be worker or lead (a sub-Lead)")
-        if role == "lead" and proposer != LEAD:
+        if role == "lead" and level == 1 and not deep:
             raise HTTPException(422, "a sub-Lead proposes workers only: only the main Lead proposes sub-Leads")
+        if role == "lead" and level >= 2:
+            raise HTTPException(422, "a group Lead proposes workers only: a team has no Leads below a group Lead")
         if role == "lead" and gpu:
-            raise HTTPException(422, "a GPU is for a worker, not a sub-Lead")
+            raise HTTPException(422, f"a GPU is for a worker, not a {below}")
         entry = {"task": task, "model": model, "model_name": model_name(models, model), "gpu": gpu}
         if role == "lead":
             entry["role"] = "lead"
@@ -749,25 +891,28 @@ def _clean_workers(raw, models: list[dict], free: int, most: int, proposer: str 
     subs, mine = _counts(list(runs), proposer)
     new_subs = sum(1 for e in out if e.get("role") == "lead")
     if subs + new_subs > GROUP_MAX:
-        raise HTTPException(422, f"a team has at most {GROUP_MAX} sub-Leads: it has {subs}")
+        who = "a team has" if proposer == LEAD else f"{proposer} can have"
+        raise HTTPException(422, f"{who} at most {GROUP_MAX} {below}s: it has {subs}")
     if mine + len(out) - new_subs > GROUP_MAX:
         who = "the Lead" if proposer == LEAD else proposer
         raise HTTPException(422, f"{who} can have at most {GROUP_MAX} workers of its own: it has {mine}")
     return out
 
 
-def _what(entries: list[dict]) -> str:
-    """"2 sub-Leads and 1 worker", "3 workers"."""
+def _what(entries: list[dict], proposer: str = LEAD) -> str:
+    """"2 sub-Leads and 1 worker", "3 workers"; from a sub-Lead "2 group Leads and 1 worker"."""
     subs = sum(1 for e in entries if e.get("role") == "lead")
     workers = len(entries) - subs
-    parts = ([_plural(subs, "sub-Lead")] if subs else []) + ([_plural(workers, "worker")] if workers else [])
+    below = LEAD_NAMES[min((lead_level(proposer) or 0) + 1, 2)]
+    parts = ([_plural(subs, below)] if subs else []) + ([_plural(workers, "worker")] if workers else [])
     return " and ".join(parts)
 
 
 async def propose_workers(db: AsyncSession, team_id: uuid.UUID, workers, note=None, proposer: str = LEAD,
                           hub=None) -> dict:
     """A Lead's proposal (v2 D14, L4, L5): validated against the free seats, the tree's limits and the team's models,
-    replacing the same Lead's pending one. `proposer`: "Lead" (workers and sub-Leads) or a sub-Lead's label (workers
+    replacing the same Lead's pending one. `proposer`: "Lead" (workers and sub-Leads), a sub-Lead's label (workers
+    for its own group and, in a team with the experimental third level, group Leads) or a group Lead's label (workers
     for its own group). Starts nothing (A5) unless the owner's set-up has auto start on and `hub` is given: then a
     proposal that fits starts at once and "started" lists the labels (api/team_autostart.py). Returns
     {"proposal_id", "watch_url", "message"[, "started"]}. HTTPException (422/409) when refused."""
@@ -778,9 +923,12 @@ async def propose_workers(db: AsyncSession, team_id: uuid.UUID, workers, note=No
     runs = await members(db, team_id)
     most = await seats_max(db, team)
     try:
-        cleaned = _clean_workers(workers, list(team.models or []), most - len(runs), most, proposer, runs)
+        cleaned = _clean_workers(workers, list(team.models or []), most - len(runs), most, proposer, runs,
+                                 deep=is_deep(team.layout) and deep_allowed())
         if note is not None and not isinstance(note, str):
             raise HTTPException(422, "note must be text")
+        if why := pc_full(sum(1 for r in runs if r.status in {s.value for s in LIVE}), len(cleaned)):
+            raise HTTPException(409, why)
     except HTTPException:
         await db.rollback()
         raise
@@ -799,10 +947,10 @@ async def propose_workers(db: AsyncSession, team_id: uuid.UUID, workers, note=No
         id=pid, team_id=team_id, status="pending", note=note, proposer=proposer,
         workers=[{"label": label, **w} for label, w in zip(names, cleaned)],
     ))
-    add_system_line(db, team_id, f"{proposer} proposes {_what(cleaned)}")
+    add_system_line(db, team_id, f"{proposer} proposes {_what(cleaned, proposer)}")
     await db.commit()
     message = (
-        f"Proposed {_what(cleaned)} ({', '.join(names)}). Now wait for the owner: they see the "
+        f"Proposed {_what(cleaned, proposer)} ({', '.join(names)}). Now wait for the owner: they see the "
         "proposal on the team page and start the workers by pressing Start workers. You get a message when they "
         "start; each worker's task is pinned then. To change the proposal, call propose_workers again: it replaces "
         "this one. Carry on with your own part meanwhile."
@@ -981,6 +1129,9 @@ async def _accept_proposal(
     if proposer != LEAD and find_member(runs, proposer) is None:
         await db.rollback()
         raise HTTPException(409, f"{proposer} is not in this team")
+    if why := pc_full(sum(1 for r in runs if r.status in {s.value for s in LIVE}), len(wanted)):
+        await db.rollback()
+        raise HTTPException(409, why)
     names = _new_labels(runs, wanted, proposer)
     tname = team.name
     _, room = await _gpu_room(db, team_id)
@@ -1017,7 +1168,7 @@ async def _accept_proposal(
     ]
     channel = None if proposer == LEAD else proposer
     for w, label in zip(wanted, names):
-        kind = ", sub-Lead" if w["role"] == "lead" else ""
+        kind = f", {lead_name(label)}" if w["role"] == "lead" else ""
         db.add(TeamPin(team_id=team_id, channel=channel, text=f"{label} ({w.get('model_name') or w['model'] or 'default model'}{kind}): {w['task']}"))
     for label in no_gpu:
         add_system_line(db, team_id, f"{label} {GPU_NONE_FREE}")
@@ -1027,7 +1178,8 @@ async def _accept_proposal(
         text = (f"The owner pressed Start workers: {', '.join(names)} {verb} starting. Each one's task is pinned "
                 f"(team_pins{'' if channel is None else f' in #{channel}'}). Combine their results when they report.")
         if any(w["role"] == "lead" for w in wanted):
-            text += " Each sub-Lead proposes its own workers; the owner starts them."
+            first = next(label for w, label in zip(wanted, names) if w["role"] == "lead")
+            text += f" Each {lead_name(first)} proposes its own workers; the owner starts them."
         text += "".join(f" {label} {GPU_NONE_FREE}" for label in no_gpu)
         boss = await db.get(Run, boss.id, with_for_update=True, populate_existing=True)
         boss.last_activity_at = datetime.now(timezone.utc)
@@ -1079,7 +1231,7 @@ async def set_agent_state(db: AsyncSession, team: Team, label, state, detail=Non
 
 async def feed(db: AsyncSession, team: Team) -> dict:
     """What the team page shows: the members (status, busy or waiting, model, task, agent, how many files each one
-    saved and whether it is still saving), the
+    saved, whether it is still saving and whether it has a screen recording), the
     pins, the latest proposal, the seats and every message in time order: the team's task first, team messages
     (system lines included), the owner's messages to a member, a member's messages to the owner. Each message has
     `system`: true for a system line and for the Lead's Start workers note."""
@@ -1103,6 +1255,13 @@ async def feed(db: AsyncSession, team: Team) -> dict:
                 c["count"] += 1
                 c["bytes"] += size or 0
     copies = await copy_states(db, runs)
+    # The screen recording a computer uploaded when it stopped: the page offers a player for it (team_results.recording).
+    recordings: dict[uuid.UUID, int] = {}
+    if runs:
+        for rid, size in await db.execute(
+            select(RunFile.run_id, RunFile.size_bytes).where(RunFile.run_id.in_(list(label_of)), RunFile.kind == "video")
+        ):
+            recordings[rid] = size or 0
     pins = (
         await db.execute(
             select(TeamPin).where(TeamPin.team_id == team.id, TeamPin.removed_at.is_(None)).order_by(TeamPin.id)
@@ -1178,6 +1337,8 @@ async def feed(db: AsyncSession, team: Team) -> dict:
         "proposals": proposals,  # each Lead's latest: the main Lead's, then each sub-Lead's (L5)
         "layout": team_autostart.shape(team.layout),
         "layout_text": layout_text(team.layout) or None,
+        # Open edition only: how big a team may be on this PC, for the Set-up panel (`limits`). Absent when hosted.
+        **({"limits": lim} if (lim := await limits(db, await db.get(User, team.user_id))) is not None else {}),
         "setup": team_autostart.setup(team.layout),  # {"auto_start", "models"} (2026-12-21-team-autostart-design.md)
         "seats": {"used": len(runs), "max": seats},
         "gpu": await gpu_status(db, team.id),
@@ -1193,6 +1354,8 @@ async def feed(db: AsyncSession, team: Team) -> dict:
                 "gpu": is_gpu(r.config), "group": group_of(r.team_label),
                 # Its latest Save files now: {"state": "saving" | "saved" | "failed", "ts", ...}, or None.
                 "copy": copies.get(r.id),
+                # Its screen recording, once it has stopped: {"bytes"}, or None (never started, or the video is gone).
+                "recording": {"bytes": recordings[r.id]} if r.id in recordings and r.status not in live else None,
             }
             for r in runs
         ],

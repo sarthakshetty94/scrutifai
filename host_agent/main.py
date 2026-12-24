@@ -12,6 +12,16 @@ RunExec (the Claude Code connector) is the one exception: it runs in a task of i
 the run's command queue, and its `Reply` (with the result in `data`) goes out through the outbox when it is done.
 SaveFiles (Save now) also runs in a task of its own, off the queue, but replies at once; its `files_saved` event says
 when the copy is done. SaveFile (one file of Save now) does the same for one file, with a `file_saved` event.
+
+Team saving (core.hostproto.StartRun.keep_home, KeptFiles): a kept team member's home is a volume that outlives its
+container. KeptFiles lists or removes those volumes in a task of its own and replies through the outbox, like RunExec.
+Every LOST_SECONDS the agent looks whether each kept run's container is still running: one that ended without a stop
+is failed as `computer_lost`, so its team shows as stopped and can be started again.
+
+A kept home is a disk volume with no size limit of its own. So a StartRun with keep_home is refused while Docker's
+disk, or the PC's own drive when it is mounted at /pc-disk (`docker_disk_free`), has less than SCRUTIFAI_MIN_FREE_GB
+free (default 5, 0 = no check; `HostAgent.disk_low`): the Reply's error is
+"disk_low <free bytes> <needed bytes>", which the server turns into a plain sentence (api/team_continue.py).
 """
 
 import asyncio
@@ -20,6 +30,7 @@ import contextlib
 import logging
 import os
 import re
+import shutil
 import time
 from pathlib import Path
 
@@ -33,6 +44,7 @@ from core.hostproto import (
     HandBack,
     Hello,
     HoldRun,
+    KeptFiles,
     OpenTunnel,
     PasswordPause,
     Reply,
@@ -68,7 +80,37 @@ VNC_PORT = 5900
 BACKOFF_MIN, BACKOFF_MAX = 1.0, 10.0  # reconnect within 10 s of the network coming back (ws-l)
 TUNNEL_CHUNK = 64 * 1024
 TEAM_STOP_WAIT = 300.0  # s a stopping Lead waits for its workers before it saves the team folder anyway
+LOST_SECONDS = 10.0  # how often the kept runs' containers are looked at (team saving)
 RUN_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_.-]{0,62}$")
+GB = 1024 ** 3
+MIN_FREE_GB = 5.0  # SCRUTIFAI_MIN_FREE_GB when it is not set
+DISK_LOW = "disk_low"  # the start of a StartRun refusal for a nearly full disk
+PC_DISK = "/pc-disk"  # one empty folder of the PC itself, mounted read-only (deploy/open/docker-compose.yml)
+
+
+def docker_disk_free(pc: str = PC_DISK) -> int:
+    """Bytes free for Docker's files: the smaller of two readings (statvfs). "/": this program runs in a container,
+    so its root folder is on the disk that holds Docker's images, containers and volumes. `pc`, when that folder is
+    there: the PC's own drive. Docker Desktop keeps Docker's disk in a file on that drive, and the disk can say it
+    has more room than the drive has (seen: 847 GB against 130 GB). A `pc` that cannot be read is left out."""
+    free = shutil.disk_usage("/").free
+    if os.path.isdir(pc):
+        try:
+            free = min(free, shutil.disk_usage(pc).free)
+        except OSError as e:
+            log.warning("free space of the PC's drive could not be read: %s: %s", type(e).__name__, e)
+    return free
+
+
+def min_free_bytes(env) -> int:
+    """SCRUTIFAI_MIN_FREE_GB in bytes: the free space a computer with a kept home needs to start. 0 = no check."""
+    raw = (env.get("SCRUTIFAI_MIN_FREE_GB") or "").strip()
+    try:
+        gb = float(raw) if raw else MIN_FREE_GB
+    except ValueError:
+        log.warning("SCRUTIFAI_MIN_FREE_GB %r is not a number; using %s", raw, MIN_FREE_GB)
+        gb = MIN_FREE_GB
+    return int(max(gb, 0) * GB)
 
 
 def harness_factory(cfg):
@@ -133,7 +175,11 @@ class HostAgent:
         downloader=None,
         snapshots: SnapshotUploader | None = None,
         snapshot_downloader=None,
+        min_free_bytes: int = 0,
+        disk_free=docker_disk_free,
     ):
+        self.min_free_bytes = min_free_bytes  # 0: a start is never refused for the disk
+        self.disk_free = disk_free
         self.host = host
         self.token = token
         self.control_url = control_url.rstrip("/")
@@ -159,6 +205,9 @@ class HostAgent:
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
         task = asyncio.create_task(self._cpu_watch_loop())
+        self._tasks.add(task)
+        task.add_done_callback(self._tasks.discard)
+        task = asyncio.create_task(self._lost_watch_loop())
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         try:
@@ -226,6 +275,34 @@ class HostAgent:
         for run_id in set(self._cpu_watches) - live:
             del self._cpu_watches[run_id]
 
+    async def _lost_watch_loop(self) -> None:
+        while True:
+            await asyncio.sleep(LOST_SECONDS)
+            try:
+                await self.lost_watch_once()
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # noqa: BLE001
+                log.exception("lost watch failed")
+
+    async def lost_watch_once(self) -> list[str]:
+        """Team saving: end every kept run whose container is no longer running (see RunSupervisor.lost). Only kept
+        runs: for every other run nothing changes. Returns the runs it ended. Each is queued behind the run's own
+        commands, once."""
+        lost = []
+        for run_id, run in list(self.runs.items()):
+            sup = run.sup
+            if not getattr(getattr(sup, "msg", None), "keep_home", False) or getattr(sup, "lost_seen", False):
+                continue
+            if sup.container is None or sup.finished or getattr(sup, "_stop_seen", False):
+                continue  # not up yet, over, or a stop is on its way: the stop ends it
+            if await asyncio.to_thread(self.runner.is_up, sup.container):
+                continue
+            sup.lost_seen = True
+            run.queue.put_nowait(sup.lost)
+            lost.append(run_id)
+        return lost
+
     async def session(self, ws) -> None:
         """One connection: Hello, then send the outbox and handle commands until the socket closes."""
         await ws.send(self.hello().model_dump_json())
@@ -287,6 +364,11 @@ class HostAgent:
             self._tasks.add(task)
             task.add_done_callback(self._tasks.discard)
             return None
+        if isinstance(msg, KeptFiles):
+            task = asyncio.create_task(self._kept_files(msg))
+            self._tasks.add(task)
+            task.add_done_callback(self._tasks.discard)
+            return None
         try:
             error = await self._dispatch(msg)
         except Exception as e:  # noqa: BLE001
@@ -312,6 +394,22 @@ class HostAgent:
             await asyncio.sleep(0.1)
         await sup.stop(reason)
 
+    def disk_low(self, msg) -> str | None:
+        """Why a StartRun with a kept home cannot start: Docker's disk is nearly full ("disk_low <free bytes> <needed
+        bytes>"). None when it can, when the home is not kept, when no limit is set, and when the disk cannot be read."""
+        if not self.min_free_bytes or not getattr(msg, "keep_home", False):
+            return None
+        try:
+            free = int(self.disk_free())
+        except Exception as e:  # noqa: BLE001
+            log.warning("free disk space could not be read: %s: %s", type(e).__name__, e)
+            return None
+        if free >= self.min_free_bytes:
+            return None
+        log.warning("run %s not started: %.1f GB free for Docker's files, %.1f GB needed", msg.run_id, free / GB,
+                    self.min_free_bytes / GB)
+        return f"{DISK_LOW} {free} {self.min_free_bytes}"
+
     async def _dispatch(self, msg) -> str | None:
         self._prune()
         if isinstance(msg, StartRun):
@@ -319,6 +417,8 @@ class HostAgent:
                 return "bad run id"
             if msg.run_id in self.runs:
                 return "run already exists"
+            if why := self.disk_low(msg):
+                return why
             snapshots = self.snapshots
             sup = RunSupervisor(
                 msg.run_id,
@@ -404,6 +504,25 @@ class HostAgent:
         except Exception as e:  # noqa: BLE001
             log.warning("run %s: exec failed: %s: %s", msg.run_id, type(e).__name__, e)
             reply = Reply(req_id=msg.req_id, ok=False, error=f"{type(e).__name__}: {e}")
+        self.outbox.put(reply)
+
+    async def _kept_files(self, msg: KeptFiles) -> None:
+        """List or remove the volumes kept for teams, and put the Reply in the outbox. Never raises (except
+        cancellation). A team with a computer still on this host is never removed."""
+        try:
+            if msg.action == "remove":
+                if not msg.team_id:
+                    raise ValueError("no team named")
+                if any(getattr(r.sup.msg, "team_id", None) == msg.team_id and not r.sup.finished for r in self.runs.values()):
+                    raise ValueError("a computer of this team is still running")
+                removed = await asyncio.to_thread(self.runner.remove_kept, msg.team_id)
+                reply = Reply(req_id=msg.req_id, ok=True, data={"removed": removed})
+            else:
+                teams = await asyncio.to_thread(self.runner.kept_volumes, msg.team_id)
+                reply = Reply(req_id=msg.req_id, ok=True, data={"teams": teams})
+        except Exception as e:  # noqa: BLE001
+            log.warning("kept files (%s): %s: %s", msg.action, type(e).__name__, e)
+            reply = Reply(req_id=msg.req_id, ok=False, error=str(e) or type(e).__name__)
         self.outbox.put(reply)
 
     # -- VNC tunnel --------------------------------------------------------------------------------
@@ -502,6 +621,7 @@ def main() -> None:
         gpu_slots=gpu,
         runner=runner,
         snapshots=snapshots,
+        min_free_bytes=min_free_bytes(env),
     )
     asyncio.run(agent.run_forever())
 

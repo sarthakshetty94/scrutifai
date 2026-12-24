@@ -76,11 +76,11 @@ export const SAY = {
     ? `This program is no longer in ScrutifAI's list, so it was left out: ${ids[0]}.`
     : `These programs are no longer in ScrutifAI's list, so they were left out: ${ids.join(', ')}.`),
   unknown: (typed: string) => `There is no program called ${typed}. See the list with: npx scrutifai apps`,
-  badCert: (dir: string) => `The certificate file in ${dir} cannot be used. Delete that folder, then run: npx scrutifai up`,
+  badCert: (dir: string) => `The certificate file in ${dir} cannot be used. Delete that folder, then run: npx scrutifai start`,
   badCertApp: (dir: string) => `The certificate file in ${dir} cannot be used. Delete that folder, then press Try again.`,
-  again: 'Try again with: npx scrutifai up',
+  again: 'Try again with: npx scrutifai start',
   againApp: 'Press Try again.',
-  mixedCert: (dir: string) => [MIXED, `They are in ${dir}. Put back the two that belong together, or delete that folder and run this again: npx scrutifai up`],
+  mixedCert: (dir: string) => [MIXED, `They are in ${dir}. Put back the two that belong together, or delete that folder and run this again: npx scrutifai start`],
   mixedCertApp: (dir: string) => [MIXED, `They are in ${dir}. Put back the two that belong together, or delete that folder and press Try again.`],
   // For the app's page: the same, without the full path of a folder of this PC.
   badCertPage: 'The certificate file of this PC cannot be used. It is in the folder .scrutifai/local/certs of your user folder.',

@@ -11,6 +11,7 @@ from db.session import SessionLocal
 from worker.main import reaper_loop
 
 from api.routes import api_tokens, local, local_signin, mcp, teams
+from api.routes import team_continue as team_continue_routes
 from api.routes import oauth as oauth_routes
 from api.routes import v1
 
@@ -47,6 +48,7 @@ app.include_router(api_tokens.router)
 app.include_router(mcp.router)
 app.include_router(oauth_routes.router)
 app.include_router(teams.router)
+app.include_router(team_continue_routes.router)
 app.include_router(v1.router)
 app.include_router(runs.router)
 app.include_router(files.router)

@@ -1,5 +1,6 @@
 // One team computer: a header (name, model, what the agent is doing) over its live screen. The big one sits in the
 // middle and takes the owner's mouse and keys; the small ones sit in the left column and a click makes one big.
+// A stopped computer that is big shows `recording` where its screen was (Recordings.tsx).
 import type { ComponentType, ReactNode } from 'react'
 import LiveView from '../LiveView'
 import { t } from '../../i18n'
@@ -60,6 +61,7 @@ export default function ScreenCard({
   stream = true,
   extra = '',
   overlay,
+  recording,
 }: {
   m: TeamMember
   big: boolean
@@ -69,6 +71,7 @@ export default function ScreenCard({
   stream?: boolean // false: off screen, so no live view (a tree team's rail and overview, L15)
   extra?: string // more class names (teamTree.css)
   overlay?: ReactNode // over the screen, taking no clicks of its own (voice mode's bar, VoiceMode.tsx)
+  recording?: ReactNode // a stopped computer's recording or its "no recording" line, in place of the screen
 }) {
   const live = LIVE.includes(m.status)
   const props = { runId: m.run_id, active: live && stream, interactive: big && m.status === 'running' }
@@ -76,7 +79,7 @@ export default function ScreenCard({
     <div className={`${screenClass(big, m.role)}${extra ? ` ${extra}` : ''}`} data-member={m.label}>
       <MemberHead m={m} model={model} big={big} />
       <div className="team-card-screen">
-        {Screen ? <Screen {...props} /> : <LiveView {...props} />}
+        {recording ?? (Screen ? <Screen {...props} /> : <LiveView {...props} />)}
         {overlay}
       </div>
       {!big && (

@@ -31,7 +31,25 @@ export const SAY = {
   apiKey: 'That API key cannot be used. A key has only letters, numbers and these signs: . _ ~ + / = : @ -',
   task: 'Write what the team should do first.',
   members: 'Choose an agent for the Lead first.',
+  layout: 'That team shape cannot be used. Choose the numbers in the form again.',
 };
+
+/** The keys of a team's shape (api/teams.py LAYOUT_KEYS and DEEP_KEYS), each a whole number from 0 to 3. */
+export const LAYOUT_KEYS = ['sub_leads', 'workers_each', 'lead_workers', 'group_leads', 'group_workers'] as const;
+export type LayoutChoice = Partial<Record<typeof LAYOUT_KEYS[number], number>>;
+
+/** The team shape of a request, or undefined when it has none. Throws what the page should say. */
+export function layoutOf(raw: unknown): LayoutChoice | undefined {
+  if (raw === undefined || raw === null) return undefined;
+  if (typeof raw !== 'object' || Array.isArray(raw)) throw new Error(SAY.layout);
+  const out: LayoutChoice = {};
+  for (const [k, v] of Object.entries(raw)) {
+    if (!(LAYOUT_KEYS as readonly string[]).includes(k)) throw new Error(SAY.layout);
+    if (typeof v !== 'number' || !Number.isInteger(v) || v < 0 || v > 3) throw new Error(SAY.layout);
+    out[k as typeof LAYOUT_KEYS[number]] = v;
+  }
+  return out;
+}
 
 /** A model's id: letters, digits and . _ : / @ - only, at most 80, never starting with a sign, never with "..". */
 export function isModelId(v: unknown): v is string {
@@ -96,6 +114,7 @@ export function checkPayload(payload: Record<string, unknown>): void {
     throw new Error(SAY.apiKey);
   }
   if (has(payload, 'task') && typeof payload.task !== 'string') throw new Error(SAY.task);
+  layoutOf(payload.layout);
   if (has(payload, 'members')) {
     if (!Array.isArray(payload.members)) throw new Error(SAY.members);
     for (const m of payload.members) {

@@ -25,7 +25,7 @@ export type Config = Place;
 /** The file's places. `cloud` is always there (the hosted address until someone signs in). */
 export interface Places { active: PlaceName; local?: Place; cloud: Place }
 
-export const NO_LOCAL = 'ScrutifAI is not set up on this PC yet. Run: npx scrutifai up';
+export const NO_LOCAL = 'ScrutifAI is not set up on this PC yet. Run: npx scrutifai start';
 
 /** The error when a command needs a token and the place has none. Plain `scrutifai login` signs in to the servers, `--place local` to this PC. */
 export function noSignIn(place: PlaceName): string {

@@ -12,6 +12,7 @@ export interface MockTeam {
   task: string | null; models: unknown[]; members: MockMember[]; messages: unknown[]; pins: unknown[];
   proposal: unknown; seats: { used: number; max: number };
   layout_text?: string | null; setup?: { auto_start: boolean; models: string[] | null };
+  layout?: Record<string, unknown> | null;
 }
 export interface MockReq { method: string; path: string; auth: string | undefined; body: any; contentType: string | undefined }
 
@@ -49,6 +50,8 @@ export interface MockApi {
     };
     /** POST /teams answers with this refusal (a limit, a host that is full). */
     refuseTeams?: { status: number; detail: string };
+    /** POST /teams/{id}/start-again answers with this refusal (team saving: {"code", "message", ...}). */
+    refuseAgain?: { status: number; detail: unknown };
   };
   requests: MockReq[];
   close: () => Promise<void>;
@@ -147,7 +150,7 @@ export async function startMockApi(webUrl = 'http://web.test'): Promise<MockApi>
         watch_url: `${webUrl}/teams/${id}`, url: `${webUrl}/teams/${id}`, task: parsed.task ?? null,
         models: parsed.models ?? [], members, messages: [], pins: [], proposal: null,
         seats: { used: members.length, max: 4 },
-        ...(parsed.layout ? { layout_text: `${parsed.layout.sub_leads} sub-Leads (layout)`,
+        ...(parsed.layout ? { layout: parsed.layout, layout_text: `${parsed.layout.sub_leads} sub-Leads (layout)`,
           setup: { auto_start: parsed.auto_start ?? true, models: null } } : {}) };
       state.teams.set(id, team);
       return send(201, { id, name: team.name, url: team.url, watch_url: team.watch_url,
@@ -157,7 +160,7 @@ export async function startMockApi(webUrl = 'http://web.test'): Promise<MockApi>
       return send(200, [...state.teams.values()].reverse().map((t) => ({ id: t.id, name: t.name, created_at: t.created_at,
         stopped_at: t.stopped_at, watch_url: t.watch_url, members: t.members.length, live: !t.stopped_at })));
     }
-    const m = /^\/teams\/([^/]+)(\/agents|\/stop)?$/.exec(p);
+    const m = /^\/teams\/([^/]+)(\/agents|\/stop|\/start-again)?$/.exec(p);
     const team = m ? state.teams.get(m[1]) : undefined;
     if (m && !team) return send(404, { detail: 'no such team' });
     if (team && req.method === 'GET' && !m![2]) {
@@ -178,6 +181,13 @@ export async function startMockApi(webUrl = 'http://web.test'): Promise<MockApi>
         team.messages.push({ from: 'system', to: '#team', text: `${parsed.label}'s agent could not start: ${parsed.detail}` });
       }
       return send(200, { ok: true });
+    }
+    if (team && req.method === 'POST' && m![2] === '/start-again') {
+      if (state.refuseAgain) return send(state.refuseAgain.status, { detail: state.refuseAgain.detail });
+      team.stopped_at = null;
+      gets.set(team.id, 0);
+      for (const mem of team.members) { mem.status = 'starting'; mem.agent = { state: 'none', detail: null }; }
+      return send(200, { id: team.id, name: team.name, watch_url: team.watch_url, members: team.members });
     }
     if (team && req.method === 'POST' && m![2] === '/stop') {
       team.stopped_at = new Date().toISOString();

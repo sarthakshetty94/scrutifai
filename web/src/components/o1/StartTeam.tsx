@@ -3,11 +3,52 @@ import { api } from '../../api'
 import { t } from '../../i18n'
 import { go } from '../../router'
 import { wasConnected } from '../../cloudConnect.ts'
-import { MAX_WORKERS, agentChoices, agentsOf, askPc, memberLabels, placeChoices, placeOf, progressLine, teamIdOf, teamIntro, teamPayload, type AgentChoice, type Place } from '../../localAgents.ts'
+import {
+  BIG_TEAM,
+  MAX_WORKERS,
+  agentChoices,
+  agentsOf,
+  askPc,
+  bigTeamError,
+  bigTeamLine,
+  limitsOf,
+  memberLabels,
+  placeChoices,
+  placeOf,
+  progressLine,
+  teamIdOf,
+  teamIntro,
+  teamPayload,
+  type AgentChoice,
+  type BigTeam,
+  type Place,
+} from '../../localAgents.ts'
+import type { TeamLimits } from '../../teamSetup.ts'
 
 // Home's Start a team box in the open edition: the task, how many workers, and the agent each member uses. The host
 // helper on this PC makes the team and starts every member's agent (cli/src/agents/team.ts), then the team page opens.
 // The computers run on this PC, or on ScrutifAI's servers once the More computers page has connected this PC to them.
+//
+// Experimental, for a team on this PC only: a bigger team with a third level of Leads (sub-Leads, their group Leads,
+// and workers under each). The user sets the shape, the box says how many computers it needs and how many this PC
+// runs at once, and a team bigger than that cannot be started. The Lead then builds the team up to that shape.
+
+const COUNTS = [0, 1, 2, 3]
+
+function Count({ label, value, from = 0, onChange }: { label: string; value: number; from?: number; onChange: (n: number) => void }) {
+  return (
+    <label>
+      {label}
+      <select value={value} onChange={(e) => onChange(Number(e.target.value))}>
+        {COUNTS.filter((n) => n >= from).map((n) => (
+          <option key={n} value={n}>
+            {n}
+          </option>
+        ))}
+      </select>
+    </label>
+  )
+}
 
 const PLACE_NAME: Record<Place, string> = { local: 'This PC', cloud: 'ScrutifAI\'s servers' }
 
@@ -19,6 +60,9 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
   const [workers, setWorkers] = useState(0)
   const [picks, setPicks] = useState<string[]>([])
   const [place, setPlace] = useState<Place>('local')
+  const [limits, setLimits] = useState<TeamLimits | null>(null)
+  const [big, setBig] = useState(false) // the experimental bigger team: off until the user turns it on
+  const [shape, setShape] = useState<BigTeam>(BIG_TEAM)
   const [busy, setBusy] = useState(false)
   const [line, setLine] = useState('')
   const [failed, setFailed] = useState(false)
@@ -41,15 +85,26 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
         }
       })
       .catch(() => known([]))
+    // How big a team may be on this PC. A server that does not say (an older one) gets no bigger team.
+    api<unknown>('GET', '/local/team-limits')
+      .then((r) => {
+        if (!flag.aborted) setLimits(limitsOf(r))
+      })
+      .catch(() => undefined)
     return () => {
       flag.aborted = true
     }
   }, [onAgents])
 
-  const labels = memberLabels(workers)
+  const here = placeOf(place, wasConnected()) === 'local'
+  const deep = big && here && !!limits
+  // A bigger team starts with its Lead alone: the Lead proposes the rest, up to the shape.
+  const labels = memberLabels(deep ? 0 : workers)
+  const tooBig = deep && limits ? bigTeamError(shape, limits) : null
+  const reshape = (patch: Partial<BigTeam>) => setShape((s) => ({ ...s, ...patch }))
 
   async function start() {
-    const payload = teamPayload(task, labels.map((_, i) => picks[i] ?? ''), choices ?? [], placeOf(place, wasConnected()))
+    const payload = teamPayload(task, labels.map((_, i) => picks[i] ?? ''), choices ?? [], placeOf(place, wasConnected()), deep ? shape : undefined)
     if (!payload) return
     setBusy(true)
     setFailed(false)
@@ -84,16 +139,18 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
             {t('What should the team do?')}
             <textarea rows={3} value={task} onChange={(e) => setTask(e.target.value)} maxLength={8000} />
           </label>
-          <label>
-            {t('Workers')}
-            <select value={workers} onChange={(e) => setWorkers(Number(e.target.value))}>
-              {Array.from({ length: MAX_WORKERS + 1 }, (_, n) => (
-                <option key={n} value={n}>
-                  {n === 0 ? t('None to start with. The Lead asks for them.') : n}
-                </option>
-              ))}
-            </select>
-          </label>
+          {!deep && (
+            <label>
+              {t('Workers')}
+              <select value={workers} onChange={(e) => setWorkers(Number(e.target.value))}>
+                {Array.from({ length: MAX_WORKERS + 1 }, (_, n) => (
+                  <option key={n} value={n}>
+                    {n === 0 ? t('None to start with. The Lead asks for them.') : n}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
           {labels.map((label, i) => (
             <label key={label}>
               {label === 'Lead' ? t('The Lead uses') : t('{label} uses', { label })}
@@ -116,7 +173,30 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
               ))}
             </select>
           </label>
-          <button type="button" className="o1-btn o1-btn-primary" disabled={busy || !task.trim()} onClick={start}>
+          {limits && here && (
+            <label className="o1-check">
+              <input type="checkbox" checked={big} onChange={(e) => setBig(e.target.checked)} />
+              {t('Bigger team (experimental)')}
+            </label>
+          )}
+          {deep && limits && (
+            <div className="o1-shape" role="group" aria-label={t('Bigger team (experimental)')}>
+              <p className="o1-caption">{t('Every member is an AI agent that uses your own AI subscription. A team of this size is not tested yet.')}</p>
+              <div className="o1-shape-counts">
+                <Count label={t('Sub-Leads')} value={shape.sub_leads} from={1} onChange={(n) => reshape({ sub_leads: n })} />
+                <Count label={t('Workers per sub-Lead')} value={shape.workers_each} onChange={(n) => reshape({ workers_each: n })} />
+                <Count label={t('Group Leads per sub-Lead')} value={shape.group_leads} from={1} onChange={(n) => reshape({ group_leads: n })} />
+                <Count label={t('Workers per group Lead')} value={shape.group_workers} onChange={(n) => reshape({ group_workers: n })} />
+                <Count label={t('Lead\'s own workers')} value={shape.lead_workers} onChange={(n) => reshape({ lead_workers: n })} />
+              </div>
+              <p className="o1-caption">{t('The Lead starts alone and builds the team up to this shape by itself.')}</p>
+              <p className={tooBig ? 'error' : 'o1-caption'} role="status">
+                {t(bigTeamLine(shape, limits).key, bigTeamLine(shape, limits).vars)}
+                {tooBig && ` ${t(tooBig.key, tooBig.vars)}`}
+              </p>
+            </div>
+          )}
+          <button type="button" className="o1-btn o1-btn-primary" disabled={busy || !task.trim() || !!tooBig} onClick={start}>
             {busy ? t('Starting…') : t('Start team')}
           </button>
         </div>

@@ -17,14 +17,18 @@ copy of the Gemini extension (`~/.scrutifai/gemini-extension`) with the CLI's ad
 ## Easiest: one command
 
 ```
-npx scrutifai
+npx scrutifai connect
 ```
+
+`npx scrutifai` with no command does the same. Only on a PC where ScrutifAI is not set up and no sign-in is saved, and
+in a terminal you can answer in, it first asks where ScrutifAI should run: "On this PC" (`npx scrutifai start`, see
+[install.md](install.md)) or "On ScrutifAI's servers" (this command).
 
 Signs you in (device code), finds the agents installed on this computer, adds the `scrutifai` server to each and
 installs the skills below where the tool has a place for them. It prints one line for each tool and what to do
 next; `--details` shows every changed file, backup and step. Then it opens ScrutifAI (`--no-open` skips that).
 
-For ScrutifAI on your own PC (`npx scrutifai up`), the entry holds the token this command saved for this PC (named
+For ScrutifAI on your own PC (`npx scrutifai start`), the entry holds the token this command saved for this PC (named
 "This PC"), so the tool needs no sign-in of its own. When the command has saved no token yet, Claude Code, Codex and
 VS Code sign in by themselves the first time. Claude Desktop, Gemini CLI, Cursor and Windsurf need a token first: the
 command says how to get one (`npx scrutifai login --place local`). On Linux and Mac, Claude Code and VS Code always
@@ -32,7 +36,7 @@ sign in by themselves: they would get the token on their command line, where oth
 A token lasts 90 days. `npx scrutifai connect` writes the saved token as it is, and a new one is made when ScrutifAI
 starts. So after that, or after the token is revoked, start ScrutifAI again, then run `npx scrutifai connect`.
 
-The app's Connect page can add ScrutifAI to one tool for you: the window of `npx scrutifai up` does it, with a token
+The app's Connect page can add ScrutifAI to one tool for you: the window of `npx scrutifai start` does it, with a token
 of its own, named like "Codex (added by ScrutifAI)". Adding the tool again ends the older tokens of that exact name,
 also one you typed under that name yourself. When such a token has run out or was revoked, press Add again.
 

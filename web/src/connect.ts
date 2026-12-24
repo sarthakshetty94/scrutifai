@@ -8,12 +8,12 @@ export const ONE_COMMAND_SAYS =
   'It signs you in, finds the agents on this computer and adds ScrutifAI to each one, with our skills where the tool has them.'
 
 // The open edition (ScrutifAI on the user's own PC). The same command, named in full as the start window of
-// `npx scrutifai up` names it (cli/src/local.ts). There is no sign-in to do: `up` saved this PC's address, and the
+// `npx scrutifai start` names it (cli/src/local.ts). There is no sign-in to do: `up` saved this PC's address, and the
 // command adds that address to the tools. Without `up` (the Compose file run by hand) the command does not know this
 // PC and would ask for a sign-in to ScrutifAI's servers, which is what OPEN_COMMAND_WHEN is for.
 export const OPEN_COMMAND = 'npx scrutifai connect'
 export const OPEN_COMMAND_SAYS = 'It finds the agents on this computer and adds ScrutifAI to each one, with our skills where the tool has them.'
-export const OPEN_COMMAND_WHEN = 'It works when you started ScrutifAI with npx scrutifai up.'
+export const OPEN_COMMAND_WHEN = 'It works when you started ScrutifAI with npx scrutifai start.'
 
 export function oneCommand(open: boolean): string {
   return open ? OPEN_COMMAND : ONE_COMMAND

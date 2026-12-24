@@ -4,7 +4,7 @@
 // receivers, kind, tint, stagger, cap, coalescing), the paths and the timing. components/team/MessageFlight.tsx measures
 // the tiles and draws. No i18n, React or DOM import, so node --test can load this file.
 import { OWNER, type TeamMember, type TeamMessage } from './team.ts'
-import { channelMembers, groupOf, isSubLead } from './teamTree.ts'
+import { channelMembers, leadOf, topGroupOf } from './teamTree.ts'
 
 /** At most this many cues fly at once. The rest of a burst only ring at the receiver: nothing waits in a queue. */
 export const FLIGHT_CAP = 6
@@ -41,10 +41,10 @@ export interface Flight {
   fly: boolean // false: over the cap, or the sender is not on the page, so only the receiver rings
 }
 
-/** The sender's team tint: the owner blue, the main group amber, a sub-Lead's group its own colour. */
+/** The sender's team tint: the owner blue, the main group amber, a sub-Lead's group (its group Leads' too) its own colour. */
 export function flightTint(label: string): string {
   if (label === OWNER) return OWNER_TINT
-  const g = groupOf(label)
+  const g = topGroupOf(label)
   if (!g) return TEAM_TINTS[0]
   const n = Number(g.slice(1))
   return TEAM_TINTS[n % TEAM_TINTS.length]
@@ -178,11 +178,10 @@ export function ease(p: number): number {
   return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2
 }
 
-/** A member's parent in the tree: the Lead for a sub-Lead and the Lead's own workers, the sub-Lead for its workers. */
+/** A member's parent in the tree: the Lead for a sub-Lead and the Lead's own workers, the sub-Lead for its workers
+ *  and its group Leads, the group Lead for its workers. */
 export function treeParent(label: string): string | null {
-  if (label === 'Lead') return null
-  if (isSubLead(label)) return 'Lead'
-  return groupOf(label) ?? 'Lead'
+  return leadOf(label)
 }
 
 /** What a tree path needs from the page: where a parent's line leaves for a child, and where it ends on the child. */

@@ -1,11 +1,12 @@
 // The team's Set-up (docs/superpowers/specs/2026-12-21-team-autostart-design.md S4): a button in the team bar that opens
 // a panel. The owner sets the shape (sub-Leads, workers per sub-Lead, the Lead's own workers), the GPU, the models and
 // the auto start switch once. With auto start on, each proposal that fits starts by itself; off, the owner presses Start
-// workers as before. The panel opens only from its button (Set up team).
+// workers as before. The panel opens only from its button (Set up team). On your own PC (the feed has `limits`) it also
+// has the experimental bigger team: group Leads under each sub-Lead, with workers of their own.
 import { useEffect, useState } from 'react'
 import { t } from '../../i18n'
 import type { TeamFeed } from '../../team'
-import { GROUP_MAX, formError, formFrom, formText, setupPill, type Msg, type SetupForm } from '../../teamSetup'
+import { GROUP_MAX, formError, formFrom, formText, isDeep, setupPill, type Msg, type SetupForm } from '../../teamSetup'
 import '../../teamSetup.css'
 
 const COUNTS = Array.from({ length: GROUP_MAX + 1 }, (_, i) => i)
@@ -46,7 +47,7 @@ export default function SetupPanel({ feed, onSave }: { feed: TeamFeed; onSave: (
   const [failed, setFailed] = useState<string | null>(null)
   const [done, setDone] = useState<string | null>(null)
   const models = feed.models ?? []
-  const error = formError(form, feed.seats?.max)
+  const error = formError(form, feed.seats?.max, feed.limits)
   const set = (patch: Partial<SetupForm>) => setForm((f) => ({ ...f, ...patch }))
 
   useEffect(() => {
@@ -100,10 +101,34 @@ export default function SetupPanel({ feed, onSave }: { feed: TeamFeed; onSave: (
           <h2>{t('Team set-up')}</h2>
           <p className="team-setup-help">{t('Set the team once. With auto start on, each proposal that fits starts by itself.')}</p>
           <div className="team-setup-grid">
-            <Count label={t('Sub-Leads')} value={form.sub_leads} onChange={(n) => set({ sub_leads: n, workers_each: n ? form.workers_each : 0 })} />
+            <Count
+              label={t('Sub-Leads')}
+              value={form.sub_leads}
+              onChange={(n) => set(n ? { sub_leads: n } : { sub_leads: 0, workers_each: 0, group_leads: 0, group_workers: 0 })}
+            />
             <Count label={t('Workers per sub-Lead')} value={form.workers_each} onChange={(n) => set({ workers_each: n })} />
             <Count label={t("Lead's own workers")} value={form.lead_workers} onChange={(n) => set({ lead_workers: n })} />
           </div>
+          {feed.limits && (
+            <>
+              <Switch
+                on={isDeep(form)}
+                label={t('Bigger team (experimental)')}
+                onChange={(on) => set(on ? { sub_leads: Math.max(1, form.sub_leads), group_leads: 1, group_workers: 1 } : { group_leads: 0, group_workers: 0 })}
+              />
+              {isDeep(form) && (
+                <>
+                  <div className="team-setup-grid">
+                    <Count label={t('Group Leads per sub-Lead')} value={form.group_leads ?? 0} onChange={(n) => set(n ? { group_leads: n } : { group_leads: 0, group_workers: 0 })} />
+                    <Count label={t('Workers per group Lead')} value={form.group_workers ?? 0} onChange={(n) => set({ group_workers: n })} />
+                  </div>
+                  <p className="team-setup-help">
+                    {t('Every member is an AI agent that uses your own AI subscription. A team of this size is not tested yet.')}
+                  </p>
+                </>
+              )}
+            </>
+          )}
           <Switch on={form.gpu} label={t('One worker gets a GPU')} onChange={(on) => set({ gpu: on })} />
           <fieldset className="team-setup-models">
             <legend>{t('Models')}</legend>

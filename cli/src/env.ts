@@ -45,6 +45,9 @@ export interface Ctx {
   /** Ask a question on the terminal and give the line that was typed. null: there is nobody to ask (no terminal, or
    *  the question was left with Ctrl+C). A Ctx without it has nobody to ask either. */
   ask?: (question: string) => Promise<string | null>;
+  /** Start a program with a window of its own and leave it running (Docker Desktop). True when it started. A Ctx
+   *  without it starts no such program. */
+  start?: (file: string, args: string[]) => Promise<boolean>;
 }
 
 // A Windows folder as an environment may name it: a full path on a drive, with nothing cmd.exe reads as more than text.
@@ -84,6 +87,24 @@ export function whichOnPath(cmd: string, env: NodeJS.ProcessEnv = process.env, p
       const p = join(d, cmd + e);
       try { if (existsSync(p) && statSync(p).isFile()) return p; } catch { /* unreadable entry */ }
     }
+  }
+  return null;
+}
+
+/** Docker Desktop's own folder of commands (docker.exe and what it starts), when the docker command is in it:
+ *  under the folder the environment names as ProgramFiles (installed for all users) or LOCALAPPDATA (for this user),
+ *  each taken only when it is a full path on a drive. Windows only, null otherwise.
+ *  Docker's installer puts this folder on PATH, but a window that was open before the install, and the desktop app,
+ *  still have the PATH from before. `defaultCtx` adds the folder at the end of PATH when no docker command is on it,
+ *  so "run this again" and the app's Check again find a Docker Desktop that was just installed. */
+export function dockerDesktopBin(env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform,
+  isFile: (path: string) => boolean = fileIsThere): string | null {
+  if (platform !== 'win32') return null;
+  for (const [name, ...under] of [['programfiles', 'Docker', 'Docker'], ['localappdata', 'Programs', 'DockerDesktop']] as const) {
+    const dir = Object.entries(env).find(([k]) => k.toLowerCase() === name)?.[1];
+    if (!isDrivePath(dir)) continue;
+    const bin = win32.join(dir, ...under, 'resources', 'bin');
+    if (isFile(win32.join(bin, 'docker.exe'))) return bin;
   }
   return null;
 }
@@ -317,7 +338,7 @@ const APP_WINDOW_PROGRAMS = ['microsoft-edge', 'chromium', 'chromium-browser', '
 const THIS_PC = ['127.0.0.1', 'localhost', '[::1]'];
 // A program that snap installed: /snap/bin/<name>, or /var/lib/snapd/snap/bin/<name> on Fedora and Arch.
 const SNAP = /^(\/var\/lib\/snapd)?\/snap\//;
-const fileIsThere = (p: string) => { try { return statSync(p).isFile(); } catch { return false; } };
+function fileIsThere(p: string): boolean { try { return statSync(p).isFile(); } catch { return false; } }
 
 /** Where the app window keeps its own settings and sign-in, apart from the user's browser: ~/.scrutifai/local/app-window. */
 export function appWindowDir(home: string): string { return join(home, '.scrutifai', 'local', 'app-window'); }
@@ -439,6 +460,12 @@ export function defaultCtx(): Ctx {
   // Written into this process's own environment, so every lookup and every program started from here on gets it.
   if (process.platform === 'win32') {
     for (const k of Object.keys(env)) if (k.toLowerCase() === 'path' && typeof env[k] === 'string') env[k] = cleanPath(env[k], home);
+    // A Docker Desktop that was installed after this window was opened is not on its PATH yet (`dockerDesktopBin`).
+    const bin = whichOnPath('docker', env) ? null : dockerDesktopBin(env);
+    if (bin) {
+      const names = Object.keys(env).filter((k) => k.toLowerCase() === 'path');
+      for (const k of names.length ? names : ['Path']) env[k] = env[k] ? `${env[k]};${bin}` : bin;
+    }
   }
   return {
     home,
@@ -452,5 +479,6 @@ export function defaultCtx(): Ctx {
     openUrl: (u) => openInBrowser(u, env, process.platform, (l) => { process.stdout.write(l + '\n'); }),
     openApp: (u) => openInAppWindow(u, { platform: process.platform, env, home, which: (c) => whichOnPath(c, env) }),
     ask: askOnTerminal,
+    start: (f, a) => startAppWindow(f, a, env),
   };
 }

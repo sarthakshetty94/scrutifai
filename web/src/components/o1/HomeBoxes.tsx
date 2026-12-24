@@ -4,6 +4,9 @@ import { t } from '../../i18n'
 import { OPEN_EDITION } from '../../addon/open.ts'
 import { OPEN_COMMAND_WHEN, connectedTools, mcpUrlFor, oneCommand, openOnThisPc, splitTeams, toolOffered, type ApiToken, type TeamRow } from '../../connect.ts'
 import { initials, runningFor, shortWhen } from '../../lib/format.ts'
+import { shownEnded } from '../../teamContinue.ts'
+import { AgainButton, DeleteRowButton, KeptNote, KeptTotal } from './TeamAgain'
+import { useKeptTeams } from './useKeptTeams'
 
 // The signed-in Home's boxes (o1/app-home.html): Connect your agent, Your teams.
 // In the open edition on the user's own PC the Connect your agent box shows no command: it links to the Add buttons
@@ -114,6 +117,7 @@ export function ConnectBox() {
 export function TeamsBox() {
   const [teams, setTeams] = useState<TeamRow[] | null>(null)
   const [failed, setFailed] = useState(false)
+  const [reads, setReads] = useState(0) // raised after a delete, so the list is read again at once
   useEffect(() => {
     let stop = false
     const load = () =>
@@ -134,12 +138,19 @@ export function TeamsBox() {
       stop = true
       window.clearInterval(timer)
     }
-  }, [])
+  }, [reads])
   const { live, ended } = splitTeams(teams ?? [])
-  const rows = [...live, ...ended.slice(0, 6)]
+  const kept = useKeptTeams(ended.map((r) => r.id))
+  // The six newest stopped teams, and every older one that still keeps files: each has its Delete button.
+  const rows = [...live, ...shownEnded(ended, kept)]
+  function gone(id: string) {
+    setTeams((v) => (v ?? []).filter((r) => r.id !== id))
+    setReads((n) => n + 1)
+  }
   return (
     <section className="o1-box">
       <h2 className="o1-box-title">{t('Your teams')}</h2>
+      <KeptTotal kept={kept} />
       {teams === null ? (
         <p className="o1-caption">{t('Loading...')}</p>
       ) : rows.length === 0 ? (
@@ -165,11 +176,16 @@ export function TeamsBox() {
                   {team.live
                     ? t('{n} computers, running for {time}', { n: team.members, time: runningFor(team.created_at) })
                     : t('Ended {date}', { date: shortWhen(team.stopped_at ?? team.created_at) })}
+                  {!team.live && <KeptNote kept={kept[team.id]} />}
                 </div>
               </div>
-              <a className={team.live ? 'o1-btn o1-btn-primary o1-btn-sm' : 'o1-btn o1-btn-secondary o1-btn-sm'} href={`/teams/${team.id}`}>
-                {team.live ? t('Watch') : t('Files')}
-              </a>
+              <div className="o1-team-acts">
+                {!team.live && <AgainButton id={team.id} kept={kept[team.id]} />}
+                {!team.live && <DeleteRowButton id={team.id} name={team.name || t('Team')} onDeleted={() => gone(team.id)} />}
+                <a className={team.live ? 'o1-btn o1-btn-primary o1-btn-sm' : 'o1-btn o1-btn-secondary o1-btn-sm'} href={`/teams/${team.id}`}>
+                  {team.live ? t('Watch') : t('Files')}
+                </a>
+              </div>
             </div>
           ))}
         </div>

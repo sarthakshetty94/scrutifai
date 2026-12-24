@@ -78,6 +78,9 @@ function forScreen(text) {
 // that file and fails when one of them is no longer in it.
 const DOCKER_MISSING = 'Docker is not installed on this PC.';
 const DOCKER_STOPPED = 'Docker is installed, but it is not running.';
+// The whole line `up` writes after it started a Docker Desktop that was not running and Docker answers
+// (cli/src/docker_desktop.ts): Docker is no longer the reason for anything that follows.
+const DOCKER_RUNNING = 'Docker is running.';
 
 /** 'missing', 'stopped' or null: what a line of `up` says about Docker. */
 function dockerProblem(text) {
@@ -87,4 +90,9 @@ function dockerProblem(text) {
   return null;
 }
 
-module.exports = { lineSplitter, isEventLine, readLine, redact, forScreen, dockerProblem, DOCKER_MISSING, DOCKER_STOPPED, MAX_LINE };
+/** True for the line of `up` that says Docker answers again. */
+function dockerIsBack(text) {
+  return typeof text === 'string' && text.trim() === DOCKER_RUNNING;
+}
+
+module.exports = { lineSplitter, isEventLine, readLine, redact, forScreen, dockerProblem, dockerIsBack, DOCKER_MISSING, DOCKER_STOPPED, DOCKER_RUNNING, MAX_LINE };

@@ -158,6 +158,7 @@ function stoppedFeed(): TeamFeed {
       status: 'done',
       activity: 'quiet',
       saving: false,
+      recording: m.label === 'W3' ? null : { bytes: 48_000_000 },
       files: { count: OUTPUTS[m.label]?.filter((f) => !f.hidden).length ?? 0, bytes: (OUTPUTS[m.label] ?? []).reduce((s, f) => s + (f.hidden ? 0 : f.size), 0) },
     })),
   }

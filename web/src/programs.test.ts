@@ -176,17 +176,22 @@ test('reasonLine: the three fixed sentences, without a command where the person 
   assert.deepEqual(reasonLine(REASONS.noList), { text: REASONS.noList })
   // 2. not set up
   assert.ok(cliLocal.includes(`export const NOT_SET_UP = '${REASONS.notSetUp}'`))
-  assert.deepEqual(reasonLine('ScrutifAI is not set up on this PC. Start it with: npx scrutifai up'), {
-    text: 'ScrutifAI is not set up on this PC. Open ScrutifAI from its icon on the desktop, then try again.',
-  })
+  // the sentence of today's tool, and the one of a tool from before the command was named `start`
+  for (const said of ['ScrutifAI is not set up on this PC. Start it with: npx scrutifai start', 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai up']) {
+    assert.deepEqual(reasonLine(said), {
+      text: 'ScrutifAI is not set up on this PC. Open ScrutifAI from its icon on the desktop, then try again.',
+    })
+  }
   // 3. a set of programs of its own: the name is kept, the command is left out
-  assert.ok(cliApps.includes('ownImage: (image: string) => `This install uses a set of programs of its own (${image}), so they are not chosen here. To choose them here, start it with: npx scrutifai up --apps recommended`'))
-  assert.deepEqual(reasonLine('This install uses a set of programs of its own (my-desktop:dev), so they are not chosen here. To choose them here, start it with: npx scrutifai up --apps recommended'), {
-    text: 'This install uses a set of programs of its own ({name}), so they are not chosen here.',
-    vars: { name: 'my-desktop:dev' },
-  })
+  assert.ok(cliApps.includes('ownImage: (image: string) => `This install uses a set of programs of its own (${image}), so they are not chosen here. To choose them here, start it with: npx scrutifai start --apps recommended`'))
+  for (const name of ['start', 'up']) {
+    assert.deepEqual(reasonLine(`This install uses a set of programs of its own (my-desktop:dev), so they are not chosen here. To choose them here, start it with: npx scrutifai ${name} --apps recommended`), {
+      text: 'This install uses a set of programs of its own ({name}), so they are not chosen here.',
+      vars: { name: 'my-desktop:dev' },
+    })
+  }
   // anything else is shown as it came: no free text is taken apart
-  for (const other of ['Something new. Run: npx scrutifai up', 'This install uses a set of programs of its own (x), so there.', '']) assert.deepEqual(reasonLine(other), { text: other })
+  for (const other of ['Something new. Run: npx scrutifai start', 'This install uses a set of programs of its own (x), so there.', '']) assert.deepEqual(reasonLine(other), { text: other })
   for (const s of Object.values(REASONS)) assert.equal(typeof s, 'string')
 })
 

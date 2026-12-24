@@ -214,16 +214,16 @@ test('a message is the start screen\'s only when the start screen sent it: one f
   ipc.emit('screen-ready', { sender: startPage });
   for (const action of ACTIONS) ipc.emit('press', { sender: startPage }, action);
   assert.equal(got.ready, 1);
-  assert.deepEqual(got.pressed, ['retry', 'quit', 'get-docker', 'close-anyway']);
-  // only the four words the buttons send
+  assert.deepEqual(got.pressed, ['retry', 'quit', 'get-docker', 'install-docker', 'close-anyway']);
+  // only the five words the buttons send
   for (const odd of ['exit-app', 'spawn', 'RETRY', '', undefined, null, 42, { type: 'quit' }, ['quit'], 'https://example.com/']) ipc.emit('press', { sender: startPage }, odd);
-  assert.equal(got.pressed.length, 4);
+  assert.equal(got.pressed.length, 5);
   // the window is gone: nothing is the start screen
   sender = null;
   ipc.emit('press', { sender: startPage }, 'quit');
   ipc.emit('press', { sender: null }, 'quit');
-  assert.equal(got.pressed.length, 4);
-  // the bridge of the start screen knows the same four words
+  assert.equal(got.pressed.length, 5);
+  // the bridge of the start screen knows the same five words
   const preload = fs.readFileSync(path.join(__dirname, '..', 'src', 'preload.js'), 'utf8');
   assert.ok(preload.includes(`const ACTIONS = [${ACTIONS.map((a) => `'${a}'`).join(', ')}];`));
 });

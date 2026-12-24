@@ -33,7 +33,7 @@
 // node_modules\.bin comes first of those, and ScrutifAI keeps a node.cmd there that starts the Node npm itself runs
 // with (`NODE_GUARD`, `startFolder`). The command of the icon runs npx only while that file is there too. Once this
 // command runs, it takes those folders off PATH for itself and the programs it starts (env.ts `cleanPath`).
-// A typed `npx scrutifai up` has no such folder of its own: there npm does its lookups before any code of
+// A typed `npx scrutifai start` has no such folder of its own: there npm does its lookups before any code of
 // ScrutifAI runs (SECURITY.md).
 //
 // Safety. On Windows the shortcut is made by Windows PowerShell, started by its full path with one fixed script
@@ -74,12 +74,12 @@ export const ICON_MADE = {
   windows: { both: 'A ScrutifAI icon is on your desktop and in the Start menu.', desktop: 'A ScrutifAI icon is on your desktop.', menu: 'A ScrutifAI icon is in the Start menu.' },
   linux: { both: 'A ScrutifAI icon is on your desktop and in the app menu.', menu: 'A ScrutifAI icon is in the app menu.', desktop: 'A ScrutifAI icon is on your desktop.' },
 } as const;
-export const NO_ICON = 'ScrutifAI could not make its desktop icon on this PC. To start ScrutifAI, run: npx scrutifai up';
+export const NO_ICON = 'ScrutifAI could not make its desktop icon on this PC. To start ScrutifAI, run: npx scrutifai start';
 /** Said once when the icon could not be changed to what this start would need. The icon that was there still is. */
-export const ICON_NOT_UPDATED = 'ScrutifAI could not update its desktop icon on this PC. If the icon does not start ScrutifAI, run: npx scrutifai up';
+export const ICON_NOT_UPDATED = 'ScrutifAI could not update its desktop icon on this PC. If the icon does not start ScrutifAI, run: npx scrutifai start';
 /** What the npx form of the icon says in its window when its start folder is no longer as ScrutifAI made it. Fixed
  *  text with nothing cmd.exe or a shell reads as more than text: it is part of the icon's command. */
-export const ICON_STALE = 'This icon cannot start ScrutifAI any more. To start it, run: npx scrutifai up';
+export const ICON_STALE = 'This icon cannot start ScrutifAI any more. To start it, run: npx scrutifai start';
 
 /** What the icon runs after the program: start ScrutifAI, and keep the window open when the start fails. */
 const UP = ['up', '--wait-on-error'];

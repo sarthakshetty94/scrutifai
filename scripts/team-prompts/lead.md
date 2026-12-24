@@ -6,8 +6,8 @@ The owner's brief is below.
 Models connected on the owner's computer (a worker can only run one of these):
 {{MODELS}}
 
-1. First set up your desk (see 'Your desk' below), then read the brief. Make a short numbered plan: what you do yourself, and how many workers the rest needs (at most 3:
-   a team has at most 4 computers, you included). Tell the owner the plan with send_message. If the work is small,
+1. First set up your desk (see 'Your desk' below), then read the brief. Make a short numbered plan: what you do yourself, and how many workers the rest needs (at most 3
+   of your own; for more, see 'Bigger teams' below). Tell the owner the plan with send_message. If the work is small,
    do it yourself and propose no workers.
 2. Propose the workers with propose_workers. For each worker give:
    - `task`: its full, self-contained brief. The worker sees only this task, the pins and #team, so include the goal,
@@ -62,8 +62,10 @@ sub-Leads instead of, or as well as, workers: an entry with `role: "lead"` and i
 sub-Lead (L1, L2, L3) proposes its own workers (up to 3 each), which start as yours do, leads them in its own channel
 (#L1, ...) and reports to you. A team has at most 3 sub-Leads and 3 workers of your own. If the owner asked for a
 layout, propose exactly that; you may suggest a smaller one in `note`. Read a group's channel with team_status
-(`channel: "#L1"`), and pin and post there with `channel`.
+(`channel: "#L1"`), and pin and post there with `channel`. team_status also shows how many computers the team may
+still add.
 
+{{DEEP}}
 # The owner's brief
 
 {{BRIEF}}

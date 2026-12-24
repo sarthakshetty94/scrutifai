@@ -169,7 +169,7 @@ test('a path cmd.exe could read as more than text gets no icon, one plain line, 
   const ps = fakePs();
   const odd = tempCtx({ run: ps.run, homeName: 'A&B' });
   try {
-    assert.equal(await makeShortcut(odd, { entry: ENTRY, node: NODE }), 'ScrutifAI could not make its desktop icon on this PC. To start ScrutifAI, run: npx scrutifai up');
+    assert.equal(await makeShortcut(odd, { entry: ENTRY, node: NODE }), 'ScrutifAI could not make its desktop icon on this PC. To start ScrutifAI, run: npx scrutifai start');
     assert.equal(ps.calls.length, 0, 'PowerShell is not started at all');
     assert.equal(await makeShortcut(odd, { entry: ENTRY, node: NODE }), undefined, 'said once');
   } finally { odd.cleanup(); }
@@ -700,7 +700,7 @@ test('Y1 real npx: when the registry knows the package, the icon runs the progra
       writeFileSync(join(dir, 'node_modules', '.bin', 'scrutifai.cmd'), `@echo ${word} %*\r\n`);
     };
     pkg(root, 'PLANTED-PROGRAM-RAN');
-    // npx's cache already holds the package (as after the first `npx scrutifai up`), so nothing is downloaded
+    // npx's cache already holds the package (as after the first `npx scrutifai start`), so nothing is downloaded
     const cache = join(root, 'cache');
     const kept = join(cache, '_npx', createHash('sha512').update('scrutifai@9.9.9').digest('hex').slice(0, 16));
     pkg(kept, 'FROM-NPX-CACHE');
@@ -761,7 +761,7 @@ test('Y5: a repair tells Windows PowerShell what the icon was made as, and an ic
 });
 
 test('Y6: a repair Windows cannot keep leaves the old icon, says one plain line once, and the mark does not take the new target', async () => {
-  assert.equal(ICON_NOT_UPDATED, 'ScrutifAI could not update its desktop icon on this PC. If the icon does not start ScrutifAI, run: npx scrutifai up');
+  assert.equal(ICON_NOT_UPDATED, 'ScrutifAI could not update its desktop icon on this PC. If the icon does not start ScrutifAI, run: npx scrutifai start');
   const ps = fakePs('changed Desktop\r\nchanged Programs\r\n');
   const ctx = tempCtx({ run: ps.run });
   const odd = 'C:\\Users\\Ada\\\u0628\u064A\u062A\\node_modules\\scrutifai\\dist\\index.js';

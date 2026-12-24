@@ -4,17 +4,26 @@ import { readFileSync } from 'node:fs'
 import { TEAM_STRINGS, canMessage, tabs, thread, type TeamFeed, type TeamMember, type TeamMessage, type TeamProposal } from './team.ts'
 import {
   TREE_STRINGS,
+  channelMembers,
   channels,
   channelsOf,
   chatTabs,
   focusView,
   groupOf,
+  groupSize,
   groups,
+  isGroupLead,
+  isSubLead,
   isTree,
+  leadOf,
+  leadsNamed,
   memberChannel,
   pinsFor,
   proposalCounts,
   proposalsFor,
+  shownChannels,
+  topChannels,
+  topGroupOf,
   treeTimeline,
 } from './teamTree.ts'
 
@@ -131,6 +140,89 @@ test('a proposal counts its sub-Leads and workers apart', () => {
   const w = (label: string, role?: string) => ({ label, task: 't', model: 'm', ...(role ? { role } : {}) })
   assert.deepEqual(proposalCounts(proposal('p', 'Lead', '', [w('L1', 'lead'), w('L2', 'lead'), w('W1', 'worker')])), { subs: 2, workers: 1 })
   assert.deepEqual(proposalCounts(proposal('p', 'L1', '', [w('L1·W1')])), { subs: 0, workers: 1 })
+})
+
+// ---- the experimental third level: group Leads (L1·G1) under a sub-Lead, with workers of their own (L1·G1·W1) ----
+
+const DEEP = ['Lead', 'W1', 'L1', 'L1·W1', 'L1·G1', 'L1·G1·W1', 'L1·G1·W2', 'L1·G2', 'L1·G2·W1', 'L2', 'L2·G1'].map((l) => ({
+  ...member(l),
+  role: l === 'Lead' ? 'lead' : /^L\d+(·G\d+)?$/.test(l) ? 'sublead' : 'worker',
+}))
+
+test('third level: a group Lead leads its own group, one level under its sub-Lead', () => {
+  assert.equal(groupOf('L1·G1'), 'L1·G1')
+  assert.equal(groupOf('L1·G1·W2'), 'L1·G1')
+  assert.equal(topGroupOf('L1·G1·W2'), 'L1')
+  assert.equal(topGroupOf('L2'), 'L2')
+  assert.equal(topGroupOf('W1'), null)
+  assert.equal(leadOf('L1·G1·W2'), 'L1·G1')
+  assert.equal(leadOf('L1·G1'), 'L1')
+  assert.equal(leadOf('L1·W1'), 'L1')
+  assert.equal(leadOf('L1'), 'Lead')
+  assert.equal(leadOf('W1'), 'Lead')
+  assert.equal(leadOf('Lead'), null)
+  assert.equal(isSubLead('L1·G1'), true) // a Lead below the main Lead
+  assert.equal(isGroupLead('L1·G1'), true)
+  assert.equal(isGroupLead('L1'), false)
+  assert.equal(isGroupLead('L1·G1·W1'), false)
+  assert.deepEqual(channelsOf('L1·G1'), ['#L1', '#L1·G1'])
+  assert.deepEqual(channelsOf('L1·G1·W1'), ['#L1·G1'])
+  assert.equal(memberChannel('L1·G2·W1'), '#L1·G2')
+  assert.equal(isTree(DEEP), true)
+})
+
+test('third level: every Lead has a channel, and the tab bar keeps to the sub-Leads plus the open group', () => {
+  assert.deepEqual(channels(DEEP), ['#team', '#L1', '#L1·G1', '#L1·G2', '#L2', '#L2·G1'])
+  assert.deepEqual(topChannels(DEEP), ['#team', '#L1', '#L2'])
+  assert.deepEqual(shownChannels(DEEP, '#team'), ['#team', '#L1', '#L2'])
+  assert.deepEqual(shownChannels(DEEP, '#L1·G2'), ['#team', '#L1', '#L2', '#L1·G2'])
+  assert.deepEqual(shownChannels(DEEP, 'L1·G1·W1'), ['#team', '#L1', '#L2'])
+  assert.deepEqual(shownChannels(TREE, '#L2'), ['#team', '#L1', '#L2', '#L3']) // a team without the level: unchanged
+  assert.deepEqual(tabs(DEEP).slice(0, 6), ['#team', '#L1', '#L1·G1', '#L1·G2', '#L2', '#L2·G1']) // unread counts cover them
+  assert.deepEqual(channelMembers(DEEP, '#L1').map((m) => m.label), ['L1', 'L1·W1', 'L1·G1', 'L1·G2'])
+  assert.deepEqual(channelMembers(DEEP, '#L1·G1').map((m) => m.label), ['L1·G1', 'L1·G1·W1', 'L1·G1·W2'])
+  assert.deepEqual(focusView(DEEP, 'L1·G1·W2'), { big: 'L1·G1·W2', tab: '#L1·G1', open: true, panel: 'chat' })
+})
+
+test('third level: the owner can post in a group Lead channel while one of its own members runs', () => {
+  assert.equal(canMessage(DEEP, '#L1·G1'), true)
+  const onlyDeep = DEEP.map((m) => (m.label === 'L1·G1·W1' ? m : { ...m, status: 'stopped' }))
+  assert.equal(canMessage(onlyDeep, '#L1·G1'), true)
+  assert.equal(canMessage(onlyDeep, '#L1'), false) // L1·G1·W1 is not in #L1: its group Lead is
+})
+
+test('third level: the groups nest, a sub-Lead with its own workers and its group Leads', () => {
+  const g = groups(DEEP)
+  assert.deepEqual(g.map((x) => [x.key, x.workers.map((w) => w.label), (x.groups ?? []).map((s) => [s.key, s.lead?.label, s.workers.map((w) => w.label)])]), [
+    ['Lead', ['W1'], []],
+    ['L1', ['L1·W1'], [['L1·G1', 'L1·G1', ['L1·G1·W1', 'L1·G1·W2']], ['L1·G2', 'L1·G2', ['L1·G2·W1']]]],
+    ['L2', [], [['L2·G1', 'L2·G1', []]]],
+  ])
+  assert.deepEqual(g.map(groupSize), [2, 7, 2])
+  assert.deepEqual(groups(TREE).map(groupSize), [1, 4, 4, 4])
+})
+
+test("third level: a group Lead's proposal shows in its channel, and a sub-Lead's proposal counts group Leads", () => {
+  const w = (label: string, role?: string) => ({ label, task: 't', model: 'm', ...(role ? { role } : {}) })
+  const f = { ...feed({ members: DEEP }), proposals: [proposal('p1', 'L1', '2026-12-19T10:05:00Z', [w('L1·G1', 'lead')]), proposal('p2', 'L1·G1', '2026-12-19T10:06:00Z', [w('L1·G1·W1')])] }
+  assert.deepEqual(proposalsFor(f, '#L1').map((p) => p.id), ['p1'])
+  assert.deepEqual(proposalsFor(f, '#L1·G1').map((p) => p.id), ['p2'])
+  assert.deepEqual(proposalsFor(f, 'L1·G1').map((p) => p.id), ['p2'])
+  assert.equal(leadsNamed(f.proposals[0]), 'group')
+  assert.equal(leadsNamed(proposal('p0', 'Lead', '', [w('L1', 'lead')])), 'sub')
+  assert.equal(leadsNamed(proposal('p0', undefined, '', [w('L1', 'lead')])), 'sub')
+  const title = readFileSync(new URL('./components/team/ProposalTitle.tsx', import.meta.url), 'utf8')
+  assert.match(title, /t\('group Lead'\)/)
+  assert.match(title, /t\('\{n\} group Leads', \{ n \}\)/)
+})
+
+test('third level: the Overview and the rail draw the group Leads under their sub-Lead', () => {
+  const overview = readFileSync(new URL('./components/team/Overview.tsx', import.meta.url), 'utf8')
+  const rail = readFileSync(new URL('./components/team/TeamRail.tsx', import.meta.url), 'utf8')
+  for (const src of [overview, rail]) assert.match(src, /\(g\.groups \?\? \[\]\)\.map\(/)
+  assert.match(overview, /team-tree-subgroup/)
+  const tabsSrc = readFileSync(new URL('./components/team/TreeTabs.tsx', import.meta.url), 'utf8')
+  assert.match(tabsSrc, /shownChannels\(members, tab\)/)
 })
 
 for (const lang of ['ar-PS', 'ar-SD', 'so', 'tr', 'ur']) {

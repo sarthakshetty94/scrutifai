@@ -336,8 +336,21 @@ async def start_run(
     started = await _launch(db, hub, run, host, output_limit)
     out = {"id": str(started.id), "status": started.status} if started is not None else None
     if out is None:
-        raise HTTPException(503, "the host could not start this run")
+        raise HTTPException(503, await _refused_words(db, new_id) or "the host could not start this run")
     return out
+
+
+async def _refused_words(db: AsyncSession, run_id: uuid.UUID) -> str | None:
+    """Team saving: the plain sentence when the host refused the start because Docker's disk is nearly full."""
+    from api import team_continue  # imports this module
+
+    return team_continue.disk_words(await db.scalar(select(Run.error).where(Run.id == run_id)))
+
+
+def _keep_fields(run: Run) -> dict:
+    from api import team_continue  # imports this module
+
+    return team_continue.start_fields(run)
 
 
 def _host_config(config: dict | None) -> dict:
@@ -379,6 +392,7 @@ async def _launch(db: AsyncSession, hub, run: Run, host: Host, output_limit: int
         team_id=str(run.team_id) if run.team_id is not None else None,
         team_lead=run.team_role == "lead",
         **(caps.limits() if is_external(run.config) else {}),  # a free computer's CPU, memory and process caps
+        **_keep_fields(run),  # team saving (the open edition): a team member's home is kept
     )
     try:
         reply = await hub.command(host_name, msg)

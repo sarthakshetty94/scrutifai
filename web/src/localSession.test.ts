@@ -88,7 +88,7 @@ test('the signed-out page is translated into every language', () => {
 
 test('the signed-out page keeps the command as the second way, and the command that starts ScrutifAI', () => {
   assert.equal(NEW_LINK_COMMAND, 'npx scrutifai open')
-  assert.equal(START_COMMAND, 'npx scrutifai up')
+  assert.equal(START_COMMAND, 'npx scrutifai start')
   const gate = read('./components/LocalGate.tsx')
   assert.ok(gate.includes('{NEW_LINK_COMMAND}') && gate.includes('{START_COMMAND}'))
   assert.ok(gate.includes("{t('No icon on this PC? Type this in a terminal instead:')} <code className=\"pr-file\">{NEW_LINK_COMMAND}</code>"))

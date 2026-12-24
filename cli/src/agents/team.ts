@@ -1,4 +1,6 @@
-// Helper kind `start_team` {task, members: [{label, tool, model}], name?, place?}: the app's Start a team form.
+// Helper kind `start_team` {task, members: [{label, tool, model}], name?, place?, layout?}: the app's Start a team form.
+// `layout` is the form's experimental bigger team (sub-Leads, group Leads and their workers): the Lead proposes that
+// shape and each proposal that fits starts by itself, as with `team --layout`.
 // The team is made and its agents started on this PC by the launcher (launcher.ts), each member with the tool and
 // model the owner chose, so one team can mix Claude Code, Codex, Gemini CLI and opencode. The request ends as soon as
 // the team exists (the app then shows the team page); the launcher keeps running inside the helper until the team
@@ -19,7 +21,7 @@ import type { Conn, MemberChoice } from '../launcher.ts';
 import { agentsDir, writePrivate } from './store.ts';
 import { AGENT_TOOLS, isSignedIn, type ToolId } from './tools.ts';
 import type { HelperCall, KindResult } from './types.ts';
-import { checkPayload, isModelId, isTeamName, LABELS, SAY } from './validate.ts';
+import { checkPayload, isModelId, isTeamName, LABELS, layoutOf, SAY } from './validate.ts';
 
 /** Launchers that keep running after their request ended. The helper waits for them when it stops. */
 export const TEAMS_RUNNING = new Set<Promise<unknown>>();
@@ -39,7 +41,7 @@ let minting: Promise<unknown> = Promise.resolve();
 
 /** This PC's server and the agents' token for it: the kept one, or (none kept, or `not` is the kept one that the
  *  server refused) a new one from the server. */
-async function localConn(call: HelperCall, not?: string): Promise<{ conn: Conn; minted: boolean }> {
+export async function localConn(call: HelperCall, not?: string): Promise<{ conn: Conn; minted: boolean }> {
   const run = minting.then(async () => {
     // The API serves /mcp itself, so the agents use the API's address for everything.
     const kept = savedToken(call.ctx, call.api);
@@ -53,7 +55,7 @@ async function localConn(call: HelperCall, not?: string): Promise<{ conn: Conn; 
 }
 
 /** What the page should say for an error from the server or the launcher. */
-function plain(e: unknown): string {
+export function plain(e: unknown): string {
   if (e instanceof ApiError) {
     if (e.status === 0) return 'ScrutifAI on this PC did not answer. Check that it is running, then try again.';
     if (e.status === 401) return 'The sign-in for the agents on this PC ended. Try again.';
@@ -115,6 +117,8 @@ export async function startTeam(payload: Record<string, unknown>, call: HelperCa
   if (place !== 'local' && place !== 'cloud') throw new Error(SAY.place);
   const name = typeof payload.name === 'string' && payload.name.trim() ? payload.name.trim() : undefined;
   if (name !== undefined && !isTeamName(name)) throw new Error(SAY.name);
+  const shape = layoutOf(payload.layout);
+  const layout = shape && { sub_leads: 0, workers_each: 0, lead_workers: 0, ...shape };
   await requireSignedIn(ctx, members, found);
 
   let conn: Conn;
@@ -134,6 +138,7 @@ export async function startTeam(payload: Record<string, unknown>, call: HelperCa
     let made: { id: string; watchUrl: string } | undefined;
     const run = deps.runTeam(teamCtx, {
       task, name, workers: members.length - 1, model: members[0].model, members, conn: c, open: false, hosted: true, signal: call.signal,
+      ...(layout ? { layout } : {}),
       pollMs: deps.teamPollMs, onCreated: (t) => { made = t; resolve(t); },
     }).then(
       () => { if (!made) reject(new Error('The team could not start.')); },

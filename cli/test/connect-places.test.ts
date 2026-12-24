@@ -283,7 +283,7 @@ test('connect --place local before ScrutifAI runs on this PC fails with what to 
   try {
     savePlace(ctx, 'cloud', { api: 'http://127.0.0.1:9', web: 'https://cloud.test', token: C_TOKEN });
     assert.equal(await main(['connect', '--place', 'local'], ctx), 1);
-    assert.ok(ctx.lines.some((l) => /scrutifai up/.test(l)));
+    assert.ok(ctx.lines.some((l) => /scrutifai start/.test(l)));
     assert.equal(ctx.ran.length, 0);
   } finally { ctx.cleanup(); }
 });

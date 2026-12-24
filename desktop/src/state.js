@@ -8,20 +8,24 @@
 //   failed    `up` ended without the app being up (Docker is missing, a part did not start, it stopped by itself)
 //   stopped   nothing is left to wait for: the app closes
 //
+// Docker is missing (a failed start): the screen has the button Install Docker Desktop. `installing`: the tool's
+// `install-docker --host-app` runs. `installed`: it ended well, and what is left is for the person (start Docker
+// Desktop, accept Docker's terms there). Check again is Try again by another name: it starts `up` from the beginning.
+//
 // `attached`: ScrutifAI was already running, started from a terminal. The app only shows it, and Quit only closes
 // the app. When it stops answering, the app says so and offers Try again, which starts it as the app's own.
 // `slowStop`: a stop has taken about two minutes. The screen then offers Close anyway.
 'use strict';
 
 const { installOrigin, sameOrigin } = require('./navigation.js');
-const { dockerProblem, forScreen } = require('./lines.js');
+const { dockerIsBack, dockerProblem, forScreen } = require('./lines.js');
 
 const MAX_LINES = 200;
 const SHOWN_LINES = 8;
 
 /** The state at the start of the app. `child`: whether `up` is running as the app's child. */
 function initialState() {
-  return { phase: 'starting', attached: false, origin: null, docker: null, lines: [], child: true, wasRunning: false, slowStop: false, logPath: '' };
+  return { phase: 'starting', attached: false, origin: null, docker: null, installing: false, installed: false, lines: [], child: true, wasRunning: false, slowStop: false, logPath: '' };
 }
 
 function withLine(state, text) {
@@ -31,7 +35,7 @@ function withLine(state, text) {
 }
 
 /** What happens next. `event.type` is one of:
- *   line         a line of words from `up` ({ text })
+ *   line         a line of words from `up`, or from the install of Docker Desktop ({ text })
  *   open         the sign-in link came ({ url, attached })
  *   exit         `up` ended ({ code })
  *   quit         Quit was chosen, in the tray or on the start screen
@@ -40,17 +44,21 @@ function withLine(state, text) {
  *   gone         Open ScrutifAI asked the tool for a fresh sign-in link and none came: ScrutifAI does not answer
  *   stop-slow    the stop has taken about two minutes
  *   close-anyway Close anyway was pressed on the start screen
+ *   install-docker  Install Docker Desktop was pressed
+ *   install-exit    the install of Docker Desktop ended ({ code })
  *  Returns the new state and the effects for main.js, in order:
  *   { type: 'load', url }  show this page in the app's view
  *   { type: 'start-screen' }  show the start screen in place of the app
  *   { type: 'stop-child' }  ask `up` to stop (close its input)
  *   { type: 'spawn' }  start `up` again
+ *   { type: 'install-docker' }  run the tool's `install-docker --host-app`
  *   { type: 'exit-app' }  close the app */
 function step(state, event) {
   const same = { state, effects: [] };
   switch (event.type) {
     case 'line': {
-      const docker = state.docker || dockerProblem(event.text);
+      // `up` started a Docker Desktop that was not running, and Docker answers: it is not the reason any more
+      const docker = dockerIsBack(event.text) ? null : state.docker || dockerProblem(event.text);
       return { state: { ...withLine(state, event.text), docker }, effects: [] };
     }
     case 'open': {
@@ -86,8 +94,17 @@ function step(state, event) {
       return { state: { ...state, phase: 'stopped' }, effects: [{ type: 'exit-app' }] };
     }
     case 'retry': {
-      if (state.phase !== 'failed') return same;
+      if (state.phase !== 'failed' || state.installing) return same;
       return { state: { ...initialState(), logPath: state.logPath }, effects: [{ type: 'spawn' }] };
+    }
+    case 'install-docker': {
+      // only where the button is: a failed start with Docker missing, and no install running
+      if (state.phase !== 'failed' || state.docker !== 'missing' || state.installing) return same;
+      return { state: { ...state, installing: true, installed: false }, effects: [{ type: 'install-docker' }] };
+    }
+    case 'install-exit': {
+      if (!state.installing) return same;
+      return { state: { ...state, installing: false, installed: event.code === 0 }, effects: [{ type: 'start-screen' }] };
     }
     case 'page-failed': {
       if (state.phase !== 'running') return same;
@@ -119,8 +136,13 @@ function step(state, event) {
   }
 }
 
-/** What the start screen shows for a state: a heading, a note under it, the last lines of `up`, and which buttons. */
+/** What the start screen shows for a state: a heading, a note under it, the last lines of `up`, and which buttons.
+ *  `install`: the button Install Docker Desktop. `retryLabel`: the words on the retry button. */
 function screenOf(state) {
+  return { install: false, retryLabel: 'Try again', ...screenFor(state) };
+}
+
+function screenFor(state) {
   const lines = state.lines.slice(-SHOWN_LINES);
   const none = { docker: false, retry: false, quit: false, close: false };
   switch (state.phase) {
@@ -142,7 +164,24 @@ function screenOf(state) {
     default: {
       const buttons = { docker: Boolean(state.docker), retry: true, quit: true, close: false };
       if (state.docker === 'missing') {
-        return { title: 'ScrutifAI needs Docker', note: 'Docker is not installed on this PC. Get Docker Desktop, install it and start it. Then press Try again.', lines, busy: false, buttons };
+        // the lines of `up` under the note are the explanation: what Docker Desktop is, whose terms it has, who may
+        // use it without paying. The button that only opened Docker's page is not shown beside Install.
+        const quitOnly = { ...none, quit: true };
+        if (state.installing) {
+          return {
+            title: 'Installing Docker Desktop',
+            note: "When the download is done, Docker's installer opens: follow its steps. Windows may ask you to allow it. If you see no window, look at the taskbar.",
+            lines, busy: true, buttons: quitOnly, retryLabel: 'Check again',
+          };
+        }
+        if (state.installed) {
+          return { title: 'Now start Docker Desktop', note: 'The lines below say what is left for you. Then press Check again.', lines, busy: false, buttons: { ...quitOnly, retry: true }, retryLabel: 'Check again' };
+        }
+        return {
+          title: 'ScrutifAI needs Docker',
+          note: 'Docker is not installed on this PC. Press Install Docker Desktop, or install it yourself. Then press Check again.',
+          lines, busy: false, buttons: { ...quitOnly, retry: true }, install: true, retryLabel: 'Check again',
+        };
       }
       if (state.docker === 'stopped') {
         return { title: 'Docker is not running', note: 'Start Docker Desktop and wait until it says it is running. Then press Try again.', lines, busy: false, buttons };

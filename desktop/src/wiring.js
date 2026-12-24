@@ -11,7 +11,7 @@
 const { browserAddress, decide, oncePer, permissionAllowed } = require('./navigation.js');
 
 // the same words as in src/preload.js
-const ACTIONS = ['retry', 'quit', 'get-docker', 'close-anyway'];
+const ACTIONS = ['retry', 'quit', 'get-docker', 'install-docker', 'close-anyway'];
 const BROWSER_GAP_MS = 1000;
 
 /** The answer to "may the page go to `url` itself?". A link to another site is handed to the user's browser

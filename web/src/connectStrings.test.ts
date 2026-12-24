@@ -104,7 +104,7 @@ const STRINGS = [
   "API",
   // the open edition's own sentences (connect.ts)
   "It finds the agents on this computer and adds ScrutifAI to each one, with our skills where the tool has them.",
-  "It works when you started ScrutifAI with npx scrutifai up.",
+  "It works when you started ScrutifAI with npx scrutifai start.",
   "ChatGPT and claude.ai on the web cannot reach a ScrutifAI on your own PC. They work with ScrutifAI's servers.",
   "More computers",
   // easy-start round: one line per tool, the by-hand part on the user's own PC, Home's first step

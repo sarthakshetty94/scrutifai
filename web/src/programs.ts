@@ -130,18 +130,20 @@ export function setPayload(choice: Choice, picks: string[]): { apps: 'recommende
 // Why the programs cannot be chosen here: the PC's three fixed sentences (cli/src/image.ts SAY.noList,
 // cli/src/local.ts NOT_SET_UP, cli/src/apps.ts SAY.ownImage). Two of them end with a command for a terminal. Someone
 // who started ScrutifAI from its icon gets the same sentence without the command. Only these exact sentences are
-// changed: any other text is shown as it came.
+// changed: any other text is shown as it came. The command was `npx scrutifai up` before it was named `start`: a PC
+// whose command-line tool is from before the new name still says `up`, and its two sentences are read the same.
 export const REASONS = {
   noList: 'This copy of ScrutifAI has no list of programs for the computers. Install ScrutifAI again.',
-  notSetUp: 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai up',
+  notSetUp: 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai start',
 } as const
+const NOT_SET_UP_OLDER = 'ScrutifAI is not set up on this PC. Start it with: npx scrutifai up'
 const NOT_SET_UP_HERE = 'ScrutifAI is not set up on this PC. Open ScrutifAI from its icon on the desktop, then try again.'
-const OWN_SET = /^This install uses a set of programs of its own \(([^()]{1,200})\), so they are not chosen here\. To choose them here, start it with: npx scrutifai up --apps recommended$/
+const OWN_SET = /^This install uses a set of programs of its own \(([^()]{1,200})\), so they are not chosen here\. To choose them here, start it with: npx scrutifai (?:start|up) --apps recommended$/
 const OWN_SET_HERE = 'This install uses a set of programs of its own ({name}), so they are not chosen here.'
 
 /** The sentence to show for a `reason`, with what goes into its {placeholders}, for t(). */
 export function reasonLine(reason: string): Line {
-  if (reason === REASONS.notSetUp) return { text: NOT_SET_UP_HERE }
+  if (reason === REASONS.notSetUp || reason === NOT_SET_UP_OLDER) return { text: NOT_SET_UP_HERE }
   const own = OWN_SET.exec(reason)
   if (own) return { text: OWN_SET_HERE, vars: { name: own[1] } }
   return { text: reason }

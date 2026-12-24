@@ -29,7 +29,7 @@ import {
   type Walker,
 } from '../../messageFlight'
 import { OWNER, type TeamMember, type TeamMessage } from '../../team'
-import { groupOf, isSubLead } from '../../teamTree'
+import { isGroupLead, isSubLead, leadOf, topGroupOf } from '../../teamTree'
 
 const DOT = 15
 const TAIL = 170 // px of lit line behind the dot
@@ -106,7 +106,7 @@ class Page {
     const rail = this.q<HTMLElement>('.team-rail')
     const small = rail && this.q<HTMLElement>(sel, rail)
     if (small) return { el: small, at: 'rail' }
-    const head = rail && this.q<HTMLElement>(`[data-group="${CSS.escape(groupOf(label) ?? 'Lead')}"] .team-tree-head`, rail)
+    const head = rail && this.q<HTMLElement>(`[data-group="${CSS.escape(topGroupOf(label) ?? 'Lead')}"] .team-tree-head`, rail)
     return head ? { el: head, at: 'folded' } : null
   }
 
@@ -188,18 +188,26 @@ class Page {
   /** The Overview's connector lines: where a parent's line leaves and where it ends on a child. */
   treeGeo(): TreeGeo {
     const box = (label: string) => this.tile(label)?.el.getBoundingClientRect() ?? null
+    // A group Lead's workers sit one under the other: their lines run down the side of the group, not through the
+    // screens, and end at the middle of each worker's side.
+    const stacked = (child: string) => !isSubLead(child) && isGroupLead(leadOf(child) ?? '')
+    const side = (r: DOMRect) => (isRtl ? r.right + 3 : r.left - 3)
     return {
       port: (parent, child) => {
         const p = box(parent)
         if (!p) return null
+        if (stacked(child)) return { x: side(p), y: p.top + p.height / 2 }
         // the Lead's line to a sub-Lead leaves under the Lead's block, below the Lead's own workers
-        const block = parent === 'Lead' && isSubLead(child) ? this.q<HTMLElement>('.team-overview-top')?.getBoundingClientRect() : null
+        let block = parent === 'Lead' && isSubLead(child) ? this.q<HTMLElement>('.team-overview-top')?.getBoundingClientRect() : null
+        // a sub-Lead's line to a group Lead leaves below the sub-Lead's own workers too
+        if (isGroupLead(child)) block = this.tile(parent)?.el.closest('.team-tree-group')?.querySelector(':scope > .team-tree-row')?.getBoundingClientRect() ?? null
         return { x: centreX(p), y: (block ?? p).bottom }
       },
       top: (child) => {
         const t = this.tile(child)
         if (!t) return null
         const r = t.el.getBoundingClientRect()
+        if (stacked(child)) return { x: side(r), y: r.top + r.height / 2 }
         const g = isSubLead(child) ? t.el.closest('.team-tree-group')?.getBoundingClientRect() : null
         return { x: centreX(r), y: (g ?? r).top }
       },

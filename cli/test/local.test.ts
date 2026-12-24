@@ -247,13 +247,30 @@ test('up on Linux without Docker names Docker Engine', async () => {
 });
 
 test('up with Docker installed but not running: says to start it, starts nothing', async () => {
+  // Linux and Mac. On Windows, start starts Docker Desktop itself and waits (test/docker-desktop.test.ts).
+  for (const [platform, how] of [['darwin', /Start Docker Desktop/], ['linux', /sudo systemctl start docker/]] as const) {
+    const ctx = tempCtx({ onPath: ['docker'], platform, run: fakeDocker({ running: false }) });
+    try {
+      assert.equal(await up(ctx, {}), 1);
+      const out = text(ctx);
+      assert.match(out, /not running/);
+      assert.match(out, how);
+      assert.deepEqual(dockerCalls(ctx), ['info --format {{.MemTotal}} {{.ServerVersion}}']);
+      assert.ok(!existsSync(localDir(ctx)));
+    } finally { ctx.cleanup(); }
+  }
+});
+
+test('up on Windows with Docker installed but not running, and a Docker that never answers: nothing of ScrutifAI is started or written', async () => {
   const ctx = tempCtx({ onPath: ['docker'], run: fakeDocker({ running: false }) });
   try {
-    assert.equal(await up(ctx, {}), 1);
+    assert.equal(await up(ctx, { sleep: async () => {}, dockerTries: 3 }), 1);
     const out = text(ctx);
-    assert.match(out, /not running/);
-    assert.match(out, /Start Docker Desktop/);
-    assert.ok(!dockerCalls(ctx).some((c) => c.startsWith('compose') && c.includes(' up')));
+    assert.match(out, /Docker is installed, but it is not running\./);
+    assert.match(out, /Starting Docker Desktop and waiting until it is ready\./);
+    assert.match(out, /Docker did not get ready\..* Then run this again: npx scrutifai start$/);
+    assert.ok(dockerCalls(ctx).includes('desktop start --detach'));
+    assert.ok(!dockerCalls(ctx).some((c) => c.startsWith('compose')));
     assert.ok(!existsSync(localDir(ctx)));
   } finally { ctx.cleanup(); }
 });
@@ -535,7 +552,7 @@ test('up when the certificate cannot be made: says what Docker said, starts noth
     const out = text(ctx);
     assert.ok(out.includes('ScrutifAI could not make the certificate for this PC. Docker said:'));
     assert.ok(out.includes('no space left on device'));
-    assert.ok(out.includes('Try again with: npx scrutifai up'));
+    assert.ok(out.includes('Try again with: npx scrutifai start'));
     assert.ok(!dockerCalls(ctx).some((c) => c.endsWith(' up -d') || c.startsWith('build')));
     assert.ok(!existsSync(join(localDir(ctx), 'certs', 'mitmproxy-ca.pem')));
   } finally { ctx.cleanup(); }
@@ -550,7 +567,7 @@ test('up with one of the two certificate files missing: says so and makes no new
     assert.equal(await up(ctx, { signal: aborted(), sleep: noSleep }), 1);
     const out = text(ctx);
     assert.ok(out.includes(`The certificate files in ${certs} are not complete: mitmproxy-ca.pem and mitmproxy-ca-cert.pem belong together.`));
-    assert.ok(out.includes('Put the missing one back, or delete that folder and run this again: npx scrutifai up'));
+    assert.ok(out.includes('Put the missing one back, or delete that folder and run this again: npx scrutifai start'));
     assert.ok(!ctx.ran.some((r) => r.args[0] === 'run' || r.args[0] === 'build'));
   } finally { ctx.cleanup(); }
 });
@@ -565,7 +582,7 @@ test('up for an install with a desktop image of its own and no certificate files
     const out = text(ctx);
     assert.ok(out.includes('This install uses a set of programs of its own (scrutifai-desktop:l1).'));
     assert.match(out, /mitmproxy-ca\.pem and mitmproxy-ca-cert\.pem/);
-    assert.ok(out.includes('npx scrutifai up --certs <folder>'));
+    assert.ok(out.includes('npx scrutifai start --certs <folder>'));
     assert.ok(!ctx.ran.some((r) => r.args[0] === 'run' || r.args[0] === 'build'), 'a new certificate would not fit that image');
     // with its files it starts as before: its image is checked, nothing is built, and its settings stay
     forget(ctx);
@@ -731,7 +748,7 @@ for (const [name, words] of [
       assert.equal(await up(ctx, { certs: certsFolder(ctx), sleep: noSleep }), 1);
       const out = text(ctx);
       assert.match(out, /Port 8642 is already in use/);
-      assert.match(out, /npx scrutifai up --port/);
+      assert.match(out, /npx scrutifai start --port/);
     } finally { ctx.cleanup(); }
   });
 }
@@ -1046,7 +1063,7 @@ test('up when the icon cannot be made: one plain line, the start goes on, and th
   const opts = { port: app.port, totalMem: 64 * GB, sleep: noSleep, shortcut: { entry: ENTRY, node: 'C:\\Program Files\\nodejs\\node.exe' } };
   try {
     assert.equal(await up(ctx, { ...opts, certs: certsFolder(ctx), signal: ctrlCWhenRunning(ctx) }), 0);
-    assert.equal(ctx.lines.filter((l) => /icon/i.test(l)).join('|'), 'ScrutifAI could not make its desktop icon on this PC. To start ScrutifAI, run: npx scrutifai up');
+    assert.equal(ctx.lines.filter((l) => /icon/i.test(l)).join('|'), 'ScrutifAI could not make its desktop icon on this PC. To start ScrutifAI, run: npx scrutifai start');
     assert.match(text(ctx), /ScrutifAI is running on this PC\./);
     assert.ok(!existsSync(join(localDir(ctx), 'icon-made')));
     assert.equal(await up(ctx, { ...opts, signal: ctrlCWhenRunning(ctx) }), 0);
@@ -1078,6 +1095,29 @@ test('the scrutifai command: up asks for the icon with its own entry file, and -
     assert.equal(ps.calls[0]!.env!.SCRUTIFAI_LNK_ARGS, `"${ENTRY}" up --wait-on-error`);
     assert.equal(ps.calls[0]!.env!.SCRUTIFAI_LNK_TARGET, process.execPath);
   } finally { ctx.cleanup(); await app.close(); }
+});
+
+test('start is the name people read for up: the same start to the end, and no line names the old command', async () => {
+  for (const name of ['start', 'up']) {
+    const app = await appServer({ signIn: 'ok' });
+    const ctx = tempCtx({ onPath: ['docker'], run: fakeDocker(), env: { SCRUTIFAI_NO_BROWSER: '1' } });
+    try {
+      const args = [name, '--no-shortcut', '--apps', 'basic', '--port', String(app.port), '--certs', certsFolder(ctx)];
+      assert.equal(await main(args, ctx, { signal: ctrlCWhenRunning(ctx) }), 0, name);
+      const out = text(ctx);
+      assert.ok(out.includes('Starting ScrutifAI on this PC...') && out.includes('ScrutifAI is running on this PC.'), out);
+      assert.ok(dockerCalls(ctx).some((c) => c.endsWith(' up -d')), name);
+      // stopped with Ctrl+C: the line names the command people read, whichever name was typed
+      assert.ok(out.includes('Start it again with: npx scrutifai start'), out);
+      assert.doesNotMatch(out, /npx scrutifai up\b/);
+      // the settings file it wrote says the same
+      assert.ok(readFileSync(join(localDir(ctx), '.env'), 'utf8').includes('# The settings of ScrutifAI on this PC. Made by: npx scrutifai start'));
+      // and the install it made is the same one: `down` by either name of the start finds it
+      forget(ctx);
+      assert.equal(await main(['down'], ctx), 0, text(ctx));
+      assert.ok(text(ctx).includes('ScrutifAI is stopped.'));
+    } finally { ctx.cleanup(); await app.close(); }
+  }
 });
 
 test('up --wait-on-error: a start that fails waits for Enter, so the window of the icon does not vanish with the reason in it', async () => {
@@ -1449,15 +1489,29 @@ test('up --host-app, Docker missing or not running: the app\'s button, not a com
   const none = tempCtx();
   const off = tempCtx({ onPath: ['docker'], run: fakeDocker({ running: false }) });
   try {
+    // Windows: the app has a button that installs Docker Desktop, and Docker Desktop is started for the person
     assert.equal(await up(none, { hostApp: true }), 1);
     assert.ok(text(none).includes('Docker is not installed on this PC.'));
-    assert.equal(none.lines[none.lines.length - 1], 'Then press Try again.');
+    assert.equal(none.lines[none.lines.length - 1], 'Press Install Docker Desktop. Or install it yourself, then press Check again.');
     assert.doesNotMatch(text(none), TERMINAL_WORDS);
-    assert.equal(await up(off, { hostApp: true }), 1);
+    assert.equal(await up(off, { hostApp: true, sleep: async () => {}, dockerTries: 2 }), 1);
     assert.ok(text(off).includes('Docker is installed, but it is not running.'));
-    assert.equal(off.lines[off.lines.length - 1], `Then press Try again.   Help: ${DOCKER_URL}`);
+    assert.match(off.lines[off.lines.length - 1]!, /^Docker did not get ready\..* Then press Try again\.$/);
     assert.doesNotMatch(text(off), TERMINAL_WORDS);
   } finally { none.cleanup(); off.cleanup(); }
+  // Linux and Mac: the lines as before
+  for (const platform of ['linux', 'darwin'] as const) {
+    const gone = tempCtx({ platform });
+    const stopped = tempCtx({ platform, onPath: ['docker'], run: fakeDocker({ running: false }) });
+    try {
+      assert.equal(await up(gone, { hostApp: true }), 1);
+      assert.equal(gone.lines[gone.lines.length - 1], 'Then press Try again.');
+      assert.doesNotMatch(text(gone), TERMINAL_WORDS);
+      assert.equal(await up(stopped, { hostApp: true }), 1);
+      assert.equal(stopped.lines[stopped.lines.length - 1], `Then press Try again.   Help: ${DOCKER_URL}`);
+      assert.doesNotMatch(text(stopped), platform === 'linux' ? /npx / : TERMINAL_WORDS);
+    } finally { gone.cleanup(); stopped.cleanup(); }
+  }
 });
 
 test('up --host-app, before anything starts: an old database, a certificate that cannot be made or is half there, programs that cannot be set up', async () => {
@@ -1569,8 +1623,8 @@ test('up --host-app while another window holds this install and ScrutifAI does n
       // in a terminal the same two lines still name the command
       assert.equal(await main(['open'], never), 1);
       assert.equal(await main(['open'], ctx), 1);
-      assert.match(never.lines[1]!, /Start it with: npx scrutifai up$/);
-      assert.match(ctx.lines[1]!, /Start it with: npx scrutifai up$/);
+      assert.match(never.lines[1]!, /Start it with: npx scrutifai start$/);
+      assert.match(ctx.lines[1]!, /Start it with: npx scrutifai start$/);
     } finally { never.cleanup(); }
   } finally { ctx.cleanup(); }
 });
@@ -1916,7 +1970,7 @@ test('down with no computer running: stops, and the files line is true', async (
     assert.equal(app.seen.codes.length, 0, 'no sign-in when there is nothing to save');
     const out = text(ctx);
     assert.match(out, /^ScrutifAI is stopped\.$/m);
-    assert.match(out, /Your saved files and settings are kept\. Start it again with: npx scrutifai up/);
+    assert.match(out, /Your saved files and settings are kept\. Start it again with: npx scrutifai start/);
   } finally { ctx.cleanup(); await app.close(); }
 });
 
@@ -1943,7 +1997,7 @@ test('down ends the agents this PC runs for its own teams, and never the window 
     assert.ok(alive(cloudAgent), 'down ended an agent of a team on ScrutifAI\'s servers');
     const out = text(ctx);
     assert.match(out, /^The agents of 1 team on this PC were stopped\.$/m);
-    assert.match(out, /The window where "npx scrutifai up" runs can be closed now\./);
+    assert.match(out, /The window where "npx scrutifai start" runs can be closed now\./);
   } finally { for (const c of started) c.kill(); ctx.cleanup(); await app.close(); }
 });
 
@@ -2056,7 +2110,7 @@ test('update: restarts from the versions on this PC with a fresh Compose file, a
     assert.match(out, /ScrutifAI is restarted/);
     assert.ok(ctx.lines.includes('To open it, run: npx scrutifai open'), out);
     // no window with the helper is open: say how to get the agents back
-    assert.match(out, /npx scrutifai up/);
+    assert.match(out, /npx scrutifai start/);
     assert.equal(localPhase(), 'idle');
   } finally { ctx.cleanup(); await app.close(); }
 });
@@ -2158,7 +2212,7 @@ test('open when ScrutifAI is not running, or was never set up: says how to start
     ctx.openUrl = (u: string) => { ctx.opened.push(u); };
     assert.equal(await openApp(ctx), 1);
     assert.match(text(ctx), /not running on this PC/);
-    assert.match(text(ctx), /npx scrutifai up/);
+    assert.match(text(ctx), /npx scrutifai start/);
     assert.equal(ctx.opened.length, 0);
     assert.equal(await openApp(never), 1);
     assert.match(text(never), /not set up on this PC/);
@@ -2223,12 +2277,12 @@ test('status says nothing about this PC when ScrutifAI was never set up here, an
 
 // -- the command ----------------------------------------------------------------------------------------
 
-test('the scrutifai command: up, down, update and open are commands and are in the help; bad options fail plainly', async () => {
+test('the scrutifai command: start, down, update and open are commands and are in the help; bad options fail plainly', async () => {
   const ctx = tempCtx({ onPath: ['docker'], run: fakeDocker() });
   try {
     assert.equal(await main(['--help'], ctx), 0);
     const help = text(ctx);
-    for (const c of ['up', 'down', 'update', 'open']) assert.match(help, new RegExp(`^  ${c}\\b`, 'm'));
+    for (const c of ['start', 'down', 'update', 'open']) assert.match(help, new RegExp(`^  ${c}\\b`, 'm'));
     assert.match(help, /--force/);
     assert.match(help, /--host-app/);
     forget(ctx);
@@ -2252,7 +2306,7 @@ test('the scrutifai command: status says this PC is not set up for someone who n
   const ctx = await installed(app, { ps: '{"Service":"server","State":"running","Health":"healthy"}' }, { SCRUTIFAI_API: 'http://127.0.0.1:9' });
   try {
     assert.equal(await main(['status'], never), 0);
-    assert.deepEqual(never.lines.filter((l) => /This PC/i.test(l)), ['This PC: not set up. To run ScrutifAI on this PC: npx scrutifai up']);
+    assert.deepEqual(never.lines.filter((l) => /This PC/i.test(l)), ['This PC: not set up. To run ScrutifAI on this PC: npx scrutifai start']);
     assert.equal(await main(['status'], ctx), 0);
     assert.equal(ctx.lines[1], `This PC (in use): http://127.0.0.1:${app.port}`);
     assert.equal(ctx.lines.filter((l) => /this PC/i.test(l)).length, 1, 'this PC is named once');
@@ -2628,7 +2682,7 @@ test('H3: certificate files that do not belong together stop the start with a pl
       assert.equal(await up(ctx, { sleep: noSleep }), 1);
       assert.deepEqual(ctx.lines.slice(-2), [
         'The two certificate files do not belong together: the certificate in the key file is not the one in the other file.',
-        `They are in ${certsDir(ctx)}. Put back the two that belong together, or delete that folder and run this again: npx scrutifai up`,
+        `They are in ${certsDir(ctx)}. Put back the two that belong together, or delete that folder and run this again: npx scrutifai start`,
       ]);
       assert.ok(!dockerCalls(ctx).some((c) => c.endsWith(' up -d') || c.startsWith('build') || c.startsWith('run')));
     } finally { ctx.cleanup(); }
@@ -2776,7 +2830,7 @@ test('H5: up --apps while ScrutifAI is already open in another window is not dro
     for (const word of ['basic', 'recommended'] as const) {
       forget(ctx);
       assert.equal(await up(ctx, { apps: word, sleep: noSleep }), 1);
-      assert.deepEqual(ctx.lines, [`ScrutifAI is already running. To change the programs, close it first, then run: npx scrutifai up --apps ${word}`]);
+      assert.deepEqual(ctx.lines, [`ScrutifAI is already running. To change the programs, close it first, then run: npx scrutifai start --apps ${word}`]);
     }
     assert.deepEqual(ctx.opened, []);
     assert.equal(builds(ctx).length, 0);
@@ -2933,7 +2987,7 @@ test('M1: in the desktop app the files of the running computers are saved first,
     assert.ok(ctx.lines.includes('The files of 1 computer were saved.'), text(ctx));
     assert.deepEqual(app.seen.stops.map((s) => s.team), ['t1']);
     assert.equal(upAt, 1, 'saved before Docker restarts the parts');
-    assert.ok(!/npx |scrutifai up|scrutifai update/.test(text(ctx).split('ScrutifAI is running on this PC.')[0]!), text(ctx));
+    assert.ok(!/npx |scrutifai up|scrutifai start|scrutifai update/.test(text(ctx).split('ScrutifAI is running on this PC.')[0]!), text(ctx));
   } finally { ctx.cleanup(); await app.close(); }
 });
 
@@ -3123,7 +3177,7 @@ test('round M (RA-7): up --host-app still starts with the programs of the last s
 
 // -- round N ----------------------------------------------------------------------------------------------------
 
-const COMMANDS = /npx |scrutifai up|scrutifai update|scrutifai down/;
+const COMMANDS = /npx |scrutifai up|scrutifai start|scrutifai update|scrutifai down/;
 const WAY_OUT = (n: number) => `To start ScrutifAI without ${n === 1 ? 'it' : 'them'}, open Docker Desktop, go to Containers, delete every entry whose name starts with scrutifai-local-run- (files ${n === 1 ? 'it has' : 'they have'} not saved are lost), then press Try again.`;
 const ONE = ['aaa scrutifai-local-run-1'];
 

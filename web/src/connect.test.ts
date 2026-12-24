@@ -243,7 +243,7 @@ test('open edition: the command is npx scrutifai connect, and nothing says it si
   assert.equal(oneCommand(true), OPEN_COMMAND)
   assert.equal(commandSays(true), OPEN_COMMAND_SAYS)
   assert.doesNotMatch(`${OPEN_COMMAND_SAYS} ${OPEN_COMMAND_WHEN}`, /sign/i)
-  assert.equal(OPEN_COMMAND_WHEN, 'It works when you started ScrutifAI with npx scrutifai up.')
+  assert.equal(OPEN_COMMAND_WHEN, 'It works when you started ScrutifAI with npx scrutifai start.')
 })
 
 test('hosted: the command and its sentence are as they were', () => {

@@ -1,7 +1,8 @@
 // A tree team's chat tabs (docs/superpowers/specs/2026-12-19-team-gpu-and-layouts-design.md L9, L14): #team and each
-// sub-Lead's channel, then the focused member's own chat, with a menu for any other member's chat.
+// sub-Lead's channel, then the focused member's own chat, with a menu for any other member's chat. A group Lead's
+// channel (the experimental third level) is a tab while it is open, and is in the menu the rest of the time.
 import { t } from '../../i18n'
-import { isChannel, chatTabs, channels } from '../../teamTree'
+import { isChannel, chatTabs, channels, shownChannels } from '../../teamTree'
 import type { TeamMember } from '../../team'
 import '../../teamTree.css'
 
@@ -18,8 +19,10 @@ export default function TreeTabs({
   counts: Record<string, number>
   onTab: (tab: string) => void
 }) {
-  const chans = channels(members)
-  const own = chatTabs(members, focus, isChannel(tab) ? focus : tab).filter((x) => !chans.includes(x)).slice(-1)
+  const all = channels(members)
+  const chans = shownChannels(members, tab)
+  const folded = all.filter((c) => !chans.includes(c))
+  const own = chatTabs(members, focus, isChannel(tab) ? focus : tab).filter((x) => !all.includes(x)).slice(-1)
   const badge = (name: string) => tab !== name && counts[name] > 0 && <em aria-label={t('{n} new', { n: counts[name] })}>{counts[name]}</em>
   return (
     <div className="team-tabs" role="tablist" aria-label={t('Chat')}>
@@ -42,6 +45,11 @@ export default function TreeTabs({
           <option value="" disabled>
             {t('More chats')}
           </option>
+          {folded.map((c) => (
+            <option key={c} value={c}>
+              {counts[c] > 0 ? `${c} (${counts[c]})` : c}
+            </option>
+          ))}
           {members.map((m) => (
             <option key={m.label} value={m.label}>
               {counts[m.label] > 0 ? `${m.label} (${counts[m.label]})` : m.label}

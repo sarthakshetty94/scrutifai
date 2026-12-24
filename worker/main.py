@@ -12,12 +12,31 @@ log = logging.getLogger("worker.main")
 INTERVAL_SECONDS = 30
 
 
+async def _teams(db, hub, now: datetime) -> None:
+    """Team saving (api/team_continue.py, the open edition): before the reaper looks at single computers, a team whose
+    computers are all gone is marked stopped and an idle team is stopped as a whole. Then a team that has been stopped
+    for longer than the keep days loses its kept files. Never raises."""
+    try:
+        from api import team_continue  # imports the API's modules
+
+        done = await team_continue.sweep(db, hub, now)
+        if done:
+            log.info("teams: %s", done)
+        ended = await team_continue.expire(db, hub, now)  # kept files end after SCRUTIFAI_KEEP_DAYS
+        if ended:
+            log.info("teams whose kept files ended: %s", ended)
+    except Exception:  # noqa: BLE001
+        log.exception("team sweep failed")
+        await db.rollback()
+
+
 async def reaper_loop(session_factory, hub, interval: float = INTERVAL_SECONDS) -> None:
     """Sweep forever with a fresh session per sweep. Survives exceptions, stops on cancellation."""
     while True:
         now = datetime.now(timezone.utc)
         try:
             async with session_factory() as db:
+                await _teams(db, hub, now)
                 done = await reap_once(db, hub, now)
             if done:
                 log.info("reaped %d run(s): %s", len(done), done)

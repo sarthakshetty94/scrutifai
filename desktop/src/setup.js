@@ -128,6 +128,7 @@ function setup({ packaged, resourcesPath, appDir, home, env, key }) {
     cwd: home,
     upArgs,
     openArgs: [entry, 'open', '--host-app'],
+    installDockerArgs: [entry, 'install-docker', '--host-app'],
     childEnv,
     key: typeof key === 'string' && key ? key : null,
     devFolders: userData ? [home, path.join(home, 'AppData', 'Roaming'), path.join(home, 'AppData', 'Local'), userData] : [],

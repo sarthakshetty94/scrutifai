@@ -1,5 +1,5 @@
 ---
-description: Start a ScrutifAI team (a Lead and up to 3 workers, each on its own computer) for a task, and get the link to watch it
+description: Start a ScrutifAI team (a Lead and its workers, each on its own computer) for a task, and get the link to watch it
 argument-hint: <task>
 disable-model-invocation: true
 ---

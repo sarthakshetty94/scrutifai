@@ -2,7 +2,7 @@
 
 Gives Claude Code ScrutifAI computers: Linux desktops with LibreOffice, Python, a browser and other apps already
 installed. Claude drives them with the `scrutifai` MCP server; you watch every computer live in your browser through
-the link it gives you. A Lead and up to 3 workers can run as a team.
+the link it gives you. A Lead and its workers can run as a team.
 
 What it adds:
 

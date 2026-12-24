@@ -82,23 +82,94 @@ test('ScrutifAI already runs from a terminal: the app shows it, and Quit only cl
   assert.deepEqual(types(r), ['exit-app'], 'nothing is asked to stop');
 });
 
-test('Docker is not installed: the start screen says so, with Get Docker Desktop, Try again and Quit', () => {
-  const r = after(
-    line('ScrutifAI runs its computers in Docker, and Docker is not installed on this PC.'),
-    line('Install Docker Desktop from: https://docs.docker.com/get-docker/'),
-    line('Then press Try again.'), // what up --host-app writes there
-    { type: 'exit', code: 1 },
-  );
+// what `up --host-app` writes on a PC without Docker (cli/src/docker_desktop.ts SAY.what and SAY.appButtons)
+const NO_DOCKER = [
+  'ScrutifAI runs its computers in Docker, and Docker is not installed on this PC.',
+  "Docker Desktop is the program that runs ScrutifAI's computers on this PC. It comes from Docker, not from ScrutifAI, and it has its own terms.",
+  'Docker lets you use it without paying for personal use, for education, for open source projects that are not commercial, and in a business with fewer than 250 employees and less than 10 million US dollars of revenue a year. A larger company or a government body needs a paid Docker plan.',
+  "ScrutifAI can get it for you with Windows' own install tool. Docker's installer then opens and asks its own questions. You read and accept Docker's terms yourself, in Docker Desktop.",
+  'Press Install Docker Desktop. Or install it yourself, then press Check again.',
+];
+const noDocker = () => after(...NO_DOCKER.map(line), { type: 'exit', code: 1 });
+
+test('Docker is not installed: the start screen shows the explanation, with Install Docker Desktop, Check again and Quit', () => {
+  const r = noDocker();
   assert.equal(r.state.phase, 'failed');
   assert.equal(r.state.docker, 'missing');
   assert.deepEqual(types(r), ['start-screen']);
   const screen = screenOf(r.state);
   assert.equal(screen.title, 'ScrutifAI needs Docker');
-  assert.match(screen.note, /Docker is not installed on this PC\./);
-  assert.deepEqual(screen.buttons, { docker: true, retry: true, quit: true, close: false });
+  assert.equal(screen.note, 'Docker is not installed on this PC. Press Install Docker Desktop, or install it yourself. Then press Check again.');
+  assert.equal(screen.install, true);
+  assert.equal(screen.retryLabel, 'Check again');
+  // the button that only opened Docker's page is not shown beside it
+  assert.deepEqual(screen.buttons, { docker: false, retry: true, quit: true, close: false });
   assert.equal(screen.busy, false);
-  assert.equal(screen.lines.at(-1), 'Then press Try again.');
+  // the whole explanation is on the screen: what it is and whose terms, who may use it without paying, who accepts
+  assert.deepEqual(screen.lines, NO_DOCKER);
   assert.ok(!screen.lines.join('\n').includes('npx'));
+});
+
+test('Install Docker Desktop: the install runs, its lines show, and when it is done the screen says what is left with Check again', () => {
+  let r = noDocker();
+  r = step(r.state, { type: 'install-docker' });
+  assert.deepEqual(r.effects, [{ type: 'install-docker' }]);
+  assert.equal(r.state.phase, 'failed', 'nothing of ScrutifAI runs: closing the window is still Quit');
+  let screen = screenOf(r.state);
+  assert.equal(screen.title, 'Installing Docker Desktop');
+  assert.match(screen.note, /Docker's installer opens: follow its steps\. Windows may ask you to allow it\./);
+  assert.equal(screen.busy, true);
+  assert.equal(screen.install, false);
+  assert.deepEqual(screen.buttons, { docker: false, retry: false, quit: true, close: false });
+  // a second press, or Check again, while it runs: nothing
+  assert.deepEqual(step(r.state, { type: 'install-docker' }), { state: r.state, effects: [] });
+  assert.deepEqual(step(r.state, { type: 'retry' }), { state: r.state, effects: [] });
+  r = step(r.state, line('Downloaded 50%'));
+  assert.equal(screenOf(r.state).lines.at(-1), 'Downloaded 50%');
+  for (const text of ["Docker's installer has finished. What is left for you:", '  2. Start Docker Desktop from the Start menu.',
+    "  3. Read Docker's terms there and accept them yourself. ScrutifAI does not accept them for you.", 'Then press Check again.']) r = step(r.state, line(text));
+  r = step(r.state, { type: 'install-exit', code: 0 });
+  assert.deepEqual(types(r), ['start-screen']);
+  screen = screenOf(r.state);
+  assert.equal(screen.title, 'Now start Docker Desktop');
+  assert.equal(screen.note, 'The lines below say what is left for you. Then press Check again.');
+  assert.equal(screen.busy, false);
+  assert.equal(screen.install, false);
+  assert.equal(screen.retryLabel, 'Check again');
+  assert.deepEqual(screen.buttons, { docker: false, retry: true, quit: true, close: false });
+  assert.equal(screen.lines.at(-1), 'Then press Check again.');
+  // Check again starts ScrutifAI from the beginning
+  r = step(r.state, { type: 'retry' });
+  assert.deepEqual(types(r), ['spawn']);
+  assert.deepEqual([r.state.phase, r.state.docker, r.state.installing, r.state.installed, r.state.lines], ['starting', null, false, false, []]);
+});
+
+test('an install that did not go through: the lines say why, and Install Docker Desktop is offered again', () => {
+  let r = step(noDocker().state, { type: 'install-docker' });
+  r = step(r.state, line('Docker Desktop was not installed. Windows said:'));
+  r = step(r.state, { type: 'install-exit', code: 1 });
+  const screen = screenOf(r.state);
+  assert.equal(screen.title, 'ScrutifAI needs Docker');
+  assert.equal(screen.install, true);
+  assert.equal(screen.busy, false);
+  assert.equal(screen.lines.at(-1), 'Docker Desktop was not installed. Windows said:');
+  assert.deepEqual(types(step(r.state, { type: 'install-docker' })), ['install-docker']);
+});
+
+test('Install Docker Desktop does nothing where it is not offered, and Quit during an install closes the app', () => {
+  // while starting, while running, after another failure, with Docker only stopped
+  for (const state of [
+    initialState(),
+    after({ type: 'open', url: LINK }).state,
+    after(line('Port 8642 is already in use on this PC.'), { type: 'exit', code: 1 }).state,
+    after(line('Docker is installed, but it is not running.'), { type: 'exit', code: 1 }).state,
+  ]) assert.deepEqual(step(state, { type: 'install-docker' }), { state, effects: [] });
+  // the end of an install nobody started
+  const idle = noDocker().state;
+  assert.deepEqual(step(idle, { type: 'install-exit', code: 0 }), { state: idle, effects: [] });
+  const r = step(step(idle, { type: 'install-docker' }).state, { type: 'quit' });
+  assert.equal(r.state.phase, 'stopped');
+  assert.deepEqual(types(r), ['exit-app']);
 });
 
 test('Docker is not running: the start screen says to start it', () => {
@@ -106,6 +177,25 @@ test('Docker is not running: the start screen says to start it', () => {
   const screen = screenOf(r.state);
   assert.equal(screen.title, 'Docker is not running');
   assert.deepEqual(screen.buttons, { docker: true, retry: true, quit: true, close: false });
+  assert.equal(screen.install, false);
+  assert.equal(screen.retryLabel, 'Try again');
+});
+
+test('Docker was not running and the tool started it: the start goes on, and a later failure is not blamed on Docker', () => {
+  let r = after(line('Docker is installed, but it is not running.'), line('Starting Docker Desktop and waiting until it is ready.'));
+  assert.equal(r.state.docker, 'stopped');
+  assert.equal(screenOf(r.state).title, 'Starting ScrutifAI');
+  r = step(r.state, line('Docker is running.'));
+  assert.equal(r.state.docker, null);
+  r = step(step(r.state, line('Port 8642 is already in use on this PC.')).state, { type: 'exit', code: 1 });
+  assert.equal(screenOf(r.state).title, 'ScrutifAI could not start');
+  assert.equal(screenOf(r.state).buttons.docker, false);
+  // it did not get ready: Docker is the reason, and the line says what to do
+  r = after(line('Docker is installed, but it is not running.'), line('Starting Docker Desktop and waiting until it is ready.'),
+    line('Docker did not get ready. Open Docker Desktop, answer what it asks (the first time it shows its terms) and wait until it says it is running. Then press Try again.'), { type: 'exit', code: 1 });
+  assert.equal(screenOf(r.state).title, 'Docker is not running');
+  // another sentence about Docker running is not that line
+  assert.equal(after(line('Docker is installed, but it is not running.'), line('Docker is running, but its Compose part is missing.')).state.docker, 'stopped');
 });
 
 test('another failed start: the lines say why, with Try again and Quit and no Docker button', () => {

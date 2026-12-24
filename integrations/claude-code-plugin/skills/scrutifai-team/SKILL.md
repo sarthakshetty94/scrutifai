@@ -1,13 +1,20 @@
 ---
 name: scrutifai-team
-description: Run a ScrutifAI team - a Lead and up to 3 workers, each on its own ScrutifAI computer - for work that splits into parallel parts (research many sources, build several files, compare options). Use when the user asks for a team, or when a ScrutifAI task clearly splits into independent parts.
+description: Run a ScrutifAI team - a Lead and its workers, each on its own ScrutifAI computer - for work that splits into parallel parts (research many sources, build several files, compare options). Use when the user asks for a team, or when a ScrutifAI task clearly splits into independent parts.
 ---
 
 # ScrutifAI teams
 
-A team is a Lead and up to 3 workers, each on its own ScrutifAI computer with its own agent. The user watches all of
+A team is a Lead and its workers, each on its own ScrutifAI computer with its own agent. The Lead has up to 3 workers of its own. The user watches all of
 them on one page (the watch link), chats with each agent there and gets the shared files. Read the
 `scrutifai-computers` skill too: its rules hold for every computer.
+
+Bigger teams: the Lead can also propose up to 3 sub-Leads (an entry with `role: "lead"` in `propose_workers`). Each
+sub-Lead leads up to 3 workers of its own in its own channel and reports to the Lead. With ScrutifAI on the user's own
+PC there is one more level, as an experimental choice: `start_team` takes a `layout` with `group_leads` and
+`group_workers`, and each sub-Lead may then propose up to 3 group Leads with up to 3 workers each (52 computers at
+most, never more than the PC runs at once, and not tested at that size yet). ScrutifAI's servers do not have that
+level. How many computers a team may have depends on where it runs: `team_status` shows the room left.
 
 ## Two ways to start
 

@@ -72,7 +72,7 @@ test('setActivePlace switches the place commands use, and is remembered', () => 
 test('local cannot be the active place before it exists', () => {
   const ctx = tempCtx();
   try {
-    assert.throws(() => setActivePlace(ctx, 'local'), /scrutifai up/);
+    assert.throws(() => setActivePlace(ctx, 'local'), /scrutifai start/);
     writeRaw(ctx, { active: 'local', places: { cloud: OLD } }); // a hand-edited file
     assert.equal(activePlace(ctx), 'cloud');
   } finally { ctx.cleanup(); }
@@ -109,7 +109,7 @@ test('withPlace (SCRUTIFAI_PLACE) picks the place for one command without changi
 test('asking for local before it exists fails with what to run', () => {
   const ctx = tempCtx();
   try {
-    assert.throws(() => loadConfig(withPlace(ctx, 'local')), /scrutifai up/);
+    assert.throws(() => loadConfig(withPlace(ctx, 'local')), /scrutifai start/);
   } finally { ctx.cleanup(); }
 });
 
