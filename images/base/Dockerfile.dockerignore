@@ -1,0 +1,6 @@
+# The base image is built from the images folder. No certificate or key may ever enter it.
+**/proxy-ca.crt
+**/*.crt
+**/*.pem
+**/*.key
+**/*.p12

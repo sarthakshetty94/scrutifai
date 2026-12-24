@@ -1,0 +1,16 @@
+{
+  "id": "jupyter",
+  "name": "Jupyter Notebook",
+  "summary": "Notebooks that mix code, results and text, in the browser.",
+  "category": "Maths, statistics and data",
+  "version": "7.6.6",
+  "size_mb": 239,
+  "licence": "BSD-3-Clause",
+  "source": "pypi.org",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Jupyter Notebook", "command": "jupyter", "check": "jupyter notebook --version", "about": "start with `jupyter notebook`, it opens in the browser"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "openfoam",
+  "name": "OpenFOAM",
+  "summary": "Command-line solvers for fluid dynamics (CFD).",
+  "category": "Simulation and 3D printing",
+  "version": "2512",
+  "size_mb": 1598,
+  "licence": "GPL-3.0-or-later",
+  "source": "dl.openfoam.com (OpenCFD's own Debian repository)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "OpenFOAM", "command": "openfoam2512", "check": "openfoam2512 -c 'simpleFoam -help'", "about": "start a shell with `openfoam2512`, or run one command with `openfoam2512 -c '<command>'`"}
+  ]
+}

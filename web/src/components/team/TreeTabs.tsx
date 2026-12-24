@@ -1,0 +1,54 @@
+// A tree team's chat tabs (docs/superpowers/specs/2026-12-19-team-gpu-and-layouts-design.md L9, L14): #team and each
+// sub-Lead's channel, then the focused member's own chat, with a menu for any other member's chat.
+import { t } from '../../i18n'
+import { isChannel, chatTabs, channels } from '../../teamTree'
+import type { TeamMember } from '../../team'
+import '../../teamTree.css'
+
+export default function TreeTabs({
+  members,
+  tab,
+  focus,
+  counts,
+  onTab,
+}: {
+  members: TeamMember[]
+  tab: string
+  focus: string
+  counts: Record<string, number>
+  onTab: (tab: string) => void
+}) {
+  const chans = channels(members)
+  const own = chatTabs(members, focus, isChannel(tab) ? focus : tab).filter((x) => !chans.includes(x)).slice(-1)
+  const badge = (name: string) => tab !== name && counts[name] > 0 && <em aria-label={t('{n} new', { n: counts[name] })}>{counts[name]}</em>
+  return (
+    <div className="team-tabs" role="tablist" aria-label={t('Chat')}>
+      {chans.map((name) => (
+        <button key={name} type="button" role="tab" aria-selected={tab === name} className={tab === name ? 'is-on' : ''} onClick={() => onTab(name)}>
+          {name}
+          {badge(name)}
+        </button>
+      ))}
+      <span className="team-tabs-sep" aria-hidden="true" />
+      {own.map((name) => (
+        <button key={name} type="button" role="tab" aria-selected={tab === name} className={tab === name ? 'is-on' : ''} onClick={() => onTab(name)}>
+          {name}
+          {badge(name)}
+        </button>
+      ))}
+      <span className="team-tab-more" title={t('More chats')}>
+        <span className="team-caret is-open" aria-hidden="true" />
+        <select aria-label={t('More chats')} value="" onChange={(e) => e.target.value && onTab(e.target.value)}>
+          <option value="" disabled>
+            {t('More chats')}
+          </option>
+          {members.map((m) => (
+            <option key={m.label} value={m.label}>
+              {counts[m.label] > 0 ? `${m.label} (${counts[m.label]})` : m.label}
+            </option>
+          ))}
+        </select>
+      </span>
+    </div>
+  )
+}

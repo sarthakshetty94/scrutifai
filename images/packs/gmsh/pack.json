@@ -1,0 +1,16 @@
+{
+  "id": "gmsh",
+  "name": "Gmsh",
+  "summary": "A 3D finite-element mesh generator.",
+  "category": "Simulation and 3D printing",
+  "version": "4.15.2",
+  "size_mb": 100,
+  "licence": "GPL-2.0-or-later",
+  "source": "gmsh.info",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Gmsh", "command": "gmsh", "window": "Gmsh", "about": "mesh generation", "check": "gmsh --version"}
+  ]
+}

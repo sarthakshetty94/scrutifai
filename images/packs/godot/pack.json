@@ -1,0 +1,16 @@
+{
+  "id": "godot",
+  "name": "Godot",
+  "summary": "A game engine and editor for 2D and 3D games.",
+  "category": "Web and code",
+  "version": "4.8",
+  "size_mb": 133,
+  "licence": "MIT",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Godot", "command": "godot", "window": "Godot", "about": "game engine and editor", "check": "godot --headless --version"}
+  ]
+}

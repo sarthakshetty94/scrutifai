@@ -1,0 +1,16 @@
+{
+  "id": "plantuml",
+  "name": "PlantUML",
+  "summary": "Draws UML and other diagrams from text (Java).",
+  "category": "Business and planning",
+  "version": "1.2026.10",
+  "size_mb": 234,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "PlantUML", "command": "plantuml", "check": "plantuml -version", "about": "diagrams from text"}
+  ]
+}

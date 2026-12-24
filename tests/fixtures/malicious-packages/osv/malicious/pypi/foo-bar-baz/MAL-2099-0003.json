@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.5.0",
+  "id": "MAL-2099-0003",
+  "summary": "Malicious code in Foo_Bar.baz",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "PyPI",
+        "name": "Foo_Bar.baz"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "dia",
+  "name": "Dia",
+  "summary": "A diagram editor for flowcharts, UML and network diagrams.",
+  "category": "Business and planning",
+  "version": "0.98",
+  "size_mb": 20,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Dia", "command": "dia", "window": "Dia", "about": "diagrams"}
+  ]
+}

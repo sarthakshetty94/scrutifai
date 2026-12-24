@@ -1,0 +1,16 @@
+{
+  "id": "colmap",
+  "name": "COLMAP",
+  "summary": "Builds 3D models from sets of photos (photogrammetry).",
+  "category": "Simulation and 3D printing",
+  "version": "3.10",
+  "size_mb": 67,
+  "licence": "BSD-3-Clause",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "COLMAP", "command": "colmap gui", "window": "COLMAP", "about": "photogrammetry", "check": "colmap help"}
+  ]
+}

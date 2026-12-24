@@ -1,0 +1,12 @@
+*
+!pyproject.toml
+!uv.lock
+!api
+!core
+!db
+!worker
+!host_agent
+!images/linux-desktop-v1/desktop_mcp.py
+!web
+web/node_modules
+**/__pycache__

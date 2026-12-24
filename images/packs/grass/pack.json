@@ -1,0 +1,16 @@
+{
+  "id": "grass",
+  "name": "GRASS GIS",
+  "summary": "A GIS for raster, vector and terrain analysis.",
+  "category": "Maps and GIS",
+  "version": "8.4.1",
+  "size_mb": 270,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "GRASS GIS", "command": "grass --gui", "window": "GRASS", "about": "raster and terrain analysis", "check": "grass --version"}
+  ]
+}

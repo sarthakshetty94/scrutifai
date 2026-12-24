@@ -1,0 +1,16 @@
+{
+  "id": "shotcut",
+  "name": "Shotcut",
+  "summary": "A video editor.",
+  "category": "Video, audio and animation",
+  "version": "26.11.15",
+  "size_mb": 575,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Shotcut", "command": "shotcut", "window": "Shotcut", "about": "video editing"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "digikam",
+  "name": "digiKam",
+  "summary": "A photo manager with tagging and editing.",
+  "category": "Graphics and photo",
+  "version": "9.2.0",
+  "size_mb": 870,
+  "licence": "GPL-2.0-or-later",
+  "source": "download.kde.org",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "digiKam", "command": "digikam", "window": "digiKam", "about": "photo management"}
+  ]
+}

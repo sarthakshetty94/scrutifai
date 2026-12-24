@@ -1,0 +1,16 @@
+{
+  "id": "labplot",
+  "name": "LabPlot",
+  "summary": "Plots and analyses scientific data.",
+  "category": "Maths, statistics and data",
+  "version": "2.12.1",
+  "size_mb": 1185,
+  "licence": "GPL-2.0-or-later",
+  "source": "download.kde.org",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "LabPlot", "command": "labplot", "window": "LabPlot", "about": "data plots and analysis"}
+  ]
+}

@@ -1,0 +1,80 @@
+# The open edition's server image: the API, the worker, the host agent and the built web app (docs/install.md).
+# Built from the repo root:
+#
+#   docker build -f deploy/open/Dockerfile.server -t scrutifai-server:open-dev .
+#
+# deploy/open/docker-compose.yml runs it three times: `server` (the default command: database migration, then the
+# API and the web app on :8000), `worker` (python -m worker) and `host-agent` (python -m host_agent.main).
+#
+# A build with no downloads, on a PC that already has the parts:
+#   --build-arg DEPS=prebuilt --build-arg DEPS_IMAGE=<image>   take the Python packages from /app/.venv of an image
+#       built from the same uv.lock (for example the host agent image of host_agent/Dockerfile)
+#   --build-arg WEB=prebuilt                                   take the web app from web/dist (npm --prefix web run build)
+ARG PYTHON_IMAGE=ghcr.io/astral-sh/uv:python3.11-bookworm-slim
+ARG NODE_IMAGE=node:22-bookworm-slim
+ARG DEPS=fresh
+ARG DEPS_IMAGE=${PYTHON_IMAGE}
+ARG WEB=fresh
+
+# -- the Python packages, exactly as uv.lock names them -------------------------------------------
+FROM ${PYTHON_IMAGE} AS deps-fresh
+WORKDIR /app
+COPY pyproject.toml uv.lock ./
+RUN uv sync --frozen --no-dev --no-install-project
+
+FROM ${DEPS_IMAGE} AS deps-prebuilt
+
+FROM deps-${DEPS} AS deps
+
+# -- the web app, with no add-on (the open edition) ------------------------------------------------
+FROM ${NODE_IMAGE} AS web-fresh
+WORKDIR /web
+COPY web/package.json web/package-lock.json ./
+RUN npm ci
+COPY web ./
+RUN npm run build
+
+FROM scratch AS web-prebuilt
+COPY web/dist /web/dist
+
+FROM web-${WEB} AS web
+
+# -- the image --------------------------------------------------------------------------------------
+FROM ${PYTHON_IMAGE}
+WORKDIR /app
+COPY --from=deps /app/.venv /app/.venv
+COPY pyproject.toml uv.lock ./
+COPY api api
+COPY core core
+COPY db db
+COPY worker worker
+COPY host_agent host_agent
+# The desktop tools of the MCP endpoint are read from this file (api/routes/mcp.py).
+COPY images/linux-desktop-v1/desktop_mcp.py images/linux-desktop-v1/desktop_mcp.py
+COPY --from=web /web/dist web/dist
+
+# Saved files live in /data/storage (a volume in the Compose file). The API and the worker run as this user; the
+# host agent runs as root, because it holds Docker's control socket (the Compose file sets that).
+RUN useradd --uid 10001 --no-create-home --home-dir /app scrutifai \
+    && mkdir -p /data/storage && chown -R scrutifai: /data
+ENV PATH=/app/.venv/bin:$PATH \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1 \
+    SCRUTIFAI_STORAGE_DIR=/data/storage \
+    SCRUTIFAI_WEB_DIST=/app/web/dist
+# What the image says about itself. Without these lines it carries the labels of the image it is built on, and a
+# registry files it under that project: GitHub's registry refuses the upload for it.
+LABEL org.opencontainers.image.title="ScrutifAI server" \
+      org.opencontainers.image.description="ScrutifAI on your own PC: the API, the web app, the worker and the host agent." \
+      org.opencontainers.image.source="https://github.com/scrutifai/scrutifai" \
+      org.opencontainers.image.url="https://scrutifai.com" \
+      org.opencontainers.image.licenses="AGPL-3.0-only" \
+      org.opencontainers.image.version="" \
+      org.opencontainers.image.revision="" \
+      org.opencontainers.image.created=""
+
+USER scrutifai
+EXPOSE 8000
+# 0.0.0.0 inside the container only: the Compose file publishes the port on the PC's own address (127.0.0.1).
+# No access log: the sign-in link (GET /auth/local?code=) must never be written to the container log.
+CMD ["sh", "-c", "alembic -c db/alembic.ini upgrade head && exec uvicorn api.site:app --host 0.0.0.0 --port 8000 --no-access-log"]

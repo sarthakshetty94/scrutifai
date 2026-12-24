@@ -1,0 +1,16 @@
+{
+  "id": "okular",
+  "name": "Okular",
+  "summary": "A document viewer that can highlight, annotate and fill PDF forms.",
+  "category": "Office and documents",
+  "version": "25.04.2",
+  "size_mb": 200,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Okular", "command": "okular", "window": "Okular", "about": "PDF viewer and notes"}
+  ]
+}

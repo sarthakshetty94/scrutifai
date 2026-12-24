@@ -1,0 +1,16 @@
+{
+  "id": "josm",
+  "name": "JOSM",
+  "summary": "The editor for OpenStreetMap data.",
+  "category": "Maps and GIS",
+  "version": "0.0.svn19700",
+  "size_mb": 257,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 backports (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "JOSM", "command": "josm", "window": "JOSM", "about": "OpenStreetMap editor"}
+  ]
+}

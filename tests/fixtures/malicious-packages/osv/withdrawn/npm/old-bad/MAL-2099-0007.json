@@ -1,0 +1,24 @@
+{
+  "schema_version": "1.5.0",
+  "id": "MAL-2099-0007",
+  "summary": "Malicious code in old-bad",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "old-bad"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "withdrawn": "2099-01-02T00:00:00Z"
+}

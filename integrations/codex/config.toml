@@ -1,0 +1,8 @@
+# ScrutifAI for Codex. Add this to ~/.codex/config.toml, or run:
+#   codex mcp add scrutifai --url https://app.scrutifai.com/mcp
+# Then sign in once in the browser:
+#   codex mcp login scrutifai
+[mcp_servers.scrutifai]
+url = "https://app.scrutifai.com/mcp"
+# With a token instead of the browser sign-in (make one on the Connect page), put it in SCRUTIFAI_TOKEN and add:
+# bearer_token_env_var = "SCRUTIFAI_TOKEN"

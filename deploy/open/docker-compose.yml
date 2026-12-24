@@ -1,0 +1,156 @@
+# ScrutifAI on your own PC (docs/install.md): the database, the server (API and web app), the worker, the host agent
+# that starts each computer as a Docker container, and the egress proxy that all computer traffic leaves through.
+#
+# `npx scrutifai up` copies this file to ~/.scrutifai/local, writes the .env next to it and starts it. By hand, from a
+# clone:
+#
+#   cp deploy/open/.env.example deploy/open/.env     then fill in the four secrets
+#   docker compose --env-file deploy/open/.env -f deploy/open/docker-compose.yml up -d
+#
+# Nothing here is reachable from another device: the one published port is on 127.0.0.1. The database and the host
+# agent's connection stay on a network with no way out, and the computers reach only the egress proxy.
+#
+# The host agent holds Docker's control socket. That is the same as full control of Docker on this PC (SECURITY.md).
+#
+# Names: containers <project>-egress and <project>-host-agent, computers <project>-run-<id> with the label
+# SCRUTIFAI_RUN_LABEL, on networks <project>-runnet-<id>. A second install on the same Docker needs its own project,
+# label and port.
+name: ${SCRUTIFAI_PROJECT:-scrutifai-local}
+
+# What the server and the worker both need. The secrets only the server uses are not given to the worker.
+x-app-env: &app-env
+  SCRUTIFAI_DATABASE_URL: postgresql+asyncpg://scrutifai:${SCRUTIFAI_DB_PASSWORD}@postgres:5432/scrutifai
+  # The address the owner opens. `npx scrutifai up` writes it to the .env file from the port.
+  SCRUTIFAI_WEB_URL: ${SCRUTIFAI_WEB_URL:-http://127.0.0.1:${SCRUTIFAI_PORT:-8642}}
+  SCRUTIFAI_PUBLIC_URL: ${SCRUTIFAI_WEB_URL:-http://127.0.0.1:${SCRUTIFAI_PORT:-8642}}
+  SCRUTIFAI_STORAGE_DIR: /data/storage
+  # As many computers at once as this PC has slots for.
+  SCRUTIFAI_MAX_CPU_RUNS: ${SCRUTIFAI_SLOTS:-1}
+  # The most computers one team may ever have. 16 is the biggest team there is: a Lead with 3 workers of its own
+  # and 3 sub-Leads with 3 workers each. A line in the .env file sets a smaller team.
+  SCRUTIFAI_TEAM_MAX_SEATS: ${SCRUTIFAI_TEAM_MAX_SEATS:-16}
+
+services:
+  postgres:
+    image: ${SCRUTIFAI_POSTGRES_IMAGE:-postgres:16}
+    environment:
+      POSTGRES_USER: scrutifai
+      POSTGRES_PASSWORD: ${SCRUTIFAI_DB_PASSWORD:?set SCRUTIFAI_DB_PASSWORD in the .env file}
+      POSTGRES_DB: scrutifai
+    volumes:
+      - db:/var/lib/postgresql/data
+    networks: [backend]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scrutifai -d scrutifai"]
+      interval: 3s
+      timeout: 3s
+      retries: 40
+    restart: unless-stopped
+
+  # The API and the web app on one address. Its start command brings the database up to date first.
+  server:
+    image: ${SCRUTIFAI_SERVER_IMAGE:-scrutifai-server:open-dev}
+    environment:
+      <<: *app-env
+      # Contract C2: the secret that signs the codes of the sign-in link (GET /auth/local?code=) and that the host
+      # helper uses. The link never carries it.
+      SCRUTIFAI_LOCAL_TOKEN: ${SCRUTIFAI_LOCAL_TOKEN:?set SCRUTIFAI_LOCAL_TOKEN in the .env file}
+      SCRUTIFAI_HOST_TOKENS: '{"local": "${SCRUTIFAI_HOST_TOKEN:?set SCRUTIFAI_HOST_TOKEN in the .env file}"}'
+      # Signs the links to saved files. Made once at install and kept, like the database password.
+      SCRUTIFAI_FILE_LINK_SECRET: ${SCRUTIFAI_FILE_LINK_SECRET:?set SCRUTIFAI_FILE_LINK_SECRET in the .env file}
+      # The server answers only requests addressed to this PC (localhost, 127.0.0.1), to the web address above, or to
+      # a name in this list: the name the host agent calls it by (CONTROL_URL below).
+      SCRUTIFAI_ALLOWED_HOSTS: ${SCRUTIFAI_ALLOWED_HOSTS:-server}
+      # Inside the container only. The port below is published on 127.0.0.1.
+      SCRUTIFAI_LISTEN_HOST: 0.0.0.0
+    volumes:
+      - files:/data/storage
+    networks: [backend, front]
+    ports:
+      - "127.0.0.1:${SCRUTIFAI_PORT:-8642}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 3s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+    restart: unless-stopped
+
+  worker:
+    image: ${SCRUTIFAI_SERVER_IMAGE:-scrutifai-server:open-dev}
+    command: ["python", "-m", "worker"]
+    environment: *app-env
+    volumes:
+      - files:/data/storage
+    networks: [backend]
+    depends_on:
+      server:
+        condition: service_healthy
+    restart: unless-stopped
+
+  egress:
+    image: ${SCRUTIFAI_EGRESS_IMAGE:-scrutifai-egress:open-dev}
+    container_name: ${SCRUTIFAI_PROJECT:-scrutifai-local}-egress
+    environment:
+      PROXY_RATE_PER_MIN: ${PROXY_RATE_PER_MIN:-600}
+    volumes:
+      # mitmproxy-ca.pem and mitmproxy-ca-cert.pem: this PC's own proxy certificate. `npx scrutifai up` makes it the
+      # first time, and the desktop image is built with its public part.
+      - ./certs:/certs:ro
+      - egress-logs:/logs
+      # The list of known harmful packages (OpenSSF malicious-packages). The proxy downloads it at its first start
+      # and once a day, and refuses package downloads until it has one. Kept here so a restart has it at once.
+      - egress-data:/data
+    networks: [egress]
+    restart: unless-stopped
+
+  host-agent:
+    image: ${SCRUTIFAI_HOST_AGENT_IMAGE:-${SCRUTIFAI_SERVER_IMAGE:-scrutifai-server:open-dev}}
+    container_name: ${SCRUTIFAI_PROJECT:-scrutifai-local}-host-agent
+    command: ["python", "-m", "host_agent.main"]
+    user: "0:0"  # Docker's control socket belongs to root
+    environment:
+      HOST_NAME: local
+      HOST_TOKEN: ${SCRUTIFAI_HOST_TOKEN}
+      CONTROL_URL: ws://server:8000
+      TOTAL_SLOTS: ${SCRUTIFAI_SLOTS:-1}
+      GPU_SLOTS: ${SCRUTIFAI_GPU_SLOTS:-0}
+      WSL_GPU: ${SCRUTIFAI_WSL_GPU:-0}
+      # This PC's own image: `npx scrutifai up` builds it from the base image, the programs you chose and the
+      # certificate below.
+      SCRUTIFAI_DESKTOP_IMAGE: ${SCRUTIFAI_DESKTOP_IMAGE:-scrutifai-desktop:local}
+      SCRUTIFAI_RUN_LABEL: ${SCRUTIFAI_RUN_LABEL:-scrutifai.local.run}
+      SCRUTIFAI_RUN_NAME_PREFIX: ${SCRUTIFAI_PROJECT:-scrutifai-local}-
+      SCRUTIFAI_EGRESS_CONTAINER: ${SCRUTIFAI_PROJECT:-scrutifai-local}-egress
+      SCRUTIFAI_HOST_AGENT_CONTAINER: ${SCRUTIFAI_PROJECT:-scrutifai-local}-host-agent
+      # On your own PC a computer may run programs from its home and temp folders.
+      SCRUTIFAI_RUN_NOEXEC: "0"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - snapshot-spool:/spool
+    networks: [backend]
+    depends_on:
+      server:
+        condition: service_healthy
+      egress:
+        condition: service_started
+    restart: unless-stopped
+
+networks:
+  # The database, the server, the worker and the host agent. No way out of it.
+  backend:
+    internal: true
+  # Only so the server's port can be published on 127.0.0.1.
+  front:
+  # The egress proxy's way to the internet. The host agent joins the proxy to each computer's own network.
+  egress:
+
+volumes:
+  db:
+  files:
+  egress-logs:
+  egress-data:
+  snapshot-spool:

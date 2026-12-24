@@ -1,0 +1,4 @@
+{
+  "base": "scrutifai-desktop-base:dev",
+  "packs": ["gimp", "bonsai", "audacity"]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "synfig",
+  "name": "Synfig Studio",
+  "summary": "2D vector animation.",
+  "category": "Video, audio and animation",
+  "version": "1.5.5",
+  "size_mb": 347,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Synfig Studio", "command": "synfigstudio", "window": "Synfig", "about": "2D animation"}
+  ]
+}

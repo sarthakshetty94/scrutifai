@@ -1,0 +1,16 @@
+{
+  "id": "geany",
+  "name": "Geany",
+  "summary": "A light code editor.",
+  "category": "Web and code",
+  "version": "2.0",
+  "size_mb": 9,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Geany", "command": "geany", "window": "Geany", "about": "code editor"}
+  ]
+}

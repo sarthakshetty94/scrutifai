@@ -1,0 +1,18 @@
+{
+  "id": "openstudio",
+  "name": "OpenStudio",
+  "summary": "Building energy and daylight modelling, with EnergyPlus and Radiance.",
+  "category": "Simulation and 3D printing",
+  "version": "1.12.0-rc2",
+  "size_mb": 1840,
+  "licence": "BSD-3-Clause (OpenStudio), BSD-3-Clause-LBNL (EnergyPlus)",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "OpenStudio", "command": "OpenStudioApp", "window": "OpenStudio", "about": "building energy models"},
+    {"name": "OpenStudio command line", "command": "openstudio", "check": "openstudio --version"},
+    {"name": "EnergyPlus", "command": "energyplus", "check": "energyplus --version", "about": "building energy simulation"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "sqlitebrowser",
+  "name": "DB Browser for SQLite",
+  "summary": "Creates, views and edits SQLite database files.",
+  "category": "Web and code",
+  "version": "3.13.0",
+  "size_mb": 48,
+  "licence": "MPL-2.0 OR GPL-3.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "DB Browser for SQLite", "command": "sqlitebrowser", "window": "DB Browser for SQLite|sqlitebrowser", "about": "SQLite databases"}
+  ]
+}

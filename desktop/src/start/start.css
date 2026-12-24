@@ -1,0 +1,78 @@
+/* The start screen. The colours and shapes are the ones of ScrutifAI's own pages (web/src/index.css) and its icon. */
+:root {
+  --cream: #fafaf7;
+  --surface: #fff;
+  --line: #d9dee3;
+  --ink: #1c2024;
+  --ink-2: #434c55;
+  --muted: #5e6873;
+  --blue: #1455cf;
+  --green: #0e8f63;
+  --font: ui-sans-serif, system-ui, 'Segoe UI', sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; }
+body {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--cream);
+  color: var(--ink);
+  font-family: var(--font);
+  font-size: 16px;
+  line-height: 1.45;
+  user-select: none;
+}
+.card {
+  width: min(560px, calc(100% - 48px));
+  padding: 36px 40px 32px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 22px;
+  box-shadow: 0 1px 2px rgba(22, 25, 29, 0.05), 0 10px 30px -6px rgba(22, 25, 29, 0.12);
+  text-align: center;
+}
+.mark { width: 64px; height: 64px; }
+.mark .face { fill: #fff; stroke: var(--blue); stroke-width: 5; }
+.mark .bar { stroke: var(--blue); stroke-width: 4; fill: none; }
+.mark .dot { fill: var(--blue); }
+.mark .cur { fill: var(--green); }
+.name { margin: 6px 0 18px; font-weight: 600; color: var(--ink-2); letter-spacing: 0.01em; }
+h1 { margin: 0 0 14px; font-size: 22px; line-height: 1.3; font-weight: 650; }
+.note { margin: 0 0 14px; color: var(--ink-2); overflow-wrap: anywhere; }
+.busy { height: 4px; margin: 0 auto 16px; width: 180px; border-radius: 4px; background: #e6e9e2; overflow: hidden; }
+.busy span { display: block; height: 100%; width: 40%; border-radius: 4px; background: var(--blue); animation: slide 1.4s ease-in-out infinite; }
+@keyframes slide { 0% { transform: translateX(-100%); } 100% { transform: translateX(250%); } }
+@media (prefers-reduced-motion: reduce) { .busy span { animation: none; width: 100%; opacity: 0.5; } }
+.lines {
+  list-style: none;
+  margin: 0;
+  padding: 12px 16px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--muted);
+  background: var(--cream);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  overflow-wrap: anywhere;
+  user-select: text;
+}
+.lines li + li { margin-top: 4px; }
+.lines li:last-child { color: var(--ink); }
+.buttons { margin-top: 20px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+button {
+  font: inherit;
+  font-weight: 600;
+  padding: 10px 18px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+}
+button:hover { border-color: #c3cad1; }
+button:focus-visible { outline: 3px solid rgba(20, 85, 207, 0.3); outline-offset: 2px; }
+button.primary { background: var(--blue); border-color: var(--blue); color: #fff; }
+button.quiet { color: var(--ink-2); }
+[hidden] { display: none !important; }

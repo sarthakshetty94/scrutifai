@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.5.0",
+  "id": "MAL-2099-0004",
+  "summary": "Malicious code in github.com/Azure/badmod",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "Go",
+        "name": "github.com/Azure/badmod"
+      },
+      "versions": [
+        "v1.2.3"
+      ]
+    }
+  ]
+}

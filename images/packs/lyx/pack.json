@@ -1,0 +1,16 @@
+{
+  "id": "lyx",
+  "name": "LyX",
+  "summary": "A document editor that writes LaTeX for you.",
+  "category": "Office and documents",
+  "version": "2.5.3",
+  "size_mb": 105,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 backports (deb.debian.org)",
+  "recommended": false,
+  "needs": ["latex"],
+  "tested": true,
+  "apps": [
+    {"name": "LyX", "command": "lyx", "window": "LyX", "about": "LaTeX documents without code"}
+  ]
+}

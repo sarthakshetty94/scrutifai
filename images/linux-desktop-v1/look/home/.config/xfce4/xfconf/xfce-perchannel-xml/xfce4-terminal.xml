@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<channel name="xfce4-terminal" version="1.0">
+  <property name="font-use-system" type="bool" value="false"/>
+  <property name="font-name" type="string" value="DejaVu Sans Mono 11"/>
+  <property name="color-background" type="string" value="#fbfcfe"/>
+  <property name="color-foreground" type="string" value="#1c2024"/>
+  <property name="color-cursor-use-default" type="bool" value="false"/>
+  <property name="color-cursor" type="string" value="#3f6fd8"/>
+  <property name="color-bold-is-bright" type="bool" value="false"/>
+  <property name="color-palette" type="string" value="#1c2024;#c4323a;#1a7f4b;#9a6a00;#2f5fcc;#7c3aad;#0f7b8a;#667085;#4b5563;#d6454d;#1a7f4b;#9a6a00;#2f5fcc;#7c3aad;#0f7b8a;#1c2024"/>
+  <property name="misc-cursor-blinks" type="bool" value="false"/>
+</channel>

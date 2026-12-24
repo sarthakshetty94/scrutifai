@@ -1,0 +1,19 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: scrutifai
+      POSTGRES_PASSWORD: scrutifai
+      POSTGRES_DB: scrutifai
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scrutifai"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+volumes:
+  pgdata:

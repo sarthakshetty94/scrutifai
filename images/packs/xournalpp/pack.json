@@ -1,0 +1,16 @@
+{
+  "id": "xournalpp",
+  "name": "Xournal++",
+  "summary": "Handwriting and notes on PDFs and blank pages.",
+  "category": "Office and documents",
+  "version": "1.3.8",
+  "size_mb": 13,
+  "licence": "GPL-2.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Xournal++", "command": "xournalpp", "window": "Xournal", "about": "notes on PDFs"}
+  ]
+}

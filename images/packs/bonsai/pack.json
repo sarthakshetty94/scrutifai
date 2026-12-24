@@ -1,0 +1,16 @@
+{
+  "id": "bonsai",
+  "name": "Bonsai (BIM in Blender)",
+  "summary": "Building information modelling (BIM) with IFC files, inside Blender.",
+  "category": "3D, rendering and BIM",
+  "version": "0.9.0-post1",
+  "size_mb": 776,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": ["blender"],
+  "tested": true,
+  "apps": [
+    {"name": "Bonsai", "command": "blender", "check": "blender --background --python-expr 'import bpy, importlib; importlib.import_module(\"bl_ext.system.bonsai\")'", "about": "a Blender extension: start Blender, the BIM tools are in it"}
+  ]
+}

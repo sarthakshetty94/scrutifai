@@ -1,0 +1,6 @@
+*
+!pyproject.toml
+!uv.lock
+!core
+!host_agent
+**/__pycache__

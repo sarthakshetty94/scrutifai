@@ -1,0 +1,16 @@
+{
+  "id": "pspp",
+  "name": "PSPP",
+  "summary": "A statistics program in the style of SPSS.",
+  "category": "Maths, statistics and data",
+  "version": "2.0.1",
+  "size_mb": 17,
+  "licence": "GPL-3.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "PSPP", "command": "psppire", "window": "PSPP|psppire", "about": "statistics", "check": "pspp --version"}
+  ]
+}

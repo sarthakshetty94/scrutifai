@@ -1,0 +1,16 @@
+{
+  "id": "cura",
+  "name": "UltiMaker Cura",
+  "summary": "A slicer that prepares 3D models for 3D printers.",
+  "category": "Simulation and 3D printing",
+  "version": "5.14.0",
+  "size_mb": 1094,
+  "licence": "LGPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Cura", "command": "cura", "window": "Cura", "about": "3D print slicing"}
+  ]
+}

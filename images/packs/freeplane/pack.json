@@ -1,0 +1,16 @@
+{
+  "id": "freeplane",
+  "name": "Freeplane",
+  "summary": "Mind mapping and knowledge management (Java).",
+  "category": "Business and planning",
+  "version": "1.13.5",
+  "size_mb": 282,
+  "licence": "GPL-2.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Freeplane", "command": "freeplane", "window": "Freeplane", "about": "mind maps"}
+  ]
+}

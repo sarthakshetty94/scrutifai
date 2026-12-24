@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.5.0",
+  "id": "MAL-2099-0005",
+  "summary": "Malicious code in bad_crate",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "crates.io",
+        "name": "bad_crate"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

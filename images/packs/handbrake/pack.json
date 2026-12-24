@@ -1,0 +1,16 @@
+{
+  "id": "handbrake",
+  "name": "HandBrake",
+  "summary": "Converts video files between formats.",
+  "category": "Video, audio and animation",
+  "version": "1.9.2",
+  "size_mb": 23,
+  "licence": "GPL-2.0-only",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "HandBrake", "command": "ghb", "window": "HandBrake|ghb", "about": "video conversion"}
+  ]
+}

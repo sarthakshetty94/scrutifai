@@ -1,0 +1,58 @@
+/* Team GPU workers and team layouts (components/team/GpuSwitch.tsx, TeamRail.tsx, Overview.tsx). Same dark frame and
+   team- prefix as team.css, kept apart from it. */
+
+.team-chip.is-gpu { background: rgba(61, 220, 132, 0.14); border-color: rgba(61, 220, 132, 0.4); color: #9df0bf; }
+
+.team-gpu-switch { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; color: var(--tp-muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+.team-gpu-switch input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.team-gpu-switch i { position: relative; width: 28px; height: 16px; border-radius: 8px; background: var(--tp-raise); border: 1px solid var(--tp-line-2); transition: background 0.15s; }
+.team-gpu-switch i::after { content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--tp-muted); transition: transform 0.15s; }
+.team-gpu-switch.is-on { color: #9df0bf; }
+.team-gpu-switch.is-on i { background: rgba(61, 220, 132, 0.35); border-color: rgba(61, 220, 132, 0.6); }
+.team-gpu-switch.is-on i::after { background: #e9fff2; transform: translateX(12px); }
+[dir='rtl'] .team-gpu-switch.is-on i::after { transform: translateX(-12px); }
+.team-gpu-switch input:focus-visible + i { outline: 2px solid var(--tp-focus); outline-offset: 2px; }
+.team-gpu-switch:has(input:disabled) { cursor: not-allowed; opacity: 0.6; }
+.team-gpu-note { margin: 6px 0 0; color: var(--tp-amber); font-size: 12px; line-height: 1.4; }
+@media (prefers-reduced-motion: reduce) { .team-gpu-switch i, .team-gpu-switch i::after { transition: none; } }
+
+/* a tree team (L14, L15): the grouped rail, the Overview, the header's Focus/Overview switch and the chat tab menu */
+.team-seg { display: inline-flex; padding: 2px; border: 1px solid var(--tp-line-2); border-radius: 8px; background: var(--tp-bg); }
+.team-seg button { padding: 4px 12px; border: 0; border-radius: 6px; background: transparent; color: var(--tp-muted); font-weight: 600; font-size: 13px; }
+.team-seg button:hover:not(:disabled) { background: var(--tp-raise); color: var(--tp-ink); border: 0; }
+.team-seg button.is-on { background: var(--tp-raise); color: var(--tp-ink); }
+
+.team-tree-rail { gap: 10px; }
+.team-tree-group { display: flex; flex-direction: column; gap: 6px; padding: 6px; border: 1px solid var(--tp-line); border-radius: 12px; background: var(--tp-panel); min-width: 0; flex: none; }
+.team-tree-head { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 2px 4px; border: 0; border-radius: 6px; background: transparent; color: var(--tp-muted); font-size: 12px; font-weight: 500; text-align: start; min-width: 0; }
+.team-tree-head:hover:not(:disabled) { background: var(--tp-raise); border: 0; }
+.team-tree-head .team-caret { align-self: center; }
+.team-tree-head strong { color: var(--tp-ink); font-size: 13px; flex: none; }
+.team-tree-what { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.team-tree-size { flex: none; white-space: nowrap; color: var(--tp-faint); }
+.team-tree-head.is-static { cursor: default; }
+.team-tree-head.is-static:hover { background: transparent; }
+.team-tree-tile { min-width: 0; }
+.team-tree-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.team-tree-tile .team-screen.is-focus { border-color: var(--tp-amber); box-shadow: 0 0 0 1px var(--tp-amber); }
+.team-tiny .team-card-head { height: 24px; gap: 4px; padding: 0 6px; font-size: 11px; }
+.team-tiny .team-card-head .team-chip:not(.is-gpu), .team-tiny .team-dots { display: none; }
+.team-tiny .team-card-head .team-chip.is-gpu { padding: 0 4px; font-size: 10px; }
+
+.team-main.team-overview { grid-column: 1 / 3; display: flex; flex-direction: column; align-items: stretch; gap: 0; container-type: normal; overflow: auto; padding: 4px; min-height: 0; }
+/* Levels sit apart so the message arrows between a Lead and its workers show in the gap. */
+.team-overview-tree { display: flex; flex-direction: column; align-items: stretch; gap: max(40px, calc(64px * var(--tz, 1))); min-width: 0; flex: none; align-self: center; }
+.team-overview-top > .team-tree-row, .team-tree-group > .team-tree-row { margin-top: max(32px, calc(48px * var(--tz, 1))); }
+.team-zoom { position: sticky; top: 0; z-index: 5; align-self: flex-end; display: inline-flex; gap: 2px; margin-bottom: 8px; padding: 2px; border: 1px solid var(--tp-line-2); border-radius: 8px; background: var(--tp-bg); }
+.team-zoom button { min-width: 28px; padding: 3px 8px; border: 0; border-radius: 6px; background: transparent; color: var(--tp-muted); font-weight: 600; font-size: 13px; font-variant-numeric: tabular-nums; }
+.team-zoom button:hover:not(:disabled) { background: var(--tp-raise); color: var(--tp-ink); border: 0; }
+.team-zoom button:disabled { opacity: 0.4; }
+.team-overview-top { display: flex; flex-direction: column; gap: 6px; align-self: center; width: min(calc(440px * var(--tz, 1)), 100%); }
+.team-overview-cols { display: grid; gap: 12px; align-items: start; }
+
+.team-tabs-sep { width: 1px; align-self: stretch; margin: 4px 4px; background: var(--tp-line-2); }
+.team-tab-more { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 24px; border-radius: 999px; color: var(--tp-muted); }
+.team-tab-more:hover { background: var(--tp-raise); color: var(--tp-ink); }
+.team-tab-more select { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.team-tab-more:has(select:focus-visible) { outline: 2px solid var(--tp-focus); }
+.team-chip.is-sublead { background: rgba(245, 185, 66, 0.14); border-color: rgba(245, 185, 66, 0.4); color: #f6cf7d; }

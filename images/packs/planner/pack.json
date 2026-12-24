@@ -1,0 +1,16 @@
+{
+  "id": "planner",
+  "name": "Planner",
+  "summary": "A project planner with Gantt charts and resources.",
+  "category": "Business and planning",
+  "version": "0.14.92",
+  "size_mb": 8,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Planner", "command": "planner", "window": "Planner", "about": "Gantt charts"}
+  ]
+}

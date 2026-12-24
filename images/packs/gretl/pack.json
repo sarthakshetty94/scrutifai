@@ -1,0 +1,16 @@
+{
+  "id": "gretl",
+  "name": "gretl",
+  "summary": "An econometrics and time-series statistics package.",
+  "category": "Maths, statistics and data",
+  "version": "2025a",
+  "size_mb": 344,
+  "licence": "GPL-3.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "gretl", "command": "gretl", "window": "gretl", "about": "econometrics"}
+  ]
+}

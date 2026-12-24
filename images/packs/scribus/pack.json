@@ -1,0 +1,16 @@
+{
+  "id": "scribus",
+  "name": "Scribus",
+  "summary": "Desktop publishing for brochures, posters and books.",
+  "category": "Graphics and photo",
+  "version": "1.6.7",
+  "size_mb": 353,
+  "licence": "GPL-2.0-or-later",
+  "source": "downloads.sourceforge.net",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Scribus", "command": "scribus", "window": "Scribus", "about": "page layout"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "fritzing",
+  "name": "Fritzing",
+  "summary": "Breadboard, schematic and PCB views for hobby electronics.",
+  "category": "Electronics",
+  "version": "1.0.1",
+  "size_mb": 270,
+  "licence": "GPL-3.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Fritzing", "command": "fritzing", "window": "Fritzing", "about": "breadboard and PCB layouts"}
+  ]
+}

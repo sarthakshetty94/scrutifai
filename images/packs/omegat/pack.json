@@ -1,0 +1,16 @@
+{
+  "id": "omegat",
+  "name": "OmegaT",
+  "summary": "A translation memory tool for translators (Java).",
+  "category": "Office and documents",
+  "version": "6.1.1",
+  "size_mb": 598,
+  "licence": "GPL-3.0-or-later",
+  "source": "downloads.sourceforge.net",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "OmegaT", "command": "omegat", "window": "OmegaT", "about": "translation"}
+  ]
+}

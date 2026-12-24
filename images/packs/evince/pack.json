@@ -1,0 +1,16 @@
+{
+  "id": "evince",
+  "name": "Evince",
+  "summary": "A simple, quick viewer for PDF and other documents.",
+  "category": "Office and documents",
+  "version": "48.1",
+  "size_mb": 26,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Evince", "command": "evince", "window": "evince|Document Viewer", "about": "PDF viewer"}
+  ]
+}

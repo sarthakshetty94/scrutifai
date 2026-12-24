@@ -1,0 +1,16 @@
+{
+  "id": "gnumeric",
+  "name": "Gnumeric",
+  "summary": "A light, fast spreadsheet with accurate statistics functions.",
+  "category": "Office and documents",
+  "version": "1.12.57",
+  "size_mb": 18,
+  "licence": "GPL-2.0-only OR GPL-3.0-only",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Gnumeric", "command": "gnumeric", "window": "Gnumeric", "about": "spreadsheet", "check": "ssconvert --version"}
+  ]
+}

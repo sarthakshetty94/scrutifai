@@ -1,0 +1,5 @@
+{"policies": {
+"Proxy": {"Mode": "manual", "HTTPProxy": "scrutifai-egress:8080", "UseHTTPProxyForAllProtocols": true, "Locked": true},
+"Certificates": {"Install": ["/usr/local/share/ca-certificates/scrutifai-egress.crt"]},
+"PasswordManagerEnabled": false, "DisableAppUpdate": true, "DisableTelemetry": true,
+"DontCheckDefaultBrowser": true, "OverrideFirstRunPage": "", "OverridePostUpdatePage": ""}}

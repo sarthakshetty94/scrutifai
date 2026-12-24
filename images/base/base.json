@@ -1,0 +1,22 @@
+{
+  "version": "dev",
+  "apps": [
+    {"name": "LibreOffice Writer", "about": "documents (.docx, .odt)", "command": "libreoffice --writer", "window": "LibreOffice Writer"},
+    {"name": "LibreOffice Calc", "about": "spreadsheets (.xlsx, .ods)", "command": "libreoffice --calc", "window": "LibreOffice Calc"},
+    {"name": "LibreOffice Impress", "about": "slides (.pptx, .odp)", "command": "libreoffice --impress", "window": "LibreOffice Impress"},
+    {"name": "LibreOffice Draw", "about": "diagrams and PDF editing", "command": "libreoffice --draw", "window": "LibreOffice Draw"},
+    {"name": "LibreOffice Base", "about": "desktop database", "command": "libreoffice --base", "window": "Select database|Database Wizard|LibreOffice Base"},
+    {"name": "LibreOffice Math", "about": "equations", "command": "libreoffice --math", "window": "LibreOffice Math"},
+    {"name": "Chromium", "about": "web browser", "command": "chromium", "window": "Chromium"},
+    {"name": "Files", "about": "file manager (Thunar)", "command": "thunar", "window": "Thunar|agent"},
+    {"name": "Terminal", "about": "xfce4-terminal", "command": "xfce4-terminal", "window": "Terminal"},
+    {"name": "Mousepad", "about": "text editor", "command": "mousepad", "window": "Mousepad"},
+    {"name": "Ristretto", "about": "image viewer", "command": "ristretto", "window": "Ristretto|Image Viewer"},
+    {"name": "Python 3", "about": "with pandas, SciPy, matplotlib, openpyxl, python-docx, python-pptx, ezdxf and odfpy", "command": "python3", "check": "python3 -c \"import pandas, scipy, matplotlib, openpyxl, docx, pptx, ezdxf, odf\""},
+    {"name": "Node.js", "about": "with npm", "command": "node", "check": "node --version"},
+    {"name": "git", "command": "git", "check": "git --version"},
+    {"name": "FFmpeg", "about": "video and audio conversion", "command": "ffmpeg", "check": "ffmpeg -version"},
+    {"name": "ImageMagick", "about": "image conversion (convert, identify)", "command": "convert", "check": "convert -version"},
+    {"name": "Poppler and Ghostscript", "about": "PDF tools (pdftotext, pdftoppm, gs)", "command": "pdftotext", "check": "pdftotext -v"}
+  ]
+}

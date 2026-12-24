@@ -1,0 +1,26 @@
+{
+  "schema_version": "1.5.0",
+  "id": "MAL-2099-0006",
+  "summary": "Malicious code in fixed-later",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "fixed-later"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "1.0.0"
+            },
+            {
+              "fixed": "1.0.2"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

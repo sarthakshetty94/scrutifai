@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.5.0",
+  "id": "MAL-2099-0001",
+  "summary": "Malicious code in evil-pkg",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "evil-pkg"
+      },
+      "ranges": [
+        {
+          "type": "SEMVER",
+          "events": [
+            {
+              "introduced": "0"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

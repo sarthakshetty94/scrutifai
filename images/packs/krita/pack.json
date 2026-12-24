@@ -1,0 +1,16 @@
+{
+  "id": "krita",
+  "name": "Krita",
+  "summary": "A digital painting and illustration program.",
+  "category": "Graphics and photo",
+  "version": "5.3.5",
+  "size_mb": 1078,
+  "licence": "GPL-3.0-or-later",
+  "source": "download.kde.org",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Krita", "command": "krita", "window": "Krita", "about": "digital painting"}
+  ]
+}

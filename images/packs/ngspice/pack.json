@@ -1,0 +1,16 @@
+{
+  "id": "ngspice",
+  "name": "ngspice",
+  "summary": "A SPICE circuit simulator.",
+  "category": "Electronics",
+  "version": "47",
+  "size_mb": 10,
+  "licence": "BSD-3-Clause",
+  "source": "Debian 13 backports (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "ngspice", "command": "ngspice", "check": "ngspice --version", "about": "circuit simulation"}
+  ]
+}

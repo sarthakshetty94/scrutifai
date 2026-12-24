@@ -1,0 +1,70 @@
+# One compute host: the egress proxy and the host agent.
+#
+#   CA files first:  bash scripts/make_proxy_ca.sh   (writes ./certs)
+#   Start:           HOST_NAME=... HOST_TOKEN=... CONTROL_URL=ws://host.docker.internal:8000 \
+#                    docker compose -f deploy/host/docker-compose.yml up -d --build
+#
+# Run containers live on one internal network each. The host agent connects these two containers to
+# every run network: the egress proxy is the run's only way out, and the host agent reaches the
+# harness (:4096) and VNC (:5900) of `run-{id}`. The host agent listens on no port.
+name: scrutifai-host
+
+services:
+  scrutifai-egress:
+    image: scrutifai-egress:v1
+    build: ../../proxy
+    container_name: scrutifai-egress
+    environment:
+      # host:port of the model gateway (http://host.docker.internal:8000/gateway/v1). Without the
+      # port, gateway traffic would be filtered and rate-limited.
+      GATEWAY_HOST: host.docker.internal:8000
+      PROXY_RATE_PER_MIN: ${PROXY_RATE_PER_MIN:-600}
+      PROXY_HOSTS_PER_MIN: ${PROXY_HOSTS_PER_MIN:-300}
+      PROXY_IP_HOSTS_PER_MIN: ${PROXY_IP_HOSTS_PER_MIN:-30}
+      UPSTREAM_PROXY: ${UPSTREAM_PROXY:-}
+      UPSTREAM_PROXY_AUTH: ${UPSTREAM_PROXY_AUTH:-}
+    volumes:
+      - ./certs:/certs:ro
+      - egress-logs:/logs
+      - egress-data:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+  scrutifai-host-agent:
+    image: scrutifai-host-agent:v1
+    build:
+      context: ../..
+      dockerfile: host_agent/Dockerfile
+    container_name: scrutifai-host-agent
+    environment:
+      HOST_NAME: ${HOST_NAME:-local}
+      HOST_TOKEN: ${HOST_TOKEN:-}
+      CONTROL_URL: ${CONTROL_URL:-ws://host.docker.internal:8000}
+      TOTAL_SLOTS: ${TOTAL_SLOTS:-12}
+      GPU_SLOTS: ${GPU_SLOTS:-12}
+      WSL_GPU: ${WSL_GPU:-0}
+      # On: a run cannot run programs saved in its /tmp and /home/agent (host_agent/docker_runner.py run_noexec).
+      # Under the runsc runtime below a CPU computer's are executable all the same: gVisor is its boundary.
+      SCRUTIFAI_RUN_NOEXEC: ${SCRUTIFAI_RUN_NOEXEC:-1}
+      # The computers' desktop image (deploy/cloud/install.sh passes SERVER_DESKTOP_IMAGE, scrutifai-desktop:l1).
+      SCRUTIFAI_DESKTOP_IMAGE: ${DESKTOP_IMAGE:-scrutifai-desktop:v1}
+      # Docker runtime for CPU computers: runsc (gVisor) on the Linux server, empty for Docker's default.
+      SCRUTIFAI_RUN_RUNTIME: ${RUN_RUNTIME:-}
+      # 1: send the CPU flag event to the API (install.sh passes SERVER_CPU_FLAG_EVENTS). Off by default, because an
+      # API without cpu_flag handling would show it to the computer's owner.
+      SCRUTIFAI_CPU_FLAG_EVENTS: ${CPU_FLAG_EVENTS:-0}
+      # Largest save of one computer's files at its stop (install.sh passes SCRUTIFAI_MAX_OUTPUT_BYTES).
+      SCRUTIFAI_MAX_OUTPUT_BYTES: ${MAX_OUTPUT_BYTES:-2147483648}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      # Session snapshots wait here (SNAPSHOT_DIR /spool/snapshots) until the control plane has them.
+      - snapshot-spool:/spool
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    restart: unless-stopped
+
+volumes:
+  egress-logs:
+  egress-data:
+  snapshot-spool:

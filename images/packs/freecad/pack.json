@@ -1,0 +1,17 @@
+{
+  "id": "freecad",
+  "name": "FreeCAD",
+  "summary": "A 3D CAD modeller for parts and assemblies, with stress analysis (FEM).",
+  "category": "2D and 3D CAD",
+  "version": "26.3",
+  "size_mb": 2859,
+  "licence": "LGPL-2.1-or-later",
+  "source": "github.com",
+  "recommended": true,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "FreeCAD", "command": "freecad", "window": "FreeCAD", "about": "3D parametric CAD, with the FEM workbench and CalculiX"},
+    {"name": "FreeCAD command line", "command": "freecadcmd", "check": "freecadcmd --version", "about": "FreeCAD scripts without a window"}
+  ]
+}

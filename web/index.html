@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>ScrutifAI</title>
+    <meta name="description" content="Use AI for questions and real computer work. When other people's jobs reuse one of yours, you earn." />
+    <!-- Link preview in WhatsApp, Slack, X and others. -->
+    <meta property="og:title" content="You pay to use AI. Here, it can pay you." />
+    <meta property="og:description" content="Use AI for questions and real computer work. When other people's jobs reuse one of yours, you earn." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://app.scrutifai.com/" />
+    <meta property="og:site_name" content="ScrutifAI" />
+    <meta property="og:image" content="https://app.scrutifai.com/og.jpg?v=5" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Stop paying for AI: ChatGPT, Claude and Gemini cost £20 every month and the line falls. Get paid to use it: with ScrutifAI the line rises." />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:image" content="https://app.scrutifai.com/og.jpg?v=5" />
+    <!-- Visual direction O1 "Clear desk": Geist and Geist Mono, one request. Light only. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" />
+    <script>
+      // If the app's script does not load or run, show a Reload note instead of a blank page.
+      // React replaces the note if the app starts after all.
+      ;(function () {
+        var shown = false
+        var why = []
+        // What went wrong, shown small under the note so a screenshot tells us the cause.
+        function note(e) {
+          if (e === 'timeout') why.push('no app after 15 s')
+          else if (e && e.message !== undefined) why.push(e.message + ' @ ' + e.filename + ':' + e.lineno + ':' + e.colno)
+          else if (e && e.target) why.push('could not load ' + (e.target.src || e.target.href || e.target.tagName))
+          var d = document.getElementById('load-why')
+          if (d) d.textContent = why.join(' | ') + ' | ' + navigator.userAgent
+        }
+        function show(e) {
+          note(e)
+          var root = document.getElementById('root')
+          if (shown || !root || root.childElementCount) return
+          shown = true
+          var dark = document.documentElement.dataset.theme === 'dark'
+          document.body.style.background = dark ? '#121519' : '#f2f3ef'
+          root.innerHTML =
+            '<div style="max-width:420px;margin:15vh auto 0;padding:24px;font:16px/1.5 system-ui,sans-serif;color:' +
+            (dark ? '#f1f3f5' : '#1c2024') +
+            '"><h2 style="margin:0 0 8px">This page didn’t load</h2>' +
+            '<p style="margin:0 0 16px">Tap Reload. If the page is still blank, update your browser or clear this site’s data, then try again.</p>' +
+            '<button type="button" style="font:inherit;padding:10px 20px;border:0;border-radius:12px;background:#1a7a40;color:#fff">Reload</button>' +
+            '<p id="load-why" style="margin:24px 0 0;font-size:12px;opacity:.6;word-break:break-all"></p></div>'
+          root.querySelector('button').onclick = function () {
+            location.reload()
+          }
+          note()
+        }
+        // A file that failed to load (capture phase: these errors do not bubble), or a script error before the app drew.
+        window.addEventListener('error', show, true)
+        window.addEventListener('unhandledrejection', function (e) {
+          show({ message: 'unhandled rejection: ' + (e.reason && (e.reason.stack || e.reason.message || e.reason)), filename: '', lineno: 0, colno: 0 })
+        })
+        setTimeout(function () {
+          show('timeout')
+        }, 15000)
+      })()
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

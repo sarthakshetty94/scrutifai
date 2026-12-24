@@ -1,0 +1,16 @@
+{
+  "id": "openshot",
+  "name": "OpenShot",
+  "summary": "A simple video editor.",
+  "category": "Video, audio and animation",
+  "version": "4.1.1",
+  "size_mb": 579,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "OpenShot", "command": "openshot-qt", "window": "OpenShot", "about": "video editing"}
+  ]
+}

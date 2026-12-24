@@ -1,0 +1,16 @@
+{
+  "id": "gtkwave",
+  "name": "GTKWave",
+  "summary": "A viewer for digital simulation waveforms (VCD, FST).",
+  "category": "Electronics",
+  "version": "3.3.121",
+  "size_mb": 4,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "GTKWave", "command": "gtkwave", "window": "GTKWave", "about": "waveform viewer"}
+  ]
+}

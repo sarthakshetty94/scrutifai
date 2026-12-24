@@ -1,0 +1,16 @@
+{
+  "id": "pencil2d",
+  "name": "Pencil2D",
+  "summary": "Hand-drawn 2D animation.",
+  "category": "Video, audio and animation",
+  "version": "0.7.2",
+  "size_mb": 154,
+  "licence": "GPL-2.0-only",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Pencil2D", "command": "pencil2d", "window": "Pencil2D", "about": "hand-drawn animation"}
+  ]
+}

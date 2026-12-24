@@ -1,0 +1,16 @@
+{
+  "id": "fontforge",
+  "name": "FontForge",
+  "summary": "A font editor.",
+  "category": "Graphics and photo",
+  "version": "20251009",
+  "size_mb": 196,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "FontForge", "command": "fontforge", "window": "FontForge", "about": "font editing"}
+  ]
+}

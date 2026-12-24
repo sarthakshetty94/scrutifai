@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self'">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ScrutifAI</title>
+<link rel="stylesheet" href="start.css">
+</head>
+<body>
+<main class="card">
+  <svg class="mark" viewBox="62 23 76 76" aria-hidden="true">
+    <rect class="face" x="66" y="30" width="68" height="62" rx="7"/>
+    <path class="bar" d="M69 47 H131"/>
+    <circle class="dot" cx="79" cy="39" r="2.6"/>
+    <circle class="dot" cx="88" cy="39" r="2.6"/>
+    <circle class="dot" cx="97" cy="39" r="2.6"/>
+    <path class="cur" transform="translate(92 56)" d="M0 0 L0 20 L5 15 L8 22 L11.5 20.5 L8.5 13.8 L15 13.5 Z"/>
+  </svg>
+  <p class="name">ScrutifAI</p>
+  <h1 id="title">Starting ScrutifAI</h1>
+  <div id="busy" class="busy" role="progressbar" aria-label="Working"><span></span></div>
+  <p id="note" class="note"></p>
+  <ul id="lines" class="lines" aria-live="polite"></ul>
+  <div id="buttons" class="buttons" hidden>
+    <button id="docker" type="button" class="primary" hidden>Get Docker Desktop</button>
+    <button id="retry" type="button">Try again</button>
+    <button id="quit" type="button" class="quiet">Quit</button>
+    <button id="close" type="button" class="quiet" hidden>Close anyway</button>
+  </div>
+</main>
+<script src="start.js"></script>
+</body>
+</html>

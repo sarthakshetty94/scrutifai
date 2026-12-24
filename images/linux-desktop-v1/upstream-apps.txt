@@ -1,0 +1,62 @@
+# Apps that come from their own project instead of Debian 13, because Debian's version is older than the project's
+# latest stable release (checked 2026-12-07). fetch_apps.sh downloads each file, checks its sha256 and unpacks it into
+# /opt/<name>. The Dockerfile then writes a launcher in /usr/local/bin for every command=path pair.
+#
+# Columns: name  kind  sha256  url  [command=path inside /opt/<name> ...]
+# Kinds: appimage (unpacked with --appimage-extract, no FUSE needed), appimage1 (a type 1 AppImage, unpacked with
+# bsdtar), tar (its single top folder becomes /opt/<name>), tarnested (a .tar holding one AppImage), zip, file (one
+# executable), deb (installed with apt in the desktop stage).
+# A sha256 the project does not publish was computed from the download on 2026-12-07.
+
+# 2D and 3D CAD
+freecad      appimage  e2028091b1e4168ce75f62f49e9a6694932f7865911a712efed1368ee96c39b2  https://github.com/FreeCAD/FreeCAD/releases/download/26.3/FreeCAD_26.3-Linux-x86_64.AppImage  freecad=AppRun freecadcmd=usr/bin/freecadcmd
+librecad     appimage  f2d86e6a40ec684b758c821eff3496a7d36e69f17519cde0b508a66d72c5754c  https://github.com/LibreCAD/LibreCAD/releases/download/v2.2.1.6/LibreCAD-v2.2.1.6-x86_64.AppImage  librecad=AppRun
+# 3D and BIM (Blender's launcher is written in the Dockerfile; Bonsai is unpacked into Blender's extensions)
+blender      tar       dacb8264197a3f7fda6001285a5a506fc97ee943881261c2c3bd63c882f22e05  https://download.blender.org/release/Blender5.3/blender-5.3.0-linux-x64.tar.xz
+bonsai       zip       1e1fc411fc1f8814f1118a0620db0c348bf91bab25cbdbd6cee419eca8032643  https://github.com/IfcOpenShell/IfcOpenShell/releases/download/bonsai-0.9.0post1/bonsai_py313-0.9.0-post1-linux-x64.zip
+# Electronics
+kicad        tarnested 27e4b4baa85c2181be6b219c22667ce138c20c0148dd2e047ba84dbda480dbb4  https://s3.cern.ch/kicad-downloads/appimage/stable/kicad-10.0.8-x86_64.AppImage.tar  kicad=AppRun
+qelectrotech appimage  ff9ff8a3ae0a9caaec7ae5d139308fc8e11f89b1d3f2518e75aa8bf050a6a8d6  https://github.com/qelectrotech/qelectrotech-source-mirror/releases/download/0.100/QElectroTech_0.100.0-r8590-x86_64.AppImage  qelectrotech=AppRun
+# Simulation and 3D printing
+gmsh         tar       6c62116e072db29fd1f701fdb9d3d34b46ed5373545063e177b965a008274745  https://gmsh.info/bin/Linux/gmsh-4.15.2-Linux64.tgz  gmsh=bin/gmsh
+paraview     tar       91eab8deadb0314856c8780fb7ccb272515cfc4bac417766103cb658ec8be7f5  https://www.paraview.org/files/v6.2/ParaView-6.2.1-MPI-Linux-Python3.12-x86_64.tar.gz  paraview=bin/paraview pvpython=bin/pvpython
+meshlab      tar       30b9e7268f9fe27754a1490a024ac3cc9548552def0fc1ba430d27f8e4261c30  https://github.com/cnr-isti-vclab/meshlab/releases/download/MeshLab-2025.07/MeshLab2025.07-linux_x86_64.tar.gz  meshlab=usr/bin/meshlab
+cura         appimage  988a2a67cce7ee7b9b9a843aad65ec4754d2ceb0a72e70eeaf884b995b75990f  https://github.com/Ultimaker/Cura/releases/download/5.14.0/UltiMaker-Cura-5.14.0-linux-X64.AppImage  cura=AppRun
+# Maths and data
+scilab       tar       00fdc3068febee9fffe35f5460b49615dd511fc7a900d3ab7e65abf80227d586  https://oos.eu-west-2.outscale.com/scilab-releases/2027.0.0/scilab-2027.0.0.bin.x86_64-linux-gnu.tar.xz  scilab=bin/scilab
+veusz        tar       bf90875dc427b791d1d81a6488695be431e2a7d12b6c0d284d00c26d3a24f020  https://github.com/veusz/veusz/releases/download/veusz-4.2.1/veusz-4.2.1-linux-x86_64.tar.xz  veusz=veusz
+# LabPlot: Debian 13's 2.12.0 crashes at start in the desktop (segfault); the project's 2.12.1 AppImage runs.
+labplot      appimage  1b700d60b3297a987022cfc532e413b8211ef917059a21155d8b5604f3012a82  https://download.kde.org/stable/labplot/labplot-2.12.1-x86_64.AppImage  labplot=AppRun labplot2=AppRun
+# Chemistry and astronomy
+avogadro     appimage  712d6f8e4f4481b6d1305a7ce93c9d1ec90109f5507740efccb2d5ce6e9b2823  https://github.com/OpenChemistry/avogadroapp/releases/download/2.1.0/Avogadro2-x86_64.AppImage  avogadro2=AppRun
+jmol         tar       2f45a5f9f8c02743273c2db9a3d67d20487b055310ea5df1aa9a65df80f0c43d  https://downloads.sourceforge.net/project/jmol/Jmol/Version%2016.5/Jmol%2016.5.7/Jmol-16.5.7-binary.tar.gz  jmol=jmol.sh
+stellarium   appimage  c1297da651217b2566d00f934d300ce9c666e3ee94a6bcb26832cf1a42641e94  https://github.com/Stellarium/stellarium/releases/download/v26.3/Stellarium-26.3-qt6-x86_64.AppImage  stellarium=AppRun
+# Biology
+mafft        deb       b8298e379bcd244be0e12f325461d863b93571da78c4499c2a2e4c252679c9de  https://mafft.cbrc.jp/alignment/software/mafft_7.526-1_amd64.deb
+muscle       file      318abeb951d786a3e2532714cc81ad3b3d8f79a2b517dc31316eeb5b694db2bc  https://github.com/rcedgar/muscle/releases/download/v5.3/muscle-linux-x86.v5.3  muscle=muscle
+iqtree       tar       eb47d5e28c992d9b7abf61f94dcecde7897c6f36f8ddca1282bdc09f0e1d2457  https://github.com/iqtree/iqtree3/releases/download/v3.1.4/iqtree-3.1.4-Linux.tar.gz  iqtree3=bin/iqtree3 iqtree2=bin/iqtree3 iqtree=bin/iqtree3
+seaview      tar       e39b227063f6f6c65a7b6b1fbb17e9a0029ace1b0758d60378b997a2c73a9c67  https://doua.prabi.fr/software/seaview_data/seaview5-64.tgz  seaview=seaview
+jalview      tar       a87ce51fb200533e3c33627956697ec3adc38a302dcdbb6fb4c0dba6bef2525a  https://www.jalview.org/downloads/installers/release/jalview-2_11_5_1-unix-java_11.tar.gz  jalview=bin/jalview.sh
+# Graphics and photo
+gimp         appimage  8b43dc23e58a1b66ace9dd6d4d5f7e8532f3398e6109f95a1ec0b6ad036aa250  https://download.gimp.org/gimp/v3.2/linux/GIMP-3.2.8-x86_64.AppImage  gimp=AppRun
+krita        appimage  05bfa8e17d61c5f626842892f48c9074503708d1ddd1d87ad841dd2d2af19fa8  https://download.kde.org/stable/krita/5.3.5/krita-5.3.5-x86_64.AppImage  krita=AppRun
+darktable    appimage  4b0d1c737a2a18c7d8afb81aa3daaf25930bbe541dda98e6354dabd5c2e4dc36  https://github.com/darktable-org/darktable/releases/download/release-5.6.2/Darktable-5.6.2-x86_64.AppImage  darktable=AppRun
+rawtherapee  appimage  746a3509a234804c3a5f66649006ac29ac67f193a8559d2297357949a890b097  https://github.com/RawTherapee/RawTherapee/releases/download/5.13/RawTherapee_5.13_x86_64_release.AppImage  rawtherapee=AppRun
+scribus      appimage  aa2c175b7ff6676f5e94460635d16b233da11c11ec1a37648359808684df2fc2  https://downloads.sourceforge.net/project/scribus/scribus/1.6.7/scribus-1.6.7-linux-x86_64.AppImage  scribus=AppRun
+fontforge    appimage  bf72ec45305c663da7d2288822b7d2cfc37846716322bdca4075273c0cef8294  https://github.com/fontforge/fontforge/releases/download/20251009/FontForge-2025-10-09-Linux-x86_64.AppImage  fontforge=AppRun
+digikam      appimage  bc95f6999b82612805fcc81d55e6a5c95aaa882acfca7f0bed87ec7840f7f37f  https://download.kde.org/stable/digikam/9.2.0/digiKam-9.2.0-Qt6-x86-64.appimage  digikam=AppRun
+# Video and animation
+kdenlive     appimage  2c8322edfc86605e4c98a78a019310d9b4fc46bb8e94e6fe313dc7dd987e7671  https://download.kde.org/stable/kdenlive/26.08/linux/kdenlive-26.08.3-x86_64.AppImage  kdenlive=AppRun
+shotcut      tar       9b92e233b8ce672991908ccf07d0f7c69639dc4a4c1302f6097c288fa303eeb5  https://github.com/mltframework/shotcut/releases/download/v26.11.15/shotcut-linux-x86_64-26.11.15.txz  shotcut=shotcut
+openshot     appimage  662d0c3cec67ddc90df6a8b0c723c0aac0d3bddf0c3c467eff562e818bb8c72f  https://github.com/OpenShot/openshot-qt/releases/download/v4.1.1/OpenShot-v4.1.1-x86_64.AppImage  openshot-qt=AppRun
+synfig       appimage1 b85aabc26f690a0c150d2143c656c17f358b73abbedf8d01007f15a7a95740e9  https://github.com/synfig/synfig/releases/download/v1.5.5/SynfigStudio-1.5.5-2026.03.15-linux64-79bf7.appimage  synfigstudio=AppRun
+pencil2d     appimage  4034b036258b6a13d4540911ebce085f31ee18a9dacf438845ac71998d42ff91  https://github.com/pencil2d/pencil/releases/download/v0.7.2/pencil2d-linux-amd64-v0.7.2.AppImage  pencil2d=AppRun
+ffmpeg       tar       4e6bd1dd17359d4be6e3cc862e7f8a46b767bb06c90b31e698d4d24de1e1c20b  https://github.com/BtbN/FFmpeg-Builds/releases/download/autobuild-2026-12-06-12-40/ffmpeg-n9.1-12-g79619c55e3-linux64-gpl-9.1.tar.xz  ffmpeg=bin/ffmpeg ffprobe=bin/ffprobe
+# Office and documents
+texstudio    appimage  68895bc16a19876b2c6fd7c0d9bfe6518dbcdf5cbf6f68401cc38e0f33b47ded  https://github.com/texstudio-org/texstudio/releases/download/4.9.10/texstudio-4.9.10-x86_64.AppImage  texstudio=AppRun
+xournalpp    deb       76e51d68d56618f11662cdb4921be32d5d89c41da4341db1c7250d70567782b3  https://github.com/xournalpp/xournalpp/releases/download/v1.3.8/xournalpp-1.3.8-Debian-trixie-x86_64.deb
+pandoc       deb       dedb81f20345b76d7168ba551d90abceb707977fece789a79874094fe3833915  https://github.com/jgm/pandoc/releases/download/3.14/pandoc-3.14-1-amd64.deb
+omegat       zip       6a99d1f86787b3ec92011b47d8bbd847d85f46ece70b4c6aad637c58eb6af6e9  https://downloads.sourceforge.net/project/omegat/OmegaT%20-%20Standard/OmegaT%206.1.1/OmegaT_6.1.1_Without_JRE.zip
+# Business and planning
+freeplane    deb       a251e09f4dfac3fcf8f8f8bb645d8e9147c45bfb39c5ed58615d68141383481a  https://github.com/freeplane/freeplane/releases/download/release-1.13.5/freeplane_1.13.5.upstream-1_all.deb
+plantuml     file      e9bc9e6b2eb715e8c0c929f3dcb5fc1923be13f37599b09c293c66d354e88686  https://github.com/plantuml/plantuml/releases/download/v1.2026.10/plantuml-1.2026.10.jar

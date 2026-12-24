@@ -1,0 +1,16 @@
+{
+  "id": "marble",
+  "name": "Marble",
+  "summary": "A virtual globe and world atlas.",
+  "category": "Maps and GIS",
+  "version": "25.04.0",
+  "size_mb": 449,
+  "licence": "LGPL-2.1-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Marble", "command": "marble", "window": "Marble", "about": "virtual globe"}
+  ]
+}

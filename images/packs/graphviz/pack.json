@@ -1,0 +1,16 @@
+{
+  "id": "graphviz",
+  "name": "Graphviz",
+  "summary": "Draws graphs and diagrams from a text description (dot).",
+  "category": "Business and planning",
+  "version": "2.42.4",
+  "size_mb": 12,
+  "licence": "EPL-2.0",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Graphviz", "command": "dot", "check": "dot -V", "about": "dot, neato and friends"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "r",
+  "name": "R",
+  "summary": "The R language for statistics and graphics.",
+  "category": "Maths, statistics and data",
+  "version": "4.6.2",
+  "size_mb": 427,
+  "licence": "GPL-2.0-or-later",
+  "source": "cloud.r-project.org (CRAN's own Debian repository)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "R", "command": "R", "check": "Rscript -e 'cat(mean(c(1,2,3)))'", "about": "statistics; Rscript runs a script"}
+  ]
+}

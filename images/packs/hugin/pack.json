@@ -1,0 +1,16 @@
+{
+  "id": "hugin",
+  "name": "Hugin",
+  "summary": "Stitches overlapping photos into panoramas.",
+  "category": "Graphics and photo",
+  "version": "2024.0.1",
+  "size_mb": 107,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Hugin", "command": "hugin", "window": "Hugin", "about": "panorama stitching"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "qelectrotech",
+  "name": "QElectroTech",
+  "summary": "Draws electrical diagrams.",
+  "category": "Electronics",
+  "version": "0.100.0",
+  "size_mb": 278,
+  "licence": "GPL-2.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "QElectroTech", "command": "qelectrotech", "window": "QElectroTech", "about": "electrical diagrams"}
+  ]
+}

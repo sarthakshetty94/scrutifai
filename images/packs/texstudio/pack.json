@@ -1,0 +1,16 @@
+{
+  "id": "texstudio",
+  "name": "TeXstudio",
+  "summary": "An editor for writing LaTeX, with a PDF preview.",
+  "category": "Office and documents",
+  "version": "4.9.10",
+  "size_mb": 483,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": ["latex"],
+  "tested": true,
+  "apps": [
+    {"name": "TeXstudio", "command": "texstudio", "window": "TeXstudio", "about": "LaTeX editor"}
+  ]
+}

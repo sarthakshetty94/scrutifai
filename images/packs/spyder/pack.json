@@ -1,0 +1,16 @@
+{
+  "id": "spyder",
+  "name": "Spyder",
+  "summary": "A scientific Python editor with a variable explorer and plots.",
+  "category": "Maths, statistics and data",
+  "version": "6.1.9",
+  "size_mb": 824,
+  "licence": "MIT",
+  "source": "pypi.org",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Spyder", "command": "spyder", "window": "Spyder", "about": "scientific Python editor"}
+  ]
+}

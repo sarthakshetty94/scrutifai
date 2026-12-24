@@ -1,0 +1,16 @@
+{
+  "id": "kicad",
+  "name": "KiCad",
+  "summary": "Schematic capture and PCB layout for electronics.",
+  "category": "Electronics",
+  "version": "10.0.8",
+  "size_mb": 3764,
+  "licence": "GPL-3.0-or-later",
+  "source": "s3.cern.ch",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "KiCad", "command": "kicad", "window": "KiCad", "about": "schematics and PCB layout"}
+  ]
+}

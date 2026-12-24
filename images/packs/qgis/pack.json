@@ -1,0 +1,16 @@
+{
+  "id": "qgis",
+  "name": "QGIS",
+  "summary": "A geographic information system for maps and spatial data.",
+  "category": "Maps and GIS",
+  "version": "4.4.1",
+  "size_mb": 1542,
+  "licence": "GPL-2.0-or-later",
+  "source": "qgis.org (its own Debian repository)",
+  "recommended": true,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "QGIS", "command": "qgis", "window": "QGIS", "about": "maps and GIS, with Python (import qgis.core)", "check": "python3 -c \"import qgis.core\""}
+  ]
+}

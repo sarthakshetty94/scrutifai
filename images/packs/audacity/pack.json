@@ -1,0 +1,16 @@
+{
+  "id": "audacity",
+  "name": "Audacity",
+  "summary": "An audio editor for recording, cutting and cleaning up sound.",
+  "category": "Video, audio and animation",
+  "version": "3.7.3",
+  "size_mb": 55,
+  "licence": "GPL-3.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Audacity", "command": "audacity", "window": "Audacity", "about": "audio editing"}
+  ]
+}

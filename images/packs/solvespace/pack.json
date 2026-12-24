@@ -1,0 +1,16 @@
+{
+  "id": "solvespace",
+  "name": "SolveSpace",
+  "summary": "A small parametric 2D and 3D CAD program with a constraint solver.",
+  "category": "2D and 3D CAD",
+  "version": "3.1",
+  "size_mb": 89,
+  "licence": "GPL-3.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "SolveSpace", "command": "solvespace", "window": "SolveSpace", "about": "parametric CAD"}
+  ]
+}

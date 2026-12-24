@@ -1,0 +1,12 @@
+{
+  "name": "scrutifai",
+  "version": "0.1.0",
+  "description": "ScrutifAI computers for Gemini CLI: Linux desktops with the apps installed, a Lead and up to 3 workers as a team, and a link to watch them work",
+  "contextFileName": "GEMINI.md",
+  "mcpServers": {
+    "scrutifai": {
+      "url": "https://app.scrutifai.com/mcp",
+      "type": "http"
+    }
+  }
+}

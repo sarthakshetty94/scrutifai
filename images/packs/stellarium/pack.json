@@ -1,0 +1,16 @@
+{
+  "id": "stellarium",
+  "name": "Stellarium",
+  "summary": "A planetarium that shows the sky from any place and time.",
+  "category": "Chemistry and astronomy",
+  "version": "26.3",
+  "size_mb": 1184,
+  "licence": "GPL-2.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Stellarium", "command": "stellarium", "window": "Stellarium", "about": "planetarium"}
+  ]
+}

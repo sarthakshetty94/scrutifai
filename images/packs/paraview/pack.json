@@ -1,0 +1,17 @@
+{
+  "id": "paraview",
+  "name": "ParaView",
+  "summary": "Visualises simulation results and large scientific datasets.",
+  "category": "Simulation and 3D printing",
+  "version": "6.2.1",
+  "size_mb": 2757,
+  "licence": "BSD-3-Clause",
+  "source": "www.paraview.org",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "ParaView", "command": "paraview", "window": "ParaView", "about": "scientific visualisation"},
+    {"name": "ParaView Python", "command": "pvpython", "check": "pvpython --version", "about": "ParaView scripts without a window"}
+  ]
+}

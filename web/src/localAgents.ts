@@ -1,0 +1,212 @@
+// The open edition's agents (spec 2026-12-22-open-agents-without-installs): what the Connect page and the Start a team
+// box ask the user's own PC to do, through the host helper (api/routes/local.py, cli/src/helper.ts).
+// No React or DOM import, so `node --test` can drive it. The texts are English keys: the pages show them through t().
+
+export type RequestStatus = 'queued' | 'running' | 'done' | 'failed'
+export interface PcRequest {
+  id: string
+  kind: string
+  status: RequestStatus
+  message: string // the PC's latest line, then its last
+  result: unknown
+}
+export type ApiFn = <T>(method: string, path: string, body?: unknown) => Promise<T>
+
+export interface AskOpts {
+  onUpdate?: (r: PcRequest, waitedMs: number) => void
+  pollMs?: number
+  sleep?: (ms: number) => Promise<void>
+  signal?: { aborted: boolean } // the page was left: stop asking
+  now?: () => number
+  staleMs?: number // how long a request may show no change before the page stops waiting
+}
+
+const FAILED_READS = 5
+/** The server fails a request whose PC went silent after 90 s. This is the page's own last stop, for a request that
+ *  shows no change at all: longer than the longest wait the PC allows itself (an install: 15 minutes). */
+export const STALE_MS = 20 * 60_000
+export const NO_ANSWER = 'This PC did not finish that. Check that ScrutifAI\'s window is open on this PC, then try again.'
+
+/** Ask the PC to do something and follow it to the end. Returns the last state read: done, failed, or (when the
+ *  page was left) whatever it was. A request that shows no change for `staleMs` ends as failed with NO_ANSWER, so the
+ *  page never waits for ever. Throws when the server will not take the request or stops answering. */
+export async function askPc(api: ApiFn, kind: string, payload: Record<string, unknown>, opts: AskOpts = {}): Promise<PcRequest> {
+  const sleep = opts.sleep ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms)))
+  const now = opts.now ?? Date.now
+  const started = now()
+  const { id } = await api<{ id: string }>('POST', '/local/requests', { kind, payload })
+  let last: PcRequest = { id, kind, status: 'queued', message: '', result: null }
+  let failed = 0
+  let seen = ''
+  let changedAt = started
+  for (;;) {
+    try {
+      last = await api<PcRequest>('GET', `/local/requests/${id}`)
+      failed = 0
+      opts.onUpdate?.(last, now() - started)
+      if (last.status === 'done' || last.status === 'failed') return last
+      const state = `${last.status}|${last.message}`
+      if (state !== seen) {
+        seen = state
+        changedAt = now()
+      } else if (now() - changedAt > (opts.staleMs ?? STALE_MS)) {
+        last = { ...last, status: 'failed', message: NO_ANSWER }
+        opts.onUpdate?.(last, now() - started)
+        return last
+      }
+    } catch (e) {
+      if (++failed >= FAILED_READS) throw e
+    }
+    await sleep(opts.pollMs ?? 1000)
+    if (opts.signal?.aborted) return last
+  }
+}
+
+/** The line under a button while the PC works. */
+export function progressLine(r: PcRequest, waitedMs: number): string {
+  if (r.message) return r.message
+  if (r.status === 'done') return 'Done.'
+  if (r.status === 'failed') return 'That did not work. Try again.'
+  if (r.status === 'running') return 'Working on this PC…'
+  return waitedMs > 8000 ? 'Waiting for ScrutifAI\'s window on this PC. Keep that window open while you use ScrutifAI.' : 'Asking this PC…'
+}
+
+// The three kinds of agent (spec A1).
+export const SUBSCRIPTIONS = [
+  { tool: 'claude', name: 'Claude', app: 'Claude Code' },
+  { tool: 'codex', name: 'ChatGPT', app: 'Codex' },
+  { tool: 'gemini', name: 'Gemini', app: 'Gemini CLI' },
+] as const
+export const KEY_PROVIDERS = [
+  { id: 'anthropic', name: 'Anthropic' },
+  { id: 'openai', name: 'OpenAI' },
+  { id: 'openrouter', name: 'OpenRouter' },
+  { id: 'custom', name: 'Another provider' }, // any OpenAI-compatible address
+] as const
+
+export interface AgentState {
+  tool: string
+  name: string
+  kind: 'subscription' | 'key'
+  installed: boolean
+  ready: boolean
+  models: { id: string; name: string }[]
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object'
+
+/** The agents in an `agent_status` answer. */
+export function agentsOf(result: unknown): AgentState[] {
+  const list = isObj(result) && Array.isArray(result.agents) ? result.agents : []
+  return list.filter(
+    (a): a is AgentState => isObj(a) && typeof a.tool === 'string' && typeof a.name === 'string' && typeof a.ready === 'boolean' && Array.isArray(a.models),
+  )
+}
+
+export interface AgentChoice {
+  value: string // tool|model
+  tool: string
+  model: string
+  label: string
+}
+
+/** What a team member can run with: every model of every agent that is ready. */
+export function agentChoices(agents: AgentState[]): AgentChoice[] {
+  return agents
+    .filter((a) => a.ready)
+    .flatMap((a) =>
+      a.models.map((m) => ({
+        value: `${a.tool}|${m.id}`,
+        tool: a.tool,
+        model: m.id,
+        // A key's model already names its provider. A subscription with one model is just its name.
+        label: a.kind === 'key' ? m.name : a.models.length > 1 ? `${a.name}: ${m.name}` : a.name,
+      })),
+    )
+}
+
+/** Home's first run (easy-start round): two numbered steps, shown once this PC has answered that no agent is ready.
+ *  `ready` is null until then, so a user who has an agent never sees the steps come and go. */
+export const FIRST_STEPS = { pick: '1. Pick your AI', say: '2. Say what you want done' } as const
+export function showFirstSteps(open: boolean, ready: number | null): boolean {
+  return open && ready === 0
+}
+
+export const MAX_WORKERS = 3
+
+export function memberLabels(workers: number): string[] {
+  const n = Math.max(0, Math.min(MAX_WORKERS, Math.floor(workers) || 0))
+  return ['Lead', ...Array.from({ length: n }, (_, i) => `W${i + 1}`)]
+}
+
+export type Place = 'local' | 'cloud'
+
+/** Where a team's computers can run: this PC always, ScrutifAI's servers only once the More computers page has
+ *  connected this PC to them (`cloudConnected`: its mark in this browser, cloudConnect.ts wasConnected). */
+export function placeChoices(cloudConnected: boolean): Place[] {
+  return cloudConnected ? ['local', 'cloud'] : ['local']
+}
+
+/** The place to send: the one chosen when it is offered, otherwise this PC. */
+export function placeOf(chosen: Place, cloudConnected: boolean): Place {
+  return placeChoices(cloudConnected).includes(chosen) ? chosen : 'local'
+}
+
+/** The Start a team box's first line: where the team's computers run. The servers are named when they are the place. */
+export function teamIntro(place: Place): string {
+  return place === 'cloud'
+    ? 'A Lead and its workers each get a computer on ScrutifAI\'s servers, not on this PC. You watch them work.'
+    : 'A Lead and its workers each get a computer on this PC. You watch them work.'
+}
+
+export interface TeamPayload {
+  task: string
+  place: Place
+  members: { label: string; tool: string; model: string }[]
+}
+
+/** The `start_team` request: one pick (a choice's value) per member, Lead first. Null when there is no task or no
+ *  agent to pick. */
+export function teamPayload(task: string, picks: string[], choices: AgentChoice[], place: Place): TeamPayload | null {
+  const text = task.trim()
+  if (!text || !choices.length || !picks.length) return null
+  const labels = memberLabels(picks.length - 1)
+  return {
+    task: text,
+    place,
+    members: labels.map((label, i) => {
+      const c = choices.find((x) => x.value === picks[i]) ?? choices[0]
+      return { label, tool: c.tool, model: c.model }
+    }),
+  }
+}
+
+/** The new team's id in a `start_team` answer. */
+export function teamIdOf(result: unknown): string | null {
+  const id = isObj(result) ? result.team_id : null
+  return typeof id === 'string' && /^[0-9a-fA-F-]{8,40}$/.test(id) ? id : null
+}
+
+/** The `install_agent` request for an API key or a local model. Empty fields are left out. */
+export function keyPayload(v: { provider: string; apiKey: string; model: string; baseUrl: string }): Record<string, unknown> {
+  const out: Record<string, unknown> = { tool: 'opencode', provider: v.provider, model: v.model.trim() }
+  if (v.apiKey.trim()) out.apiKey = v.apiKey.trim()
+  if (v.baseUrl.trim()) out.baseUrl = v.baseUrl.trim()
+  return out
+}
+
+export interface LocalServer {
+  id: string
+  name: string
+  baseUrl: string
+  running: boolean
+  models: string[]
+}
+
+/** The model servers in a `list_local_models` answer. */
+export function serversOf(result: unknown): LocalServer[] {
+  const list = isObj(result) && Array.isArray(result.servers) ? result.servers : []
+  return list.filter(
+    (s): s is LocalServer => isObj(s) && typeof s.id === 'string' && typeof s.name === 'string' && typeof s.baseUrl === 'string' && Array.isArray(s.models),
+  )
+}

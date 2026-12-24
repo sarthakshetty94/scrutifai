@@ -1,0 +1,276 @@
+// Recovery from internet drops (src/reconnect.ts and the launcher's use of it). The fake agent simulates the drop
+// (SCRUTIFAI_FAKE_AGENT_DROP) and the network probe is a fake, so no test needs the internet.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { runTeam, stopTeam } from '../src/launcher.ts';
+import { saveConfig } from '../src/config.ts';
+import {
+  backoffMs, classifyExit, CrashCounter, DEFAULT_POLICY, probeUrlOf, RESTART_NOTE, RESUME_PROMPT, resumeArgs, sessionIdOf,
+} from '../src/reconnect.ts';
+import { startMockApi, MOCK_TOKEN, type MockApi } from './mock-api.ts';
+import { tempCtx, type TestCtx } from './helpers.ts';
+
+function files(log: unknown[] | string, err = ''): { log: string; err: string; done: () => void } {
+  const dir = mkdtempSync(join(tmpdir(), 'scrutifai-reconnect-'));
+  const l = join(dir, 'a.jsonl');
+  const e = join(dir, 'a.err.log');
+  writeFileSync(l, typeof log === 'string' ? log : log.map((x) => JSON.stringify(x)).join('\n') + '\n');
+  writeFileSync(e, err);
+  return { log: l, err: e, done: () => rmSync(dir, { recursive: true, force: true }) };
+}
+
+const claudeDrop = [
+  { type: 'system', subtype: 'init', session_id: 'abc-123' },
+  { type: 'assistant', session_id: 'abc-123' },
+  { type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', api_error: 'tls_untrusted_ca',
+    result: 'Unable to connect to API: SSL certificate verification failed', session_id: 'abc-123' },
+];
+
+test('which exits count as an internet drop', () => {
+  const cases: [string, unknown[] | string, string, number, boolean, boolean][] = [
+    // name, log, err log, exit code, drop, netError
+    ['Claude Code api_error tls_untrusted_ca (the 2026-12-20 drop)', claudeDrop, '', 1, true, true],
+    ['Claude Code ECONNRESET', [{ type: 'result', is_error: true, result: 'API Error: read ECONNRESET' }], '', 1, true, true],
+    ['Claude Code overloaded 529', [{ type: 'result', is_error: true, result: 'API Error: 529 overloaded_error' }], '', 1, true, true],
+    ['Claude Code bad API key', [{ type: 'result', is_error: true, terminal_reason: 'api_error', api_error: 'authentication_failed', result: 'Invalid API key' }], '', 1, false, false],
+    ['Claude Code rate limit', [{ type: 'result', is_error: true, result: 'API Error: rate_limit_error' }], '', 1, false, false],
+    ['Claude Code usage limit', [{ type: 'result', is_error: true, result: 'Claude AI usage limit reached' }], '', 1, false, false],
+    ['a finished run', [{ type: 'result', is_error: false, result: 'Done.' }], '', 0, false, false],
+    ['died with no result line', [{ type: 'assistant' }], '', 1, true, false],
+    ['died with no result, DNS in the error log', [{ type: 'assistant' }], 'Error: getaddrinfo ENOTFOUND api.anthropic.com\n', 1, true, true],
+    ['died with no result, login error', [], 'Error: not logged in. Run claude login\n', 1, false, false],
+    ['ended with code 0 and no result', [{ type: 'assistant' }], '', 0, false, false],
+    ['Codex stream disconnected', [{ type: 'thread.started', thread_id: 't-1' }, { type: 'turn.failed', error: { message: 'stream disconnected before completion: error sending request' } }], '', 1, true, true],
+    ['Gemini fetch failed', [{ type: 'init', session_id: 'g-1' }, { type: 'result', status: 'error', error: { type: 'Error', message: 'fetch failed' } }], '', 1, true, true],
+    ['a log that is not JSON at all', 'garbage\nmore garbage\n', '', 1, true, false],
+  ];
+  for (const [name, log, err, code, drop, net] of cases) {
+    const f = files(log, err);
+    try {
+      const v = classifyExit(code, f.log, f.err);
+      assert.equal(v.drop, drop, `${name}: drop (${v.reason})`);
+      assert.equal(v.netError, net, `${name}: netError (${v.reason})`);
+    } finally { f.done(); }
+  }
+  const missing = classifyExit(1, join(tmpdir(), 'no-such-log.jsonl'), join(tmpdir(), 'no-such.err.log'));
+  assert.equal(missing.drop, true); // no log at all: it died before writing anything
+});
+
+test('the session id comes from each tool\'s own log line', () => {
+  for (const [log, id] of [
+    [claudeDrop, 'abc-123'],
+    [[{ type: 'thread.started', thread_id: '0199a213-81c0-7800-8aa1-bbab2a035a53' }, { type: 'turn.failed', error: {} }], '0199a213-81c0-7800-8aa1-bbab2a035a53'],
+    [[{ type: 'init', session_id: 'a1b2c3d4-e5f6-7890-abcd-ef1234567890', model: 'gemini' }], 'a1b2c3d4-e5f6-7890-abcd-ef1234567890'],
+    [[{ type: 'assistant' }], null],
+  ] as [unknown[], string | null][]) {
+    const f = files(log);
+    try { assert.equal(sessionIdOf(f.log), id); } finally { f.done(); }
+  }
+});
+
+test('resume args per harness', () => {
+  assert.deepEqual(resumeArgs('claude', ['-p', '--model', 'm'], 's1'), ['-p', '--model', 'm', '--resume', 's1']);
+  assert.deepEqual(resumeArgs('gemini', ['--approval-mode', 'yolo', '-p', 'Follow the instructions above.'], 's1'),
+    ['--approval-mode', 'yolo', '-p', 'Follow the instructions above.', '--resume', 's1']);
+  // codex: the exec options stay in front of the subcommand, the prompt comes on stdin
+  assert.deepEqual(resumeArgs('codex', ['exec', '--json', '-m', 'gpt', '-'], 's1'), ['exec', '--json', '-m', 'gpt', 'resume', 's1', '-']);
+  assert.equal(resumeArgs('other', ['x'], 's1'), null);
+  assert.equal(probeUrlOf('claude', {}), 'https://api.anthropic.com');
+  assert.equal(probeUrlOf('claude', { ANTHROPIC_BASE_URL: 'https://proxy.test' }), 'https://proxy.test');
+});
+
+test('backoff: 5 s doubling to 60 s; the give-up limits', () => {
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 9].map((n) => backoffMs(n)), [5000, 10000, 20000, 40000, 60000, 60000, 60000]);
+  assert.equal(DEFAULT_POLICY.offlineGiveUpMs, 2 * 60 * 60 * 1000);
+  assert.equal(DEFAULT_POLICY.crashLimit, 5);
+  assert.equal(DEFAULT_POLICY.crashWindowMs, 10 * 60 * 1000);
+  const c = new CrashCounter(5, 600_000);
+  assert.deepEqual([0, 1000, 2000, 3000].map((t) => c.add(t)), [false, false, false, false]);
+  assert.equal(c.add(4000), true);
+  const d = new CrashCounter(3, 1000);
+  assert.deepEqual([0, 500, 1600, 1700, 1800].map((t) => d.add(t)), [false, false, false, false, true]); // old ones leave the window
+});
+
+// ---- the launcher ----
+
+async function waitFor<T>(fn: () => T | undefined | false, ms = 10000): Promise<T> {
+  const end = Date.now() + ms;
+  for (;;) {
+    const v = fn();
+    if (v) return v;
+    if (Date.now() > end) throw new Error('timed out waiting');
+    await new Promise((r) => setTimeout(r, 15));
+  }
+}
+
+async function setup(env: Record<string, string>): Promise<{ api: MockApi; ctx: TestCtx }> {
+  const api = await startMockApi();
+  const ctx = tempCtx({ env: { SCRUTIFAI_API: api.url, SCRUTIFAI_WEB: 'http://web.test', SCRUTIFAI_FAKE_HARNESS: '1',
+    SCRUTIFAI_FAKE_AGENT_MS: '60000', ...env } });
+  saveConfig(ctx, { api: api.url, web: 'http://web.test', token: MOCK_TOKEN });
+  return { api, ctx };
+}
+const states = (api: MockApi, label: string) =>
+  api.requests.filter((r) => r.path.endsWith('/agents') && r.body.label === label && !r.body.activity).map((r) => r.body.state as string);
+const lines = (dir: string, key: string) => {
+  const p = join(dir, `${key}.jsonl`);
+  return existsSync(p) ? readFileSync(p, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l)) : [];
+};
+const fast = { firstMs: 10, maxMs: 40, stableMs: 60_000 };
+
+test('an api_error drop: reconnecting, the probe waits for the network, then the agent resumes its session', async () => {
+  const { api, ctx } = await setup({ SCRUTIFAI_FAKE_AGENT_DROP: 'api_error' });
+  const probes: string[] = [];
+  let online = false;
+  try {
+    const done = runTeam(ctx, { task: 'Find UK grants', pollMs: 20, reconnect: fast,
+      probe: async (url) => { probes.push(url); return online; } });
+    await waitFor(() => states(api, 'Lead').includes('reconnecting'));
+    const team = [...api.state.teams.values()][0];
+    const rec = api.requests.find((r) => r.body?.state === 'reconnecting')!;
+    assert.match(rec.body.detail, /tls_untrusted_ca/);
+    assert.equal(team.members[0].agent?.state, 'reconnecting');
+    await waitFor(() => probes.length >= 3); // offline: it keeps probing, and does not start the agent
+    assert.ok(probes.every((u) => u === 'https://api.anthropic.com'));
+    const logDir = join(ctx.cwd, '.scrutifai', `team-${team.id}`);
+    assert.equal(lines(logDir, 'lead').filter((l) => l.fake).length, 1);
+    online = true;
+    await waitFor(() => lines(logDir, 'lead').filter((l) => l.fake).length === 2);
+    const again = lines(logDir, 'lead').filter((l) => l.fake)[1];
+    assert.deepEqual(again.args.slice(-2), ['--resume', 'fake-session-1']);
+    assert.ok(again.args.includes('claude-opus-5-5')); // the same command, plus the resume option
+    assert.equal(again.prompt, RESUME_PROMPT);
+    await waitFor(() => states(api, 'Lead').length === 3);
+    assert.deepEqual(states(api, 'Lead'), ['started', 'reconnecting', 'started']);
+    assert.ok(ctx.lines.some((l) => /Lead's agent resumed \(session fake-session-1\)/.test(l)));
+    const pids = JSON.parse(readFileSync(join(ctx.home, '.scrutifai', 'teams', team.id, 'pids.json'), 'utf8'));
+    assert.equal(pids.filter((p: any) => p.label === 'Lead').length, 1); // the new process is the one stop ends
+    team.stopped_at = new Date().toISOString();
+    assert.equal(await done, 0);
+  } finally { ctx.cleanup(); await api.close(); }
+});
+
+test('codex and gemini resume with their own options', async () => {
+  for (const [harness, want] of [['codex', ['resume', 'fake-session-1', '-']], ['gemini', ['--resume', 'fake-session-1']]] as const) {
+    const { api, ctx } = await setup({ SCRUTIFAI_FAKE_HARNESS: harness, SCRUTIFAI_FAKE_AGENT_DROP: 'api_error' });
+    try {
+      const done = runTeam(ctx, { task: 'T', pollMs: 20, reconnect: fast, probe: async () => true });
+      const team = await waitFor(() => [...api.state.teams.values()][0]);
+      const logDir = join(ctx.cwd, '.scrutifai', `team-${team.id}`);
+      const again = await waitFor(() => lines(logDir, 'lead').filter((l) => l.fake)[1]);
+      assert.deepEqual(again.args.slice(-want.length), want, harness);
+      team.stopped_at = new Date().toISOString();
+      assert.equal(await done, 0);
+    } finally { ctx.cleanup(); await api.close(); }
+  }
+});
+
+test('no session to resume: restarted with its prompt and a note; a crash loop with the network working gives up', async () => {
+  const { api, ctx } = await setup({ SCRUTIFAI_FAKE_AGENT_DROP: 'nolog', SCRUTIFAI_FAKE_AGENT_DROP_ALWAYS: '1' });
+  try {
+    const done = runTeam(ctx, { task: 'Find UK grants', pollMs: 20, reconnect: { ...fast, crashLimit: 3, crashWindowMs: 60_000 },
+      probe: async () => true });
+    await waitFor(() => states(api, 'Lead').includes('failed'));
+    const team = [...api.state.teams.values()][0];
+    const logDir = join(ctx.cwd, '.scrutifai', `team-${team.id}`);
+    const runs = lines(logDir, 'lead').filter((l) => l.fake);
+    assert.equal(runs.length, 3); // the first start and two relaunches; the third crash reaches the limit
+    assert.ok(!runs[1].args.includes('--resume'));
+    assert.match(runs[1].prompt, /You are Lead/);
+    assert.ok(runs[1].prompt.endsWith(RESTART_NOTE));
+    assert.deepEqual(states(api, 'Lead'), ['started', 'reconnecting', 'started', 'reconnecting', 'started', 'reconnecting', 'failed']);
+    const failed = api.requests.filter((r) => r.body?.state === 'failed').pop()!;
+    assert.match(failed.body.detail, /could not reconnect: it stopped 3 times in 1 minutes with the network working/);
+    team.stopped_at = new Date().toISOString();
+    assert.equal(await done, 0);
+  } finally { ctx.cleanup(); await api.close(); }
+});
+
+test('offline past the limit: reported failed; a team stopped meanwhile: nothing is started', async () => {
+  const { api, ctx } = await setup({ SCRUTIFAI_FAKE_AGENT_DROP: 'api_error' });
+  try {
+    const done = runTeam(ctx, { task: 'T', pollMs: 20, reconnect: { ...fast, offlineGiveUpMs: 300 }, probe: async () => false });
+    await waitFor(() => states(api, 'Lead').includes('failed'));
+    assert.deepEqual(states(api, 'Lead'), ['started', 'reconnecting', 'failed']);
+    assert.match(api.requests.filter((r) => r.body?.state === 'failed').pop()!.body.detail, /no working connection for 0 minutes/);
+    const team = [...api.state.teams.values()][0];
+    team.stopped_at = new Date().toISOString();
+    assert.equal(await done, 0);
+  } finally { ctx.cleanup(); await api.close(); }
+
+  const second = await setup({ SCRUTIFAI_FAKE_AGENT_DROP: 'api_error' });
+  try {
+    let online = false;
+    const done = runTeam(second.ctx, { task: 'T', pollMs: 20, reconnect: fast, probe: async () => online });
+    await waitFor(() => states(second.api, 'Lead').includes('reconnecting'));
+    const team = [...second.api.state.teams.values()][0];
+    // the Lead's computer ended while the agent was offline (a queued worker keeps the team itself going)
+    team.members.push({ label: 'W1', role: 'worker', run_id: 'run-w1', status: 'queued', model: null, task: null, agent: { state: 'none', detail: null } });
+    team.members[0].status = 'done';
+    online = true;
+    await waitFor(() => second.ctx.lines.some((l) => /not started again: its computer is done/.test(l)));
+    assert.equal(lines(join(second.ctx.cwd, '.scrutifai', `team-${team.id}`), 'lead').filter((l) => l.fake).length, 1);
+    team.stopped_at = new Date().toISOString();
+    assert.equal(await done, 0);
+  } finally { second.ctx.cleanup(); await second.api.close(); }
+});
+
+test('a non-network error still ends the agent as before', async () => {
+  const { api, ctx } = await setup({ SCRUTIFAI_FAKE_AGENT_DROP: 'auth' });
+  try {
+    const done = runTeam(ctx, { task: 'T', pollMs: 20, reconnect: fast, probe: async () => true });
+    await waitFor(() => states(api, 'Lead').includes('failed'));
+    assert.deepEqual(states(api, 'Lead'), ['started', 'failed']);
+    assert.equal(api.requests.filter((r) => r.body?.state === 'failed').pop()!.body.detail, 'the agent stopped (exit code 1)');
+    const team = [...api.state.teams.values()][0];
+    team.stopped_at = new Date().toISOString();
+    assert.equal(await done, 0);
+  } finally { ctx.cleanup(); await api.close(); }
+});
+
+test('the launcher survives the API dropping and a Wi-Fi sign-in page, and says so once', async () => {
+  const { api, ctx } = await setup({});
+  try {
+    const done = runTeam(ctx, { task: 'T', pollMs: 20, reconnect: fast, probe: async () => true });
+    await waitFor(() => states(api, 'Lead').includes('started'));
+    const gets = () => api.requests.filter((r) => r.method === 'GET').length;
+    api.state.down = true;
+    await new Promise((r) => setTimeout(r, 300));
+    api.state.down = false;
+    api.state.portal = true;
+    await new Promise((r) => setTimeout(r, 200));
+    api.state.portal = false;
+    const n = gets();
+    await waitFor(() => gets() > n + 3);
+    assert.equal(ctx.lines.filter((l) => l.startsWith('(could not read the team')).length, 1);
+    assert.equal(ctx.lines.filter((l) => l.startsWith('(the team answers again')).length, 1);
+    const team = [...api.state.teams.values()][0];
+    assert.equal(team.members[0].agent?.state, 'started'); // the agent was never touched
+    team.stopped_at = new Date().toISOString();
+    assert.equal(await done, 0);
+  } finally { ctx.cleanup(); await api.close(); }
+});
+
+// Fix round 7, X1. `stop` in another window leaves a file that says a stop was asked for. An agent that had dropped
+// just before is waiting for the network then: it must not be started again when the network is back.
+test('an agent that dropped is not started again once a stop was asked for from another window', async () => {
+  const { api, ctx } = await setup({ SCRUTIFAI_FAKE_AGENT_DROP: 'api_error' });
+  let online = false;
+  try {
+    // a slow main loop: the wait for the network ends long before the loop looks at the team again
+    const done = runTeam(ctx, { task: 'T', pollMs: 1500, reconnect: fast, probe: async () => online });
+    await waitFor(() => states(api, 'Lead').includes('reconnecting'));
+    const team = [...api.state.teams.values()][0];
+    api.state.down = true; // the stop's own call to the server fails: only the file tells the launcher
+    await assert.rejects(stopTeam(ctx, team.id));
+    api.state.down = false;
+    online = true;
+    assert.equal(await done, 0);
+    const logDir = join(ctx.cwd, '.scrutifai', `team-${team.id}`);
+    assert.equal(lines(logDir, 'lead').filter((l) => l.fake).length, 1, 'the agent was started again');
+    assert.deepEqual(states(api, 'Lead'), ['started', 'reconnecting']);
+  } finally { ctx.cleanup(); await api.close(); }
+});

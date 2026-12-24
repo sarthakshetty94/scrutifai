@@ -1,0 +1,936 @@
+<SCRIBUSRC VERSION="1.5.0">
+ <UI StickyTools="0" ApplicationFontSize="9" RecentDocumentCount="5" ScrollWheelJump="40" MouseMoveTimeout="150" UseGrayscaleIcons="0" UseDocumentTabs="0" UserPreferredLocale="System" UseSmallWidgets="0" PaletteFontSize="9" ShowSplashOnStartup="1" Theme="" IconSet="Scribus 1.5.1" ShowStartupDialog="0"/>
+ <DocumentSetup AutoSaveKeep="0" MarginLeft="40.000" SaveCompressed="0" PageWidth="612.000" AutoSaveTime="600000" Language="en_GB" MarginBottom="40.000" AutoSaveCount="1" PageOrientation="0" BleedTop="0.000" PageHeight="792.000" BleedLeft="0.000" UnitIndex="2" BleedBottom="0.000" AutoSaveDir="" MarginPreset="0" AutoSaveLoc="1" PagePositioning="0" MarginTop="40.000" MarginRight="40.000" PageSize="Letter" AutoSave="1" BleedRight="0.000"/>
+ <Paths Templates="" Documents="/home/agent/" Scripts="" Profiles=""/>
+ <Guides ShowBleed="1" BaselineGridDistance="14.400" ShowGrid="0" ShowRulers="1" ShowBaselineGrid="0" ShowImages="1" MarginColor="#0000ff" MinorGridSpacing="20.000" BaselineGridOffset="0.000" renderStack="2 0 4 1 3" ShowColumnBorders="1" ShowFrames="1" ObjectToGuideSnapRadius="10.000" MajorGridSpacing="100.000" MajorGridColor="#00ff00" ShowLinks="0" RulerMode="1" GridType="0" GrabRadius="4" ShowControls="0" ShowGuides="1" MinorGridColor="#00ff00" ShowLayerMarkers="0" GuidesColor="#000080" BaselineGridColor="#c0c0c0" ShowMargins="1"/>
+ <Miscellaneous saveEmergencyFile="1" LoremIpsumParagraphs="10" ShowStylePreview="1" LoremIpsumUseStandard="0"/>
+ <StoryEditor Font="Sans Serif,9,-1,5,50,0,0,0,0,0" SmartTextSelection="0"/>
+ <Display ScratchBottom="20.000" ControlCharColor="#800000" FrameAnnotationColor="#0000ff" FrameLockColor="#800000" ShowMarginsFilled="0" ShowAutosaveClockOnCanvas="0" FrameNormColor="#000000" PageBorderColor="#ff0000" ShowPageShadow="1" ScratchTop="20.000" ShowVerifierWarningsOnCanvas="1" ShowMouseCoordinates="1" FrameGroupColor="#008080" ScratchRight="100.000" PageColor="#ffffff" ScratchColor="#efefef" FrameSelectedColor="#ff0000" ScratchLeft="100.000" PageGapVertical="40.000" PageGapHorizontal="0.000" DisplayScale="1.38888889" FrameLinkColor="#ff0000" ToolTips="1"/>
+ <Font Name="C059 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="C059 Bold Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="C059 Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="C059 Roman" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Cantarell Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Cantarell Extra Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Cantarell Light" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Cantarell Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Cantarell Thin" Embed="1" Use="1" Subset="1"/>
+ <Font Name="D050000L Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="DejaVu Math TeX Gyre Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Bold Oblique" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Book" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Condensed" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Condensed Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Condensed Bold Oblique" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Condensed Oblique" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans ExtraLight" Embed="1" Use="1" Subset="0"/>
+ <Font Name="DejaVu Sans Mono Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Mono Bold Oblique" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Mono Book" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Mono Oblique" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Sans Oblique" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Serif Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Serif Bold Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Serif Book" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Serif Condensed" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Serif Condensed Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Serif Condensed Bold Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Serif Condensed Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="DejaVu Serif Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FontAwesome Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="FreeMono Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="FreeMono Bold Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="FreeMono Oblique" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FreeMono Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FreeSans Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FreeSans Bold Oblique" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FreeSans Oblique" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FreeSans Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FreeSerif Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FreeSerif Bold Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FreeSerif Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="FreeSerif Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="GLYPHICONS Halflings Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Math Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Latin Modern Mono 10 Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono 12 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono 8 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono 9 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Caps 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Caps 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Light 10 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Light 10 Bold Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Light 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Light 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Light Cond 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Light Cond 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Prop 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Prop 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Prop Light 10 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Prop Light 10 BoldOblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Prop Light 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Prop Light 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Mono Slanted 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 10 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 10 Bold Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 10 Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 12 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 12 Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 12 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 17 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 5 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 5 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 6 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 6 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 7 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 7 Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 7 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 8 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 8 Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 8 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 9 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 9 Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman 9 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Caps 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Caps 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Demi 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Demi 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Dunhill 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Dunhill 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Slanted 10 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Slanted 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Slanted 12 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Slanted 17 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Slanted 8 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Slanted 9 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Roman Unslanted 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 10 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 10 Bold Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 12 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 12 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 17 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 17 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 8 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 8 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 9 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans 9 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans Demi Cond 10 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans Demi Cond 10 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans Quotation 8 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans Quotation 8 Bold Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans Quotation 8 Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Latin Modern Sans Quotation 8 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_AMS Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Caligraphic Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Caligraphic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Fraktur Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Fraktur Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Main Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Main Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Main Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Math BoldItalic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Math Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Math Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_SansSerif Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_SansSerif Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_SansSerif Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Script Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Size1 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Size2 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Size3 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Size4 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Typewriter Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Vector Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_Vector-Bold Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_WinChrome Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="MathJax_WinIE6 Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Mono PS Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Mono PS Bold Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Mono PS Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Mono PS Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Roman Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Roman Bold Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Roman Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Roman Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Sans Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Sans Bold Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Sans Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Sans Narrow Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Sans Narrow Bold Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Sans Narrow Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Sans Narrow Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Nimbus Sans Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Kufi Arabic Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Kufi Arabic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Looped Lao Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Looped Lao Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Looped Lao UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Looped Lao UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Looped Thai Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Looped Thai Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Looped Thai UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Looped Thai UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Music Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Naskh Arabic Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Naskh Arabic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Naskh Arabic UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Naskh Arabic UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Nastaliq Urdu Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Nastaliq Urdu Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Rashi Hebrew Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Rashi Hebrew Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Adlam Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Adlam Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Adlam Unjoined Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Adlam Unjoined Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Anatolian Hieroglyphs Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Arabic Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Arabic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Arabic UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Arabic UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Armenian Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Armenian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Avestan Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Balinese Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Balinese Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Bamum Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Bamum Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Bassa Vah Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Batak Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Bengali Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Bengali Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Bengali UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Bengali UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Bhaiksuki Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Bold Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Brahmi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Buginese Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Buhid Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans CJK HK Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans CJK HK Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans CJK JP Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans CJK JP Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans CJK KR Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans CJK KR Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans CJK SC Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans CJK SC Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans CJK TC Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans CJK TC Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Canadian Aboriginal Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Canadian Aboriginal Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Carian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Caucasian Albanian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Chakma Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Cham Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Cham Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Cherokee Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Cherokee Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Coptic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Cuneiform Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Cypriot Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Deseret Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Devanagari Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Devanagari Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Devanagari UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Devanagari UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Display Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Display Bold Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Display Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Display Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Duployan Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Egyptian Hieroglyphs Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Elbasan Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Elymaic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Ethiopic Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Ethiopic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Georgian Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Georgian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Glagolitic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gothic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Grantha Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gujarati Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gujarati Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gujarati UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gujarati UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gunjala Gondi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gurmukhi Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gurmukhi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gurmukhi UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Gurmukhi UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Hanifi Rohingya Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Hanifi Rohingya Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Hanunoo Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Hatran Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Hebrew Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Hebrew Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Imperial Aramaic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Indic Siyaq Numbers Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Inscriptional Pahlavi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Inscriptional Parthian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Javanese Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Javanese Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Kaithi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Kannada Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Kannada Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Kannada UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Kannada UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Kayah Li Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Kayah Li Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Kharoshthi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Khmer Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Khmer Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Khmer UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Khmer UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Khojki Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Khudawadi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Lao Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Lao Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Lao UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Lao UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Lepcha Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Limbu Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Linear A Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Linear B Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Lisu Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Lisu Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Lycian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Lydian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Mahajani Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Malayalam Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Malayalam Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Malayalam UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Malayalam UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Mandaic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Manichaean Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Marchen Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Masaram Gondi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Math Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mayan Numerals Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Medefaidrin Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Medefaidrin Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Meetei Mayek Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Meetei Mayek Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Mende Kikakui Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Meroitic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Miao Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Modi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Mongolian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Mono CJK HK Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mono CJK HK Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mono CJK JP Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mono CJK JP Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mono CJK KR Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mono CJK KR Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mono CJK SC Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mono CJK SC Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mono CJK TC Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mono CJK TC Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Mro Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Multani Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Myanmar Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Myanmar Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Myanmar UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Myanmar UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans NKo Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Nabataean Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans New Tai Lue Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Newa Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Nushu Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Ogham Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Ol Chiki Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Ol Chiki Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Old Hungarian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Old Italic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Old North Arabian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Old Permic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Old Persian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Old Sogdian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Old South Arabian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Old Turkic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Oriya Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Oriya Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Oriya UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Oriya UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Osage Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Osmanya Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Pahawh Hmong Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Palmyrene Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Pau Cin Hau Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans PhagsPa Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Phoenician Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Psalter Pahlavi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Rejang Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Runic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Samaritan Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Saurashtra Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Sharada Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Shavian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Siddham Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans SignWriting Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Sinhala Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Sinhala Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Sinhala UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Sinhala UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Sogdian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Sora Sompeng Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Sora Sompeng Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Soyombo Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Sundanese Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Sundanese Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Syloti Nagri Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Symbols Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Symbols Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Symbols2 Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Sans Syriac Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tagalog Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tagbanwa Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tai Le Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tai Tham Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tai Tham Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tai Viet Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Takri Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tamil Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tamil Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tamil Supplement Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tamil UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tamil UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Telugu Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Telugu Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Telugu UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Telugu UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Thaana Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Thaana Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Thai Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Thai Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Thai UI Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Thai UI Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh APT Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Adrar Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Agraw Imazighen Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Ahaggar Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Air Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Azawagh Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Ghat Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Hawad Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Rhissa Ixa Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh SIL Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tifinagh Tawellemmet Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Tirhuta Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Ugaritic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Vai Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Wancho Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Warang Citi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Yi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Sans Zanabazar Square Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Ahom Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Armenian Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Armenian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Balinese Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Bengali Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Bengali Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif Bold Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK HK Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK HK Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK JP Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK JP Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK KR Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK KR Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK SC Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK SC Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK TC Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif CJK TC Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif Devanagari Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Devanagari Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Display Bold" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif Display Bold Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif Display Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif Display Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif Dogra Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Ethiopic Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Ethiopic Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Georgian Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Georgian Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Grantha Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Gujarati Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Gujarati Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Gurmukhi Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Gurmukhi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Hebrew Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Hebrew Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Hmong Nyiakeng Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Hmong Nyiakeng Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Italic" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif Kannada Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Kannada Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Khmer Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Khmer Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Khojki Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Khojki Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Lao Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Lao Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Malayalam Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Malayalam Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Myanmar Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Myanmar Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif Sinhala Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Sinhala Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Tamil Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Tamil Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Tamil Slanted Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Tamil Slanted Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Tangut Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Noto Serif Telugu Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Telugu Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Thai Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Thai Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Tibetan Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Tibetan Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Yezidi Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Serif Yezidi Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Noto Traditional Nushu Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Bold Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Condensed Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Condensed Light" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Condensed Light Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Extrabold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Extrabold Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Light" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Light Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Semibold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Open Sans Semibold Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="OpenSymbol Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="P052 Bold" Embed="1" Use="1" Subset="0"/>
+ <Font Name="P052 Bold Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="P052 Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="P052 Roman" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Standard Symbols PS Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="URW Bookman Demi" Embed="1" Use="1" Subset="0"/>
+ <Font Name="URW Bookman Demi Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="URW Bookman Light" Embed="1" Use="1" Subset="0"/>
+ <Font Name="URW Bookman Light Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="URW Gothic Book" Embed="1" Use="1" Subset="0"/>
+ <Font Name="URW Gothic Book Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="URW Gothic Demi" Embed="1" Use="1" Subset="0"/>
+ <Font Name="URW Gothic Demi Oblique" Embed="1" Use="1" Subset="0"/>
+ <Font Name="Unifont CSUR Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Unifont Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Unifont Upper Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Unifont-JP Regular" Embed="1" Use="1" Subset="1"/>
+ <Font Name="Z003 Medium Italic" Embed="1" Use="1" Subset="0"/>
+ <Font Name="cmex10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="cmmi10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="cmr10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="cmsy10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="dsrom10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="elusiveicons Medium" Embed="1" Use="1" Subset="0"/>
+ <Font Name="esint10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="eufm10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="forkawesome Regular" Embed="1" Use="1" Subset="0"/>
+ <Font Name="msam10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="msbm10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="rsfs10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="stmary10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Font Name="wasy10 LyX" Embed="1" Use="1" Subset="0"/>
+ <Fonts AutomaticSubstitution="1"/>
+ <Typography SuperScriptDistance="33" SubScriptDistance="33" SubScriptScaling="66" SmallCapsScaling="75" AutomaticLineSpacing="100" UnderlineWidth="-1" StrikeThruDistance="-1" StrikeThruWidth="-1" UnderlineDistance="-1" SuperScriptScaling="66"/>
+ <ItemTools CalligraphicPenFillColorShade="100" CalligraphicPenStyle="1" ImageStrokeColor="None" SpiralEndAngle="1080.000" LineEndArrow="0" TextStrokeColorShade="100" LineWidth="1.000" SpiralStartAngle="0.000" TextLineColor="None" ImageScaleType="1" CalligraphicPenFillColor="Black" ShapeLineStyle="1" ImageStrokeColorShade="100" ImageScaleY="1.000" PolygonRotation="0.000" CalligraphicPenLineWidth="1" ShapeFillColorShade="100" CalligraphicPenAngle="0" CalligraphicPenLineColorShade="100" ShapeLineColorShade="100" CalligraphicPenLineColor="Black" PolygonFactor="0.500" LineStyle="1" ImageLowResType="1" TextBackgroundColorShade="100" ImageFillColor="None" TextDistanceBottom="0.000" PolygonInnerRotation="0.000" FontFace="DejaVu Sans Book" ImageFillColorShade="100" LineStartArrow="0" ImageScaleX="1.000" TextTabWidth="36.000" ArcStartAngle="30.000" TextColorShade="100" PolygonUseFactor="0" PolygonOuterCurvature="0.000" ArcSweepAngle="300.000" TextDistanceTop="0.000" TextLineColorShade="100" LineColor="Black" FontSize="12" TabFillCharacter="" LineColorShade="100" ShapeFillColor="None" PolygonCurvature="0.000" TextDistanceRight="0.000" CalligraphicPenWidth="10" SpiralFactor="1.200" ImageUseEmbeddedPath="0" PolygonCorners="4" TextDistanceLeft="0.000" FirstLineOffset="1" ImageAspectRatio="1" ShapeLineWidth="1.000" ShapeLineColor="Black" TextColumnGap="0.000" TextColumnCount="1" TextColor="Black" TextBackgroundColor="None" TextStrokeColor="Black"/>
+ <OperatorTools MinimumMagnification="1" DisplayOffsetY="10.000" MaximumMagnification="32000" MagnificationStep="25" DisplayOffsetX="10.000" RotationConstrainAngle="15.000"/>
+ <MainWindow Height="480" Width="640" ScreenNumber="0" XPosition="315" YPosition="117" Maximized="0"/>
+ <ScrapBook WritePreviews="1" PersistentScrapbook="0" ScrapbookCopies="10" CopyToScrapbook="1"/>
+ <PageSets>
+  <Set FirstPage="0" Columns="1" Name="Single Page" Rows="1"/>
+  <Set FirstPage="1" Columns="2" Name="Facing Pages" Rows="1">
+   <PageNames Name="Left Page"/>
+   <PageNames Name="Right Page"/>
+  </Set>
+  <Set FirstPage="0" Columns="3" Name="3-Fold" Rows="1">
+   <PageNames Name="Left Page"/>
+   <PageNames Name="Middle"/>
+   <PageNames Name="Right Page"/>
+  </Set>
+  <Set FirstPage="0" Columns="4" Name="4-Fold" Rows="1">
+   <PageNames Name="Left Page"/>
+   <PageNames Name="Middle Left"/>
+   <PageNames Name="Middle Right"/>
+   <PageNames Name="Right Page"/>
+  </Set>
+ </PageSets>
+ <PreflightVerifier ShowNonPrintingLayerErrors="0" CurrentProfile="PDF 1.4" ShowPagesWithoutErrors="0"/>
+ <VerifierProfile IgnoreOffLayers="0" CheckOverflow="1" CheckForGIF="1" CheckAnnotations="0" CheckResolution="1" CheckPartFilledImageFrames="0" CheckDeviceColorsAndOutputIntent="0" CheckAppliedMasterDifferentSide="1" CheckPictures="1" CheckGlyphs="1" CheckFontNotEmbedded="1" CheckRasterPDF="1" CheckNotCMYKOrSpot="0" CheckFontIsOpenType="1" CheckEmptyTextFrames="1" IgnoreErrors="0" CheckOffConflictLayers="0" CheckTransparency="1" MaximumResolution="2400.000" CheckOrphans="1" Name="PDF 1.3" AutoCheck="1" MinimumResolution="144.000"/>
+ <VerifierProfile IgnoreOffLayers="0" CheckOverflow="1" CheckForGIF="1" CheckAnnotations="0" CheckResolution="1" CheckPartFilledImageFrames="0" CheckDeviceColorsAndOutputIntent="0" CheckAppliedMasterDifferentSide="1" CheckPictures="1" CheckGlyphs="1" CheckFontNotEmbedded="1" CheckRasterPDF="1" CheckNotCMYKOrSpot="0" CheckFontIsOpenType="1" CheckEmptyTextFrames="1" IgnoreErrors="0" CheckOffConflictLayers="0" CheckTransparency="0" MaximumResolution="2400.000" CheckOrphans="1" Name="PDF 1.4" AutoCheck="1" MinimumResolution="144.000"/>
+ <VerifierProfile IgnoreOffLayers="0" CheckOverflow="1" CheckForGIF="1" CheckAnnotations="0" CheckResolution="1" CheckPartFilledImageFrames="0" CheckDeviceColorsAndOutputIntent="0" CheckAppliedMasterDifferentSide="1" CheckPictures="1" CheckGlyphs="1" CheckFontNotEmbedded="1" CheckRasterPDF="1" CheckNotCMYKOrSpot="0" CheckFontIsOpenType="1" CheckEmptyTextFrames="1" IgnoreErrors="0" CheckOffConflictLayers="0" CheckTransparency="0" MaximumResolution="2400.000" CheckOrphans="1" Name="PDF 1.5" AutoCheck="1" MinimumResolution="144.000"/>
+ <VerifierProfile IgnoreOffLayers="0" CheckOverflow="1" CheckForGIF="1" CheckAnnotations="0" CheckResolution="1" CheckPartFilledImageFrames="0" CheckDeviceColorsAndOutputIntent="0" CheckAppliedMasterDifferentSide="1" CheckPictures="1" CheckGlyphs="1" CheckFontNotEmbedded="1" CheckRasterPDF="1" CheckNotCMYKOrSpot="0" CheckFontIsOpenType="0" CheckEmptyTextFrames="1" IgnoreErrors="0" CheckOffConflictLayers="0" CheckTransparency="0" MaximumResolution="2400.000" CheckOrphans="1" Name="PDF 1.6" AutoCheck="1" MinimumResolution="144.000"/>
+ <VerifierProfile IgnoreOffLayers="0" CheckOverflow="1" CheckForGIF="1" CheckAnnotations="1" CheckResolution="1" CheckPartFilledImageFrames="0" CheckDeviceColorsAndOutputIntent="0" CheckAppliedMasterDifferentSide="1" CheckPictures="1" CheckGlyphs="1" CheckFontNotEmbedded="1" CheckRasterPDF="1" CheckNotCMYKOrSpot="1" CheckFontIsOpenType="1" CheckEmptyTextFrames="1" IgnoreErrors="0" CheckOffConflictLayers="0" CheckTransparency="1" MaximumResolution="2400.000" CheckOrphans="1" Name="PDF/X-1a" AutoCheck="1" MinimumResolution="144.000"/>
+ <VerifierProfile IgnoreOffLayers="0" CheckOverflow="1" CheckForGIF="1" CheckAnnotations="1" CheckResolution="1" CheckPartFilledImageFrames="0" CheckDeviceColorsAndOutputIntent="1" CheckAppliedMasterDifferentSide="1" CheckPictures="1" CheckGlyphs="1" CheckFontNotEmbedded="1" CheckRasterPDF="1" CheckNotCMYKOrSpot="0" CheckFontIsOpenType="1" CheckEmptyTextFrames="1" IgnoreErrors="0" CheckOffConflictLayers="0" CheckTransparency="1" MaximumResolution="2400.000" CheckOrphans="1" Name="PDF/X-3" AutoCheck="1" MinimumResolution="144.000"/>
+ <VerifierProfile IgnoreOffLayers="0" CheckOverflow="1" CheckForGIF="1" CheckAnnotations="1" CheckResolution="1" CheckPartFilledImageFrames="0" CheckDeviceColorsAndOutputIntent="1" CheckAppliedMasterDifferentSide="1" CheckPictures="1" CheckGlyphs="1" CheckFontNotEmbedded="1" CheckRasterPDF="1" CheckNotCMYKOrSpot="0" CheckFontIsOpenType="0" CheckEmptyTextFrames="1" IgnoreErrors="0" CheckOffConflictLayers="0" CheckTransparency="0" MaximumResolution="2400.000" CheckOrphans="1" Name="PDF/X-4" AutoCheck="1" MinimumResolution="144.000"/>
+ <VerifierProfile IgnoreOffLayers="0" CheckOverflow="1" CheckForGIF="1" CheckAnnotations="0" CheckResolution="1" CheckPartFilledImageFrames="0" CheckDeviceColorsAndOutputIntent="0" CheckAppliedMasterDifferentSide="1" CheckPictures="1" CheckGlyphs="1" CheckFontNotEmbedded="0" CheckRasterPDF="1" CheckNotCMYKOrSpot="0" CheckFontIsOpenType="0" CheckEmptyTextFrames="1" IgnoreErrors="0" CheckOffConflictLayers="0" CheckTransparency="1" MaximumResolution="2400.000" CheckOrphans="1" Name="PostScript" AutoCheck="1" MinimumResolution="144.000"/>
+ <ColorManagement SoftProofFullOn="0" DefaultSolidColorRGBProfile="sRGB display profile (ICC v2.2)" DefaultIntentImages="0" DefaultIntentColors="1" DefaultSolorColorCMYKProfile="ISO Coated v2 300% (basICColor)" DefaultImageRGBProfile="sRGB display profile (ICC v2.2)" BlackPoint="1" SoftProofOn="0" ColorManagementActive="0" GamutCheck="0" DefaultPrinterProfile="ISO Coated v2 300% (basICColor)" DefaultMonitorProfile="sRGB display profile (ICC v2.2)" DefaultImageCMYKProfile="ISO Coated v2 300% (basICColor)"/>
+ <Printer Name="" GCRMode="0" File="" ClipToMargins="0" Command=""/>
+ <PrintPreview Transparency="0" InkThreshold="250" Yellow="1" Black="1" Magenta="1" Cyan="1" AntiAliasing="1" InkCoverage="0" Mode="0"/>
+ <PDFOutputPreview CMYKMode="0" Transparency="0" InkThreshold="250" Yellow="1" Black="1" Magenta="1" Cyan="1" AntiAliasing="1" InkCoverage="0"/>
+ <PSOutputPreview CMYKMode="0" Transparency="0" InkThreshold="250" Yellow="1" Black="1" PSLevel="3" Magenta="1" Cyan="1" AntiAliasing="1" InkCoverage="0"/>
+ <ExternalTools LatexEditor="" Resolution="72" GhostscriptAntiAliasText="1" LatexStartWithEmptyFrames="0" ImageEditor="gimp" Uniconvertor="uniconv" PDFViewer="" LatexResolution="72" Ghostscript="gs" LatexForceDpi="1" WebBrowser="" GhostscriptAntiAliasGraphics="1">
+  <LatexConfig command="pdflatex --interaction nonstopmode" file="100_latex.xml"/>
+  <LatexConfig command="gnuplot" file="200_gnuplot.xml"/>
+  <LatexConfig command="lilypond --pdf" file="300_lilypond.xml"/>
+  <LatexConfig command="dot -Tsvg %file -o %file.svg" file="400_dot.xml"/>
+  <LatexConfig command="povray +WL0 -D +W$scribus_width_px$ +H$scribus_height_px$ +Q$scribus_quality$ $scribus_antialias$$scribus_aathres$ +R$scribus_aadepth$ +I%file" file="500_povray.xml"/>
+  <LatexConfig command="xelatex --interaction nonstopmode" file="600_xelatex.xml"/>
+ </ExternalTools>
+ <Hyphenator Automatic="1" AutomaticCheck="0"/>
+ <Shortcut Action="BarcodeGenerator" KeySequence=""/>
+ <Shortcut Action="ColorWheel" KeySequence=""/>
+ <Shortcut Action="ExportAsImage" KeySequence="Ctrl+Shift+E"/>
+ <Shortcut Action="ExportAsSVG" KeySequence=""/>
+ <Shortcut Action="ExportAsXPS" KeySequence=""/>
+ <Shortcut Action="FlattenPath" KeySequence=""/>
+ <Shortcut Action="FontPreview" KeySequence=""/>
+ <Shortcut Action="HunspellPlugin" KeySequence="Shift+F7"/>
+ <Shortcut Action="LensEffects" KeySequence=""/>
+ <Shortcut Action="MeshDistortion" KeySequence=""/>
+ <Shortcut Action="NewFromDocumentTemplate" KeySequence="Ctrl+Alt+N"/>
+ <Shortcut Action="OutputPreviewPDF" KeySequence=""/>
+ <Shortcut Action="OutputPreviewPS" KeySequence=""/>
+ <Shortcut Action="PathAlongPath" KeySequence=""/>
+ <Shortcut Action="PathConnect" KeySequence=""/>
+ <Shortcut Action="PathCutter" KeySequence=""/>
+ <Shortcut Action="PathFinder" KeySequence=""/>
+ <Shortcut Action="PathStroker" KeySequence=""/>
+ <Shortcut Action="Picture Browser" KeySequence=""/>
+ <Shortcut Action="PrintPreview" KeySequence=""/>
+ <Shortcut Action="SaveAsDocumentTemplate" KeySequence="Ctrl+Alt+S"/>
+ <Shortcut Action="ShortWords" KeySequence=""/>
+ <Shortcut Action="SmoothPath" KeySequence=""/>
+ <Shortcut Action="Subdivide" KeySequence=""/>
+ <Shortcut Action="alignBlock" KeySequence=""/>
+ <Shortcut Action="alignCenter" KeySequence=""/>
+ <Shortcut Action="alignForced" KeySequence=""/>
+ <Shortcut Action="alignLeft" KeySequence=""/>
+ <Shortcut Action="alignRight" KeySequence=""/>
+ <Shortcut Action="editActionMode" KeySequence=""/>
+ <Shortcut Action="editClearContents" KeySequence="Ctrl+Shift+Del"/>
+ <Shortcut Action="editColorsAndFills" KeySequence=""/>
+ <Shortcut Action="editCopy" KeySequence="Ctrl+C"/>
+ <Shortcut Action="editCopyContents" KeySequence="Ctrl+Shift+C"/>
+ <Shortcut Action="editCut" KeySequence="Ctrl+X"/>
+ <Shortcut Action="editDeselectAll" KeySequence="Ctrl+Shift+A"/>
+ <Shortcut Action="editEditRenderSource" KeySequence=""/>
+ <Shortcut Action="editEditWithImageEditor" KeySequence=""/>
+ <Shortcut Action="editJavascripts" KeySequence=""/>
+ <Shortcut Action="editMark" KeySequence=""/>
+ <Shortcut Action="editMarks" KeySequence=""/>
+ <Shortcut Action="editMasterPages" KeySequence=""/>
+ <Shortcut Action="editNotesStyles" KeySequence=""/>
+ <Shortcut Action="editPaste" KeySequence="Ctrl+V"/>
+ <Shortcut Action="editPasteContents" KeySequence="Ctrl+Shift+V"/>
+ <Shortcut Action="editPasteContentsAbs" KeySequence="Ctrl+Alt+Shift+V"/>
+ <Shortcut Action="editPasteImageFromClipboard" KeySequence=""/>
+ <Shortcut Action="editRedoAction" KeySequence="Ctrl+Shift+Z"/>
+ <Shortcut Action="editReplaceColors" KeySequence=""/>
+ <Shortcut Action="editSearchReplace" KeySequence="Ctrl+F"/>
+ <Shortcut Action="editSelectAll" KeySequence="Ctrl+A"/>
+ <Shortcut Action="editSelectAllOnLayer" KeySequence="Ctrl+Alt+A"/>
+ <Shortcut Action="editStyles" KeySequence="F4"/>
+ <Shortcut Action="editTruncateContents" KeySequence=""/>
+ <Shortcut Action="editUndoAction" KeySequence="Ctrl+Z"/>
+ <Shortcut Action="extrasDeHyphenateText" KeySequence=""/>
+ <Shortcut Action="extrasGenerateTableOfContents" KeySequence=""/>
+ <Shortcut Action="extrasHyphenateText" KeySequence=""/>
+ <Shortcut Action="extrasManageImages" KeySequence=""/>
+ <Shortcut Action="extrasUpdateDocument" KeySequence=""/>
+ <Shortcut Action="fileClose" KeySequence="Ctrl+W"/>
+ <Shortcut Action="fileCollect" KeySequence=""/>
+ <Shortcut Action="fileDocSetup150" KeySequence=""/>
+ <Shortcut Action="fileExportAsEPS" KeySequence=""/>
+ <Shortcut Action="fileExportAsPDF" KeySequence="Ctrl+Shift+P"/>
+ <Shortcut Action="fileExportText" KeySequence=""/>
+ <Shortcut Action="fileImportAppendText" KeySequence=""/>
+ <Shortcut Action="fileImportImage" KeySequence="Ctrl+I"/>
+ <Shortcut Action="fileImportText" KeySequence="Ctrl+I"/>
+ <Shortcut Action="fileImportText2" KeySequence=""/>
+ <Shortcut Action="fileImportVector" KeySequence=""/>
+ <Shortcut Action="fileNew" KeySequence="Ctrl+N"/>
+ <Shortcut Action="fileNewFromTemplate" KeySequence="Ctrl+Alt+N"/>
+ <Shortcut Action="fileOpen" KeySequence="Ctrl+O"/>
+ <Shortcut Action="filePreferences150" KeySequence=""/>
+ <Shortcut Action="filePrint" KeySequence="Ctrl+P"/>
+ <Shortcut Action="fileQuit" KeySequence="Ctrl+Q"/>
+ <Shortcut Action="fileRevert" KeySequence=""/>
+ <Shortcut Action="fileSave" KeySequence="Ctrl+S"/>
+ <Shortcut Action="fileSaveAs" KeySequence="Ctrl+Shift+S"/>
+ <Shortcut Action="fontSize10" KeySequence=""/>
+ <Shortcut Action="fontSize11" KeySequence=""/>
+ <Shortcut Action="fontSize12" KeySequence=""/>
+ <Shortcut Action="fontSize14" KeySequence=""/>
+ <Shortcut Action="fontSize18" KeySequence=""/>
+ <Shortcut Action="fontSize24" KeySequence=""/>
+ <Shortcut Action="fontSize36" KeySequence=""/>
+ <Shortcut Action="fontSize48" KeySequence=""/>
+ <Shortcut Action="fontSize60" KeySequence=""/>
+ <Shortcut Action="fontSize7" KeySequence=""/>
+ <Shortcut Action="fontSize72" KeySequence=""/>
+ <Shortcut Action="fontSize9" KeySequence=""/>
+ <Shortcut Action="fontSizeOther" KeySequence=""/>
+ <Shortcut Action="helpAboutPlugins" KeySequence=""/>
+ <Shortcut Action="helpAboutQt" KeySequence=""/>
+ <Shortcut Action="helpAboutScribus" KeySequence=""/>
+ <Shortcut Action="helpActionSearch" KeySequence="Ctrl+/"/>
+ <Shortcut Action="helpChat" KeySequence=""/>
+ <Shortcut Action="helpCheckUpdates" KeySequence=""/>
+ <Shortcut Action="helpManual" KeySequence="F1"/>
+ <Shortcut Action="helpOnlineDocs" KeySequence=""/>
+ <Shortcut Action="helpOnlineTutorial1" KeySequence=""/>
+ <Shortcut Action="helpOnlineWWW" KeySequence=""/>
+ <Shortcut Action="helpOnlineWiki" KeySequence=""/>
+ <Shortcut Action="helpTooltips" KeySequence=""/>
+ <Shortcut Action="insertFrame" KeySequence=""/>
+ <Shortcut Action="insertGlyph" KeySequence=""/>
+ <Shortcut Action="insertMark2Mark" KeySequence=""/>
+ <Shortcut Action="insertMarkAnchor" KeySequence=""/>
+ <Shortcut Action="insertMarkItem" KeySequence=""/>
+ <Shortcut Action="insertMarkNote" KeySequence=""/>
+ <Shortcut Action="insertMarkVariableText" KeySequence=""/>
+ <Shortcut Action="insertSampleText" KeySequence=""/>
+ <Shortcut Action="itemAdjustFrameHeightToText" KeySequence=""/>
+ <Shortcut Action="itemAdjustFrameToImage" KeySequence=""/>
+ <Shortcut Action="itemAdjustImageToFrame" KeySequence=""/>
+ <Shortcut Action="itemAttachTextToPath" KeySequence=""/>
+ <Shortcut Action="itemAttributes" KeySequence=""/>
+ <Shortcut Action="itemCombinePolygons" KeySequence=""/>
+ <Shortcut Action="itemConvertToBezierCurve" KeySequence=""/>
+ <Shortcut Action="itemConvertToImageFrame" KeySequence=""/>
+ <Shortcut Action="itemConvertToOutlines" KeySequence=""/>
+ <Shortcut Action="itemConvertToPolygon" KeySequence=""/>
+ <Shortcut Action="itemConvertToSymbolFrame" KeySequence=""/>
+ <Shortcut Action="itemConvertToTextFrame" KeySequence=""/>
+ <Shortcut Action="itemDelete" KeySequence="Del"/>
+ <Shortcut Action="itemDetachTextFromPath" KeySequence=""/>
+ <Shortcut Action="itemDuplicate" KeySequence="Ctrl+D"/>
+ <Shortcut Action="itemEditWeld" KeySequence=""/>
+ <Shortcut Action="itemExtendedImageProperties" KeySequence=""/>
+ <Shortcut Action="itemFlipH" KeySequence=""/>
+ <Shortcut Action="itemFlipV" KeySequence=""/>
+ <Shortcut Action="itemGroup" KeySequence="Ctrl+G"/>
+ <Shortcut Action="itemGroupAdjust" KeySequence=""/>
+ <Shortcut Action="itemImageInfo" KeySequence=""/>
+ <Shortcut Action="itemImageIsVisible" KeySequence=""/>
+ <Shortcut Action="itemLock" KeySequence="Ctrl+L"/>
+ <Shortcut Action="itemLockSize" KeySequence="Ctrl+Shift+L"/>
+ <Shortcut Action="itemLower" KeySequence="Ctrl+End"/>
+ <Shortcut Action="itemLowerToBottom" KeySequence="End"/>
+ <Shortcut Action="itemMulDuplicate" KeySequence="Ctrl+Shift+D"/>
+ <Shortcut Action="itemPDFAnnotationProps" KeySequence=""/>
+ <Shortcut Action="itemPDFFieldProps" KeySequence=""/>
+ <Shortcut Action="itemPDFIsAnnotation" KeySequence=""/>
+ <Shortcut Action="itemPDFIsBookmark" KeySequence=""/>
+ <Shortcut Action="itemPreviewFull" KeySequence=""/>
+ <Shortcut Action="itemPreviewLow" KeySequence=""/>
+ <Shortcut Action="itemPreviewNormal" KeySequence=""/>
+ <Shortcut Action="itemPrintingEnabled" KeySequence=""/>
+ <Shortcut Action="itemRaise" KeySequence="Ctrl+Home"/>
+ <Shortcut Action="itemRaiseToTop" KeySequence="Home"/>
+ <Shortcut Action="itemSendToInline" KeySequence=""/>
+ <Shortcut Action="itemSendToPattern" KeySequence=""/>
+ <Shortcut Action="itemShapeEdit" KeySequence=""/>
+ <Shortcut Action="itemSplitPolygons" KeySequence=""/>
+ <Shortcut Action="itemToggleInlineImage" KeySequence=""/>
+ <Shortcut Action="itemTransform" KeySequence=""/>
+ <Shortcut Action="itemUngroup" KeySequence="Ctrl+Shift+G"/>
+ <Shortcut Action="itemUpdateImage" KeySequence=""/>
+ <Shortcut Action="itemUpdateMarks" KeySequence=""/>
+ <Shortcut Action="itemWeld" KeySequence=""/>
+ <Shortcut Action="itemsUnWeld" KeySequence=""/>
+ <Shortcut Action="pageApplyMasterPage" KeySequence=""/>
+ <Shortcut Action="pageCopy" KeySequence=""/>
+ <Shortcut Action="pageCopyToMasterPage" KeySequence=""/>
+ <Shortcut Action="pageDelete" KeySequence=""/>
+ <Shortcut Action="pageImport" KeySequence=""/>
+ <Shortcut Action="pageInsert" KeySequence=""/>
+ <Shortcut Action="pageManageGuides" KeySequence=""/>
+ <Shortcut Action="pageManageProperties" KeySequence=""/>
+ <Shortcut Action="pageMove" KeySequence=""/>
+ <Shortcut Action="showMouseCoordinates" KeySequence=""/>
+ <Shortcut Action="specialToggleAllGuides" KeySequence="F11"/>
+ <Shortcut Action="specialToggleAllPalettes" KeySequence="F12"/>
+ <Shortcut Action="specialUnicodeSequenceBegin" KeySequence="Ctrl+Shift+U"/>
+ <Shortcut Action="stickyTools" KeySequence=""/>
+ <Shortcut Action="styleImageEffects" KeySequence="Ctrl+E"/>
+ <Shortcut Action="styleTabulators" KeySequence=""/>
+ <Shortcut Action="tableAdjustFrameToTable" KeySequence=""/>
+ <Shortcut Action="tableAdjustTableToFrame" KeySequence=""/>
+ <Shortcut Action="tableDeleteColumns" KeySequence=""/>
+ <Shortcut Action="tableDeleteRows" KeySequence=""/>
+ <Shortcut Action="tableDistributeColumnsEvenly" KeySequence=""/>
+ <Shortcut Action="tableDistributeRowsEvenly" KeySequence=""/>
+ <Shortcut Action="tableInsertColumns" KeySequence=""/>
+ <Shortcut Action="tableInsertRows" KeySequence=""/>
+ <Shortcut Action="tableMergeCells" KeySequence=""/>
+ <Shortcut Action="tableSetColumnWidths" KeySequence=""/>
+ <Shortcut Action="tableSetRowHeights" KeySequence=""/>
+ <Shortcut Action="tableSplitCells" KeySequence=""/>
+ <Shortcut Action="toolsActionHistory" KeySequence=""/>
+ <Shortcut Action="toolsAlignDistribute" KeySequence=""/>
+ <Shortcut Action="toolsBookmarks" KeySequence=""/>
+ <Shortcut Action="toolsContent" KeySequence="F3"/>
+ <Shortcut Action="toolsCopyProperties" KeySequence=""/>
+ <Shortcut Action="toolsDownloads" KeySequence=""/>
+ <Shortcut Action="toolsEditContents" KeySequence="E"/>
+ <Shortcut Action="toolsEditWithStoryEditor" KeySequence="Ctrl+T"/>
+ <Shortcut Action="toolsEyeDropper" KeySequence="Y"/>
+ <Shortcut Action="toolsInline" KeySequence=""/>
+ <Shortcut Action="toolsInsertArc" KeySequence=""/>
+ <Shortcut Action="toolsInsertBezier" KeySequence="B"/>
+ <Shortcut Action="toolsInsertCalligraphicLine" KeySequence=""/>
+ <Shortcut Action="toolsInsertFreehandLine" KeySequence="F"/>
+ <Shortcut Action="toolsInsertImageFrame" KeySequence="I"/>
+ <Shortcut Action="toolsInsertLine" KeySequence="L"/>
+ <Shortcut Action="toolsInsertPolygon" KeySequence="P"/>
+ <Shortcut Action="toolsInsertRenderFrame" KeySequence="D"/>
+ <Shortcut Action="toolsInsertShape" KeySequence="S"/>
+ <Shortcut Action="toolsInsertSpiral" KeySequence=""/>
+ <Shortcut Action="toolsInsertTable" KeySequence="A"/>
+ <Shortcut Action="toolsInsertTextFrame" KeySequence="T"/>
+ <Shortcut Action="toolsLayers" KeySequence="F6"/>
+ <Shortcut Action="toolsLinkTextFrame" KeySequence="N"/>
+ <Shortcut Action="toolsMeasurements" KeySequence=""/>
+ <Shortcut Action="toolsOutline" KeySequence=""/>
+ <Shortcut Action="toolsPDFAnnot3D" KeySequence=""/>
+ <Shortcut Action="toolsPDFAnnotLink" KeySequence=""/>
+ <Shortcut Action="toolsPDFAnnotText" KeySequence=""/>
+ <Shortcut Action="toolsPDFCheckBox" KeySequence=""/>
+ <Shortcut Action="toolsPDFComboBox" KeySequence=""/>
+ <Shortcut Action="toolsPDFListBox" KeySequence=""/>
+ <Shortcut Action="toolsPDFPushButton" KeySequence=""/>
+ <Shortcut Action="toolsPDFRadioButton" KeySequence=""/>
+ <Shortcut Action="toolsPDFTextField" KeySequence=""/>
+ <Shortcut Action="toolsPages" KeySequence=""/>
+ <Shortcut Action="toolsPreflightVerifier" KeySequence=""/>
+ <Shortcut Action="toolsProperties" KeySequence="F2"/>
+ <Shortcut Action="toolsResources" KeySequence=""/>
+ <Shortcut Action="toolsRotate" KeySequence="R"/>
+ <Shortcut Action="toolsScrapbook" KeySequence=""/>
+ <Shortcut Action="toolsSelect" KeySequence="C"/>
+ <Shortcut Action="toolsSymbols" KeySequence=""/>
+ <Shortcut Action="toolsToolbarPDF" KeySequence=""/>
+ <Shortcut Action="toolsToolbarTools" KeySequence=""/>
+ <Shortcut Action="toolsToolbarView" KeySequence=""/>
+ <Shortcut Action="toolsUnlinkTextFrame" KeySequence="U"/>
+ <Shortcut Action="toolsUnlinkTextFrameAndCutText" KeySequence=""/>
+ <Shortcut Action="toolsZoom" KeySequence="Z"/>
+ <Shortcut Action="toolsZoomIn" KeySequence="Ctrl++"/>
+ <Shortcut Action="toolsZoomOut" KeySequence="Ctrl+-"/>
+ <Shortcut Action="typeEffectAllCaps" KeySequence=""/>
+ <Shortcut Action="typeEffectNormal" KeySequence=""/>
+ <Shortcut Action="typeEffectOutline" KeySequence=""/>
+ <Shortcut Action="typeEffectShadow" KeySequence=""/>
+ <Shortcut Action="typeEffectSmallCaps" KeySequence=""/>
+ <Shortcut Action="typeEffectStrikeThrough" KeySequence=""/>
+ <Shortcut Action="typeEffectSubscript" KeySequence=""/>
+ <Shortcut Action="typeEffectSuperscript" KeySequence=""/>
+ <Shortcut Action="typeEffectUnderline" KeySequence=""/>
+ <Shortcut Action="typeEffectUnderlineWords" KeySequence=""/>
+ <Shortcut Action="unicodeBullet" KeySequence=""/>
+ <Shortcut Action="unicodeColumnBreak" KeySequence="Ctrl+Shift+Return"/>
+ <Shortcut Action="unicodeCopyRight" KeySequence=""/>
+ <Shortcut Action="unicodeDashEm" KeySequence=""/>
+ <Shortcut Action="unicodeDashEn" KeySequence=""/>
+ <Shortcut Action="unicodeDashFigure" KeySequence=""/>
+ <Shortcut Action="unicodeDashQuotation" KeySequence=""/>
+ <Shortcut Action="unicodeFrameBreak" KeySequence="Ctrl+Return"/>
+ <Shortcut Action="unicodeLigature_ff" KeySequence=""/>
+ <Shortcut Action="unicodeLigature_ffi" KeySequence=""/>
+ <Shortcut Action="unicodeLigature_ffl" KeySequence=""/>
+ <Shortcut Action="unicodeLigature_fi" KeySequence=""/>
+ <Shortcut Action="unicodeLigature_fl" KeySequence=""/>
+ <Shortcut Action="unicodeLigature_ft" KeySequence=""/>
+ <Shortcut Action="unicodeLigature_st" KeySequence=""/>
+ <Shortcut Action="unicodeMidpoint" KeySequence=""/>
+ <Shortcut Action="unicodeNarrowNoBreakSpace" KeySequence="Ctrl+Alt+Space"/>
+ <Shortcut Action="unicodeNewLine" KeySequence="Shift+Return"/>
+ <Shortcut Action="unicodeNonBreakingHyphen" KeySequence="Ctrl+Alt+-"/>
+ <Shortcut Action="unicodeNonBreakingSpace" KeySequence="Ctrl+Space"/>
+ <Shortcut Action="unicodePageCount" KeySequence=""/>
+ <Shortcut Action="unicodePageNumber" KeySequence="Ctrl+Alt+Shift+P"/>
+ <Shortcut Action="unicodeQuoteApostrophe" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteCJKDoubleLeft" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteCJKDoubleRight" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteCJKSingleLeft" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteCJKSingleRight" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteDoubleLeft" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteDoubleLeftGuillemet" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteDoubleReversed" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteDoubleRight" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteDoubleRightGuillemet" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteLowDoubleComma" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteLowSingleComma" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteSingleLeft" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteSingleLeftGuillemet" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteSingleReversed" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteSingleRight" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteSingleRightGuillemet" KeySequence=""/>
+ <Shortcut Action="unicodeQuoteStraight" KeySequence=""/>
+ <Shortcut Action="unicodeRegdTM" KeySequence=""/>
+ <Shortcut Action="unicodeSoftHyphen" KeySequence="Ctrl+Shift+-"/>
+ <Shortcut Action="unicodeSolidus" KeySequence=""/>
+ <Shortcut Action="unicodeSpaceEM" KeySequence=""/>
+ <Shortcut Action="unicodeSpaceEN" KeySequence=""/>
+ <Shortcut Action="unicodeSpaceHair" KeySequence=""/>
+ <Shortcut Action="unicodeSpaceMid" KeySequence=""/>
+ <Shortcut Action="unicodeSpaceThick" KeySequence=""/>
+ <Shortcut Action="unicodeSpaceThin" KeySequence=""/>
+ <Shortcut Action="unicodeTM" KeySequence=""/>
+ <Shortcut Action="unicodeZWJ" KeySequence=""/>
+ <Shortcut Action="unicodeZWNJ" KeySequence=""/>
+ <Shortcut Action="unicodeZerowidthNonBreakingSpace" KeySequence=""/>
+ <Shortcut Action="unicodeZerowidthSpace" KeySequence=""/>
+ <Shortcut Action="viewEditInPreview" KeySequence=""/>
+ <Shortcut Action="viewFit100" KeySequence="Ctrl+1"/>
+ <Shortcut Action="viewFit200" KeySequence=""/>
+ <Shortcut Action="viewFit400" KeySequence=""/>
+ <Shortcut Action="viewFit50" KeySequence=""/>
+ <Shortcut Action="viewFit75" KeySequence=""/>
+ <Shortcut Action="viewFitInWindow" KeySequence="Ctrl+0"/>
+ <Shortcut Action="viewFitWidth" KeySequence=""/>
+ <Shortcut Action="viewPreviewMode" KeySequence="Ctrl+Alt+P"/>
+ <Shortcut Action="viewRulerMode" KeySequence=""/>
+ <Shortcut Action="viewShowBaseline" KeySequence=""/>
+ <Shortcut Action="viewShowBleeds" KeySequence=""/>
+ <Shortcut Action="viewShowColumnBorders" KeySequence=""/>
+ <Shortcut Action="viewShowContextMenu" KeySequence="Menu"/>
+ <Shortcut Action="viewShowFrames" KeySequence=""/>
+ <Shortcut Action="viewShowGrid" KeySequence=""/>
+ <Shortcut Action="viewShowGuides" KeySequence=""/>
+ <Shortcut Action="viewShowImages" KeySequence=""/>
+ <Shortcut Action="viewShowLayerMarkers" KeySequence=""/>
+ <Shortcut Action="viewShowMargins" KeySequence=""/>
+ <Shortcut Action="viewShowRulers" KeySequence="Ctrl+Shift+R"/>
+ <Shortcut Action="viewShowTextChain" KeySequence=""/>
+ <Shortcut Action="viewShowTextControls" KeySequence=""/>
+ <Shortcut Action="viewSnapToElements" KeySequence=""/>
+ <Shortcut Action="viewSnapToGrid" KeySequence=""/>
+ <Shortcut Action="viewSnapToGuides" KeySequence=""/>
+ <Shortcut Action="viewToggleCM" KeySequence=""/>
+ <Shortcut Action="viewToggleCMS" KeySequence=""/>
+ <Shortcut Action="windowsCascade" KeySequence=""/>
+ <Shortcut Action="windowsTile" KeySequence=""/>
+ <DefaultColorSet Name="/usr/share/scribus/swatches/Scribus Basic"/>
+ <PDF CropMarks="0" CompressionMethod="0" RegistrationMarks="0" BleedMarks="0" DisplayFullscreen="0" InfoString="" fitWindow="0" ImageProfile="" BleedRight="0.000" ColorMarks="0" Binding="0" MarkOffset="0" UseProfiles2="0" BleedTop="0.000" DoClip="0" PageLayout="0" hideMenuBar="0" UseLayers="0" Grayscale="0" RecalcPic="0" RotateDeg="0" DisplayLayers="0" Permissions="-4" BleedBottom="0.000" Intent="0" DisplayBookmarks="0" DisplayThumbs="0" EmbedPDF="0" SolidProfile="" Intent2="0" DocInfoMarks="0" UseSpotColors="1" Resolution="300" Quality="0" openAfterExport="0" PresentMode="0" MarkLength="20" PrintProfile="" DoMultiFile="0" OpenAction="" BleedLeft="0.000" PassUser="" UseLpi="0" PicRes="300" MirrorPagesHorizontal="0" Thumbnails="0" Compress="1" UseProfiles="0" RGBMode="1" hideToolBar="0" Version="14" UseDocBleeds="1" ImagePr="0" Encrypt="0" PassOwner="" MirrorPagesVertical="0" Articles="0" Bookmarks="0" FontEmbedding="0"/>
+ <DefaultItemAttributes/>
+ <TablesOfContents/>
+ <ImageCache Enabled="0" CompressionLevel="1" MaximumCacheSizeMiB="1000" MaximumCacheEntries="1000"/>
+ <ActivePageSizes Names="A3,A4,A5,A6,Letter"/>
+</SCRIBUSRC>

@@ -1,0 +1,16 @@
+{
+  "id": "gdal",
+  "name": "GDAL",
+  "summary": "Command-line tools that convert and inspect map data formats.",
+  "category": "Maps and GIS",
+  "version": "3.10.3",
+  "size_mb": 146,
+  "licence": "MIT",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "GDAL", "command": "gdalinfo", "check": "gdalinfo --version", "about": "gdalinfo, gdal_translate, ogr2ogr and more"}
+  ]
+}

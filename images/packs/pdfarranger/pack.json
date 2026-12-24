@@ -1,0 +1,16 @@
+{
+  "id": "pdfarranger",
+  "name": "PDF Arranger",
+  "summary": "Merges, splits, rotates and reorders PDF pages.",
+  "category": "Office and documents",
+  "version": "1.11.1",
+  "size_mb": 20,
+  "licence": "GPL-3.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "PDF Arranger", "command": "pdfarranger", "window": "PDF Arranger|pdfarranger", "about": "merge and split PDFs"}
+  ]
+}

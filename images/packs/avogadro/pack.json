@@ -1,0 +1,16 @@
+{
+  "id": "avogadro",
+  "name": "Avogadro",
+  "summary": "Builds and views molecules in 3D.",
+  "category": "Chemistry and astronomy",
+  "version": "2.1.0",
+  "size_mb": 267,
+  "licence": "BSD-3-Clause",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Avogadro", "command": "avogadro2", "window": "Avogadro", "about": "molecule editor"}
+  ]
+}

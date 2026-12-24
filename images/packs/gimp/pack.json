@@ -1,0 +1,17 @@
+{
+  "id": "gimp",
+  "name": "GIMP",
+  "summary": "An image editor for photo retouching, cut-outs and graphics.",
+  "category": "Graphics and photo",
+  "version": "3.2.8",
+  "size_mb": 835,
+  "licence": "GPL-3.0-or-later",
+  "source": "download.gimp.org",
+  "recommended": true,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "GIMP", "command": "gimp", "window": "GIMP|GNU Image", "about": "image editing"},
+    {"name": "GIMP without its window", "command": "gimp-console", "check": "gimp-console --version", "about": "GIMP scripts (Script-Fu) from a terminal"}
+  ]
+}

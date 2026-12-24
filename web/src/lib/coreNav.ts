@@ -1,0 +1,29 @@
+import type { NavItem, WebAddon } from '../addon/types.ts'
+
+// The core pages in the app bar (App.tsx routes them). Callers translate the labels with t().
+export const CORE_NAV: readonly NavItem[] = [
+  { to: '/', label: 'Home' },
+  { to: '/connect', label: 'Connect' },
+  { to: '/account', label: 'Account' },
+]
+
+// Pages only the open edition has. The core holds them, and they show when the add-on lists them: the open
+// edition's add-on (addon/none.ts) does, the hosted one does not.
+export const OPEN_NAV: readonly NavItem[] = [
+  { to: '/more-computers', label: 'More computers' },
+  { to: '/programs', label: 'Programs' },
+]
+
+// Open-edition pages that only work on the PC that runs ScrutifAI: they ask that PC to do the work (Programs sets up
+// the programs of its computers). Opened from anywhere else they are no page and have no entry in the app bar.
+export const PC_ONLY: readonly string[] = ['/programs']
+const shownHere = (to: string, onThisPc: boolean) => onThisPc || !PC_ONLY.includes(to)
+
+export function isOpenPage(addon: WebAddon, path: string, onThisPc = true): boolean {
+  return OPEN_NAV.some((n) => n.to === path) && (addon.nav ?? []).some((n) => n.to === path) && shownHere(path, onThisPc)
+}
+
+// The app bar's entries: the core pages, then the add-on's.
+export function navItems(addon: WebAddon, onThisPc = true): NavItem[] {
+  return [...CORE_NAV, ...(addon.nav ?? []).filter((n) => shownHere(n.to, onThisPc))]
+}

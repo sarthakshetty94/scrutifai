@@ -1,0 +1,16 @@
+{
+  "id": "inkscape",
+  "name": "Inkscape",
+  "summary": "A vector drawing program for logos, diagrams and SVG files.",
+  "category": "Graphics and photo",
+  "version": "1.4",
+  "size_mb": 95,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": true,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Inkscape", "command": "inkscape", "window": "Inkscape", "about": "vector drawing, SVG", "check": "inkscape --version"}
+  ]
+}

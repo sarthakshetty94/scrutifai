@@ -1,0 +1,16 @@
+{
+  "id": "jmol",
+  "name": "Jmol",
+  "summary": "A viewer for chemical structures in 3D (Java).",
+  "category": "Chemistry and astronomy",
+  "version": "16.5.7",
+  "size_mb": 278,
+  "licence": "LGPL-2.1-or-later",
+  "source": "downloads.sourceforge.net",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Jmol", "command": "jmol", "window": "Jmol", "about": "molecule viewer"}
+  ]
+}

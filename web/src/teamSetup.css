@@ -1,0 +1,24 @@
+/* The team's Set-up panel (components/team/SetupPanel.tsx, 2026-12-21-team-autostart-design.md S4) and auto start notes */
+.team-setup { position: relative; display: flex; align-items: center; gap: 8px; }
+.team-setup-open { padding: 6px 12px; border-radius: 8px; font-size: 13px; }
+.team-setup-open.is-auto { border-color: rgba(61, 220, 132, 0.5); color: #9df0bf; }
+.team-setup-done { color: var(--tp-muted); font-size: 12px; white-space: nowrap; }
+.team-setup-panel {
+  position: absolute; top: calc(100% + 8px); inset-inline-end: 0; z-index: 30; width: 340px; max-width: 90vw;
+  padding: 16px; border: 1px solid var(--tp-line-2); border-radius: 12px; background: var(--tp-card);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45); display: flex; flex-direction: column; gap: 12px;
+}
+.team-setup-panel h2 { margin: 0; font-size: 16px; }
+.team-setup-help { margin: 0; color: var(--tp-muted); font-size: 12px; line-height: 1.45; }
+.team-setup-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.team-setup-count { display: flex; flex-direction: column; gap: 4px; color: var(--tp-muted); font-size: 12px; font-weight: 600; }
+.team-setup-count select { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--tp-line-2); background: var(--tp-bg); color: var(--tp-ink); font-size: 14px; }
+.team-setup-switch { margin-inline-start: 0; }
+.team-setup-models { margin: 0; padding: 8px 12px; border: 1px solid var(--tp-line); border-radius: 8px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; }
+.team-setup-models legend { padding: 0 4px; color: var(--tp-muted); font-size: 12px; font-weight: 600; }
+.team-setup-models label { display: flex; align-items: center; gap: 8px; }
+.team-setup-size { margin: 0; font-weight: 600; font-size: 13px; }
+.team-setup-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.team-setup-actions button { padding: 6px 14px; border-radius: 8px; }
+.team-proposal-auto { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: rgba(245, 185, 66, 0.1); color: var(--tp-amber); font-size: 12px; line-height: 1.45; }
+.team-badge.is-auto { background: rgba(61, 220, 132, 0.15); color: #9df0bf; }

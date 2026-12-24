@@ -1,0 +1,16 @@
+{
+  "id": "kdenlive",
+  "name": "Kdenlive",
+  "summary": "A video editor with a multi-track timeline, titles and effects.",
+  "category": "Video, audio and animation",
+  "version": "26.08.3",
+  "size_mb": 733,
+  "licence": "GPL-3.0-or-later",
+  "source": "download.kde.org",
+  "recommended": true,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Kdenlive", "command": "kdenlive", "window": "Kdenlive", "about": "video editing"}
+  ]
+}

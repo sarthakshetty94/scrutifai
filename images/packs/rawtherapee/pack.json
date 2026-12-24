@@ -1,0 +1,16 @@
+{
+  "id": "rawtherapee",
+  "name": "RawTherapee",
+  "summary": "A raw photo processor.",
+  "category": "Graphics and photo",
+  "version": "5.13",
+  "size_mb": 283,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "RawTherapee", "command": "rawtherapee", "window": "RawTherapee", "about": "raw photo processing"}
+  ]
+}

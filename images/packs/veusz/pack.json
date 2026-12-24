@@ -1,0 +1,16 @@
+{
+  "id": "veusz",
+  "name": "Veusz",
+  "summary": "Makes publication-ready scientific plots.",
+  "category": "Maths, statistics and data",
+  "version": "4.2.1",
+  "size_mb": 217,
+  "licence": "GPL-2.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Veusz", "command": "veusz", "window": "Veusz", "about": "scientific plots"}
+  ]
+}

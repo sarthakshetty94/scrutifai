@@ -1,0 +1,17 @@
+{
+  "name": "scrutifai",
+  "owner": {
+    "name": "ScrutifAI",
+    "url": "https://scrutifai.com"
+  },
+  "metadata": {
+    "description": "ScrutifAI computers and teams for Claude Code"
+  },
+  "plugins": [
+    {
+      "name": "scrutifai",
+      "source": "./",
+      "description": "ScrutifAI computers and teams for Claude Code"
+    }
+  ]
+}

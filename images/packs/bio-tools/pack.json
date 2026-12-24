@@ -1,0 +1,23 @@
+{
+  "id": "bio-tools",
+  "name": "Biology tools",
+  "summary": "Sequence alignment and evolutionary trees: MAFFT, MUSCLE, Clustal Omega, IQ-TREE, PhyML, SeaView, Jalview and Biopython.",
+  "category": "Biology",
+  "version": "2026.12",
+  "size_mb": 605,
+  "licence": "BSD-3-Clause (MAFFT, Biopython), GPL-3.0 (MUSCLE, SeaView, Jalview, PhyML), GPL-2.0 (Clustal Omega, IQ-TREE)",
+  "source": "mafft.cbrc.jp, github.com, doua.prabi.fr, jalview.org, Debian 13, pypi.org",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "MAFFT", "command": "mafft", "check": "mafft --version", "about": "sequence alignment"},
+    {"name": "MUSCLE", "command": "muscle", "check": "muscle -version", "about": "sequence alignment"},
+    {"name": "Clustal Omega", "command": "clustalo", "check": "clustalo --version", "about": "sequence alignment"},
+    {"name": "IQ-TREE", "command": "iqtree3", "check": "iqtree3 --version", "about": "evolutionary trees"},
+    {"name": "PhyML", "command": "phyml", "check": "phyml --version", "about": "evolutionary trees"},
+    {"name": "SeaView", "command": "seaview", "window": "seaview", "about": "alignment and tree editor"},
+    {"name": "Jalview", "command": "jalview", "window": "Jalview", "about": "alignment viewer"},
+    {"name": "Biopython", "command": "python3", "check": "python3 -c 'import Bio'", "about": "import Bio"}
+  ]
+}

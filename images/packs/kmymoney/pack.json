@@ -1,0 +1,16 @@
+{
+  "id": "kmymoney",
+  "name": "KMyMoney",
+  "summary": "A personal finance manager.",
+  "category": "Business and planning",
+  "version": "5.1.3",
+  "size_mb": 359,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "KMyMoney", "command": "kmymoney", "window": "KMyMoney", "about": "personal finance"}
+  ]
+}

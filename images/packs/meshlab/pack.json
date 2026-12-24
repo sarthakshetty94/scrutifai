@@ -1,0 +1,16 @@
+{
+  "id": "meshlab",
+  "name": "MeshLab",
+  "summary": "Cleans, repairs and converts 3D triangle meshes.",
+  "category": "Simulation and 3D printing",
+  "version": "2025.07",
+  "size_mb": 218,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "MeshLab", "command": "meshlab", "window": "MeshLab", "about": "3D mesh editing"}
+  ]
+}

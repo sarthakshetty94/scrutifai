@@ -1,0 +1,16 @@
+{
+  "id": "openscad",
+  "name": "OpenSCAD",
+  "summary": "A 3D modeller where the shape is written as a short script.",
+  "category": "2D and 3D CAD",
+  "version": "2021.01",
+  "size_mb": 60,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "OpenSCAD", "command": "openscad", "window": "OpenSCAD", "about": "3D models from code", "check": "openscad --version"}
+  ]
+}

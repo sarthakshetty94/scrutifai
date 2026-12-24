@@ -1,0 +1,16 @@
+{
+  "id": "latex",
+  "name": "TeX Live (LaTeX)",
+  "summary": "The LaTeX typesetting system for papers, theses and books.",
+  "category": "Office and documents",
+  "version": "2024.20250309",
+  "size_mb": 138,
+  "licence": "LPPL-1.3c and others (free)",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "LaTeX", "command": "pdflatex", "check": "pdflatex --version", "about": "pdflatex, with the recommended packages"}
+  ]
+}

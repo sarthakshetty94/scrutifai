@@ -1,0 +1,16 @@
+{
+  "id": "firefox",
+  "name": "Firefox",
+  "summary": "The Firefox web browser, as a second browser beside Chromium.",
+  "category": "Web and code",
+  "version": "162.0.2",
+  "size_mb": 332,
+  "licence": "MPL-2.0",
+  "source": "packages.mozilla.org (Mozilla's own Debian repository)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Firefox", "command": "firefox", "window": "Firefox", "about": "web browser"}
+  ]
+}

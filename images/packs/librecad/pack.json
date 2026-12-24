@@ -1,0 +1,16 @@
+{
+  "id": "librecad",
+  "name": "LibreCAD",
+  "summary": "A 2D CAD program for technical drawings and floor plans (DXF).",
+  "category": "2D and 3D CAD",
+  "version": "2.2.1.6",
+  "size_mb": 315,
+  "licence": "GPL-2.0-only",
+  "source": "github.com",
+  "recommended": true,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "LibreCAD", "command": "librecad", "window": "LibreCAD|^Welcome$", "about": "2D drafting, DXF"}
+  ]
+}

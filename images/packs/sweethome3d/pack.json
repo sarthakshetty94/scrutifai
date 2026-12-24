@@ -1,0 +1,16 @@
+{
+  "id": "sweethome3d",
+  "name": "Sweet Home 3D",
+  "summary": "An interior design app for floor plans and furniture layouts.",
+  "category": "3D, rendering and BIM",
+  "version": "7.5",
+  "size_mb": 249,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Sweet Home 3D", "command": "sweethome3d", "window": "Sweet Home 3D", "about": "interior design"}
+  ]
+}

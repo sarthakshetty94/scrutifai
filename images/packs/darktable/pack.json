@@ -1,0 +1,16 @@
+{
+  "id": "darktable",
+  "name": "darktable",
+  "summary": "A raw photo developer and photo workflow tool.",
+  "category": "Graphics and photo",
+  "version": "5.6.2",
+  "size_mb": 626,
+  "licence": "GPL-3.0-or-later",
+  "source": "github.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "darktable", "command": "darktable", "window": "darktable", "about": "raw photo editing"}
+  ]
+}

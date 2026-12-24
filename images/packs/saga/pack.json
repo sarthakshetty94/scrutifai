@@ -1,0 +1,16 @@
+{
+  "id": "saga",
+  "name": "SAGA GIS",
+  "summary": "A GIS for terrain analysis and geoscientific processing.",
+  "category": "Maps and GIS",
+  "version": "9.8.0",
+  "size_mb": 149,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "SAGA GIS", "command": "saga_gui", "window": "SAGA", "about": "terrain analysis", "check": "saga_cmd --version"}
+  ]
+}

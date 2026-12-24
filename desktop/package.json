@@ -1,0 +1,62 @@
+{
+  "name": "scrutifai-desktop",
+  "productName": "ScrutifAI",
+  "version": "0.2.0",
+  "description": "ScrutifAI on this PC as a desktop app: its own window, icon and installer.",
+  "private": true,
+  "main": "src/main.js",
+  "author": "ScrutifAI",
+  "license": "MIT",
+  "scripts": {
+    "resources": "node scripts/prepare-resources.mjs",
+    "start": "electron .",
+    "test": "node --test \"test/**/*.test.js\"",
+    "dist": "node scripts/prepare-resources.mjs && node scripts/build-installer.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "com.scrutifai.desktop",
+    "productName": "ScrutifAI",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "afterPack": "scripts/after-pack.cjs",
+    "electronDist": "node_modules/electron/dist",
+    "electronFuses": {
+      "runAsNode": false,
+      "enableNodeOptionsEnvironmentVariable": false,
+      "enableNodeCliInspectArguments": false,
+      "onlyLoadAppFromAsar": true,
+      "enableEmbeddedAsarIntegrityValidation": true,
+      "enableCookieEncryption": true
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "../cli/assets/scrutifai.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "ScrutifAI",
+      "artifactName": "ScrutifAI Setup ${version}.${ext}",
+      "packElevateHelper": false,
+      "include": "build/installer.nsh"
+    }
+  }
+}

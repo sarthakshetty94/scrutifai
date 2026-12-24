@@ -1,0 +1,12 @@
+.venv
+__pycache__
+node_modules
+web/dist
+deploy/host/certs/
+.env
+data/
+.superpowers/
+images/linux-desktop-v1/proxy-ca.crt
+deploy/proto/certs/
+.gstack/
+deploy/open/certs/

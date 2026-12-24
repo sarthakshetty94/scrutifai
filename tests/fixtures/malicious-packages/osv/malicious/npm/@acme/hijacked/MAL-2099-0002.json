@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.5.0",
+  "id": "MAL-2099-0002",
+  "summary": "Malicious code in @acme/hijacked",
+  "affected": [
+    {
+      "package": {
+        "ecosystem": "npm",
+        "name": "@acme/hijacked"
+      },
+      "versions": [
+        "2.0.1"
+      ]
+    }
+  ]
+}

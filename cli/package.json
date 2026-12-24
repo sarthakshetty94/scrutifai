@@ -1,0 +1,31 @@
+{
+  "name": "scrutifai",
+  "version": "0.2.0",
+  "description": "Give your AI agent its own computers. Connect Claude Code, Codex, Gemini CLI, Cursor and more to ScrutifAI, and run a team of agents.",
+  "type": "module",
+  "bin": {
+    "scrutifai": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "prompts",
+    "integrations",
+    "compose",
+    "assets",
+    "images"
+  ],
+  "engines": {
+    "node": ">=20.3"
+  },
+  "scripts": {
+    "build": "node scripts/clean.mjs && tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "test": "node scripts/copy-assets.mjs && node --test --test-force-exit --test-timeout=180000 \"test/**/*.test.ts\"",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepack": "npm run build && node scripts/copy-assets.mjs --need-programs"
+  },
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^20.19.43",
+    "typescript": "~5.9.3"
+  }
+}

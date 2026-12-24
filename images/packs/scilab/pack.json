@@ -1,0 +1,16 @@
+{
+  "id": "scilab",
+  "name": "Scilab",
+  "summary": "A numerical computing environment, with Xcos for block diagrams.",
+  "category": "Maths, statistics and data",
+  "version": "2027.0.0",
+  "size_mb": 1911,
+  "licence": "GPL-2.0-only",
+  "source": "oos.eu-west-2.outscale.com",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Scilab", "command": "scilab", "window": "Scilab", "about": "numerical computing"}
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "id": "vym",
+  "name": "VYM",
+  "summary": "A mind-mapping tool (View Your Mind).",
+  "category": "Business and planning",
+  "version": "2.9.31",
+  "size_mb": 48,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "VYM", "command": "vym", "window": "VYM", "about": "mind maps"}
+  ]
+}

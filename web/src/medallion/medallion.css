@@ -1,0 +1,87 @@
+.med {
+  --med-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  width: 100%;
+  aspect-ratio: 1;
+  display: block;
+}
+/* spin lives on the outer ring group, enter/leave animations on the inner layer */
+.med-ring {
+  transform-origin: 0 0;
+  animation: med-spin linear infinite;
+  animation-play-state: paused;
+}
+.med-ring.med-rev {
+  animation-direction: reverse;
+}
+.med.med-spinning .med-ring {
+  animation-play-state: running;
+}
+.med-layer {
+  transform-origin: 0 0;
+}
+.med-layer.med-in {
+  animation: med-bloom 0.7s var(--med-ease) both;
+}
+.med-layer.med-in > * {
+  animation: med-pop 0.45s var(--med-ease) both;
+}
+.med-layer.med-out {
+  animation: med-wilt 0.35s ease-in both;
+}
+@keyframes med-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes med-bloom {
+  from {
+    transform: scale(0.55) rotate(-40deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes med-pop {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes med-wilt {
+  to {
+    transform: scale(1.15) rotate(25deg);
+    opacity: 0;
+  }
+}
+@keyframes med-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes med-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+/* No spin, no twist: swaps become a plain 200 ms fade. */
+@media (prefers-reduced-motion: reduce) {
+  .med-ring {
+    animation: none;
+  }
+  .med-layer.med-in {
+    animation: med-fade-in 0.2s linear both;
+  }
+  .med-layer.med-in > * {
+    animation: none;
+  }
+  .med-layer.med-out {
+    animation: med-fade-out 0.2s linear both;
+  }
+}

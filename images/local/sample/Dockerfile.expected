@@ -1,0 +1,38 @@
+# ScrutifAI made this file for this PC's own desktop image. It is written again at every build.
+FROM scrutifai-desktop-base:dev
+# This PC's own proxy certificate, public part only (proxy-ca.crt in the build folder). The private key never
+# enters an image: a file that holds one stops the build here.
+#   system store        curl, git, Python, and Java when a pack installs it (update-ca-certificates)
+#   Chromium            the certificate database in the home skeleton (certutil)
+#   Node                NODE_EXTRA_CA_CERTS
+#   Firefox             its pack's policy file names the same path
+USER root
+COPY proxy-ca.crt /usr/local/share/ca-certificates/scrutifai-egress.crt
+RUN ! grep -q "PRIVATE KEY" /usr/local/share/ca-certificates/scrutifai-egress.crt \
+    && openssl x509 -in /usr/local/share/ca-certificates/scrutifai-egress.crt -noout \
+    && chmod 644 /usr/local/share/ca-certificates/scrutifai-egress.crt \
+    && update-ca-certificates \
+    && certutil -d sql:/opt/desk/home-skel/.pki/nssdb -A -t "C,," -n scrutifai-egress \
+        -i /usr/local/share/ca-certificates/scrutifai-egress.crt \
+    && certutil -d sql:/opt/desk/home-skel/.pki/nssdb -L -n scrutifai-egress > /dev/null \
+    && chmod -R a+rX /opt/desk/home-skel/.pki
+ENV NODE_EXTRA_CA_CERTS=/usr/local/share/ca-certificates/scrutifai-egress.crt
+# pack: blender
+RUN --mount=type=bind,source=packs/lib.sh,target=/packs/lib.sh --mount=type=bind,source=packs/blender,target=/packs/blender --mount=type=cache,target=/cache bash /packs/blender/install.sh
+# pack: gimp
+RUN --mount=type=bind,source=packs/lib.sh,target=/packs/lib.sh --mount=type=bind,source=packs/gimp,target=/packs/gimp --mount=type=cache,target=/cache bash /packs/gimp/install.sh
+# pack: audacity
+RUN --mount=type=bind,source=packs/lib.sh,target=/packs/lib.sh --mount=type=bind,source=packs/audacity,target=/packs/audacity --mount=type=cache,target=/cache bash /packs/audacity/install.sh
+# pack: bonsai
+RUN --mount=type=bind,source=packs/lib.sh,target=/packs/lib.sh --mount=type=bind,source=packs/bonsai,target=/packs/bonsai --mount=type=cache,target=/cache bash /packs/bonsai/install.sh
+# what this computer has
+RUN --mount=type=bind,source=packs/finish.sh,target=/packs/finish.sh bash /packs/finish.sh blender gimp audacity bonsai
+# Set last: the steps above download through the normal network, a running computer only through its proxy.
+ENV HTTP_PROXY=http://scrutifai-egress:8080 \
+    HTTPS_PROXY=http://scrutifai-egress:8080 \
+    http_proxy=http://scrutifai-egress:8080 \
+    https_proxy=http://scrutifai-egress:8080 \
+    NO_PROXY=localhost,127.0.0.1,::1 \
+    no_proxy=localhost,127.0.0.1,::1
+USER agent
+WORKDIR /home/agent

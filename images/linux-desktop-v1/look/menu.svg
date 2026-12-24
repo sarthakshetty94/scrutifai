@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="64" height="64" viewBox="46 8 108 108">
+  <defs><g id="win"><rect x="66" y="30" width="68" height="62" rx="7" fill="#ffffff" stroke="currentColor" stroke-width="5"/><path d="M69 47 H131" stroke="currentColor" stroke-width="4"/><circle cx="79" cy="39" r="2.6" fill="currentColor"/><circle cx="88" cy="39" r="2.6" fill="currentColor"/><circle cx="97" cy="39" r="2.6" fill="currentColor"/></g></defs>
+  <g transform="rotate(-14 100 128)" color="#8fb0f0"><use xlink:href="#win"/></g>
+  <g transform="rotate(14 100 128)" color="#8fb0f0"><use xlink:href="#win"/></g>
+  <g color="#3f6fd8"><use xlink:href="#win"/><path transform="translate(92 56)" d="M0 0 L0 20 L5 15 L8 22 L11.5 20.5 L8.5 13.8 L15 13.5 Z" fill="#3FCB94"/></g>
+</svg>

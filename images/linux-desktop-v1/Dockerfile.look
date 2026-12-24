@@ -1,0 +1,20 @@
+# The desktop look layer alone, on top of an image that is already built, so the 55 GB of app layers are not rebuilt:
+#   docker build -f images/linux-desktop-v1/Dockerfile.look -t scrutifai-desktop:<new tag> images/linux-desktop-v1
+# It downloads nothing. The RUN line is the look layer of Dockerfile: keep the two the same.
+ARG BASE=scrutifai-desktop:v1
+FROM ${BASE}
+USER root
+# COPY, not RUN --mount: the server's Docker has only the legacy builder (no BuildKit), which has no --mount.
+COPY look /look
+RUN mkdir -p /usr/share/themes /usr/share/backgrounds/scrutifai /opt/desk/home-skel/.config \
+    && rm -rf /usr/share/themes/ScrutifAI-Light \
+    && cp -r /look/themes/ScrutifAI-Light /usr/share/themes/ScrutifAI-Light \
+    && cp /look/wallpaper.png /look/menu.svg /usr/share/backgrounds/scrutifai/ \
+    && cp -r /look/home/.config/. /opt/desk/home-skel/.config/ \
+    && for d in /usr/share/themes/ScrutifAI-Light /usr/share/backgrounds/scrutifai \
+        /opt/desk/home-skel/.config/xfce4 /opt/desk/home-skel/.config/gtk-3.0; do \
+        find "$d" -type d -exec chmod 755 {} + && find "$d" -type f -exec chmod 644 {} + || exit 1; done \
+    && test -f /usr/share/themes/ScrutifAI-Light/xfwm4/themerc \
+    && ! grep -rq /home/agent /opt/desk/home-skel/.config/xfce4 /opt/desk/home-skel/.config/gtk-3.0 \
+    && rm -rf /look
+USER agent

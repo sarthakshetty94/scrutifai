@@ -1,0 +1,16 @@
+{
+  "id": "vscode",
+  "name": "Visual Studio Code",
+  "summary": "Microsoft's code editor.",
+  "category": "Web and code",
+  "version": "1.151.1",
+  "size_mb": 966,
+  "licence": "Microsoft Software License (free of charge, not open source)",
+  "source": "packages.microsoft.com (Microsoft's own Debian repository)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "Visual Studio Code", "command": "code", "window": "Visual Studio Code", "about": "code editor", "check": "code --version"}
+  ]
+}

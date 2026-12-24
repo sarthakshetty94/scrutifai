@@ -1,0 +1,16 @@
+{
+  "id": "pymol",
+  "name": "PyMOL",
+  "summary": "A molecular viewer for proteins and other 3D structures.",
+  "category": "Chemistry and astronomy",
+  "version": "3.1.0",
+  "size_mb": 165,
+  "licence": "PyMOL (BSD-like)",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "PyMOL", "command": "pymol", "window": "PyMOL", "about": "molecular viewer", "check": "pymol -cq"}
+  ]
+}

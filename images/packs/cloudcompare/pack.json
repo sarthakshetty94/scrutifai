@@ -1,0 +1,16 @@
+{
+  "id": "cloudcompare",
+  "name": "CloudCompare",
+  "summary": "A viewer and editor for 3D point clouds and laser scans.",
+  "category": "Simulation and 3D printing",
+  "version": "2.13.2",
+  "size_mb": 50,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "CloudCompare", "command": "CloudCompare", "window": "CloudCompare", "about": "point clouds"}
+  ]
+}

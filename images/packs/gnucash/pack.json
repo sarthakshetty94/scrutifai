@@ -1,0 +1,16 @@
+{
+  "id": "gnucash",
+  "name": "GnuCash",
+  "summary": "Double-entry accounting for people and small businesses.",
+  "category": "Business and planning",
+  "version": "5.10",
+  "size_mb": 321,
+  "licence": "GPL-2.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": false,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "GnuCash", "command": "gnucash", "window": "GnuCash", "about": "accounting"}
+  ]
+}

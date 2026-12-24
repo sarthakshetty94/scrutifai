@@ -1,0 +1,16 @@
+{
+  "id": "octave",
+  "name": "GNU Octave",
+  "summary": "A numerical computing language that runs most MATLAB scripts.",
+  "category": "Maths, statistics and data",
+  "version": "9.4.0",
+  "size_mb": 153,
+  "licence": "GPL-3.0-or-later",
+  "source": "Debian 13 (deb.debian.org)",
+  "recommended": true,
+  "needs": [],
+  "tested": true,
+  "apps": [
+    {"name": "GNU Octave", "command": "octave --gui", "window": "Octave", "about": "numerical computing, with the statistics package", "check": "octave --eval 'pkg load statistics; disp(mean([1 2 3]))'"}
+  ]
+}
