@@ -35,9 +35,9 @@ export const RELEASE: Release = {
   registry: 'ghcr.io/scrutifai',
   version: '0.2.0',
   digests: {
-    server: 'sha256:a9e7861de639b8491c0e5c321576cdecb6e9e0aaf663ce6abe47056a48e1b295',
-    egress: 'sha256:6da7ac46b94e28a9fea38cce651072079ed228b91b2d7dbab4bf65bb6a7ddde9',
-    base: 'sha256:9aa8b7311b18df2685a93f37abf846e373b0509af5941c4c10f2f21ca1443028',
+    server: 'sha256:2c1f7f70412823d168bb6555f8722c7d46ed48f36918bd06af071eab976c030b',
+    egress: 'sha256:f044c8cb23b1bb6d9fb125a2de1b8f5aa17d06c13fce5cfc25de28281b779730',
+    base: 'sha256:fd42cfebfbcf6bf94dafe669bdac719849fe37aaba0e882a0f2948ea4efabbf9',
   },
   sizes: { server: 137, egress: 96, base: 947 },
 };
