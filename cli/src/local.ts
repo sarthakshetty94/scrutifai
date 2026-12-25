@@ -765,6 +765,25 @@ async function bringCompose(ctx: Ctx, docker: string, i: Install, o: UpOptions):
   return 'go';
 }
 
+/** One line for a released copy whose settings file names an image of its own in place of the release's: the
+ *  settings, their images and the way back. Null when nothing differs, and for a copy from before a release, which
+ *  has nothing to compare with. On 2026-12-25 tool 0.3.0 ran an older server for this reason and said nothing, and
+ *  the page had no Start again. `skip` is a setting this start is about to change itself. */
+export function ownImagesLine(i: Install, release: Release, o: { hostApp?: boolean; skip?: readonly string[] } = {}): string | null {
+  if (!release.registry) return null;
+  const server = nameOf(release, 'server');
+  const theirs: Record<(typeof NAME_SETTINGS)[number], string> = {
+    SCRUTIFAI_SERVER_IMAGE: server, SCRUTIFAI_HOST_AGENT_IMAGE: server, SCRUTIFAI_EGRESS_IMAGE: nameOf(release, 'egress'),
+    SCRUTIFAI_DESKTOP_IMAGE: LOCAL_IMAGE, SCRUTIFAI_DESKTOP_BASE_IMAGE: nameOf(release, 'base'),
+  };
+  const own = NAME_SETTINGS.filter((s) => i.env[s] && i.env[s] !== theirs[s] && !o.skip?.includes(s));
+  if (!own.length) return null;
+  const one = own.length === 1;
+  return `This install does not run all of ScrutifAI ${release.version}: its settings file names ${one ? 'an image' : 'images'} of its own `
+    + `(${own.map((s) => `${s}=${i.env[s]}`).join(', ')}), so parts of this version may be missing. To go back to the release, `
+    + `delete ${one ? 'that line' : 'those lines'} from ${i.envPath}, then ${o.hostApp ? APP_AGAIN : 'run: npx scrutifai start'}`;
+}
+
 async function prepare(ctx: Ctx, docker: string, i: Install, o: { apps?: Choice; ask?: boolean; signal?: AbortSignal; hostApp?: boolean }): Promise<'ok' | 'no' | 'stopped'> {
   // A name the person wrote is checked before Docker is given it: it must not be read as an option.
   for (const setting of NAME_SETTINGS) {
@@ -776,6 +795,9 @@ async function prepare(ctx: Ctx, docker: string, i: Install, o: { apps?: Choice;
   const switching = desktop !== LOCAL_IMAGE && o.apps !== undefined;
   const own = desktop !== LOCAL_IMAGE && !switching;
   const release = releaseOf(ctx.env);
+  // Said, never changed: the person or a developer wrote the name, and the release's own may not even be wanted.
+  const ownLine = ownImagesLine(i, release, { hostApp: o.hostApp, skip: switching ? ['SCRUTIFAI_DESKTOP_IMAGE'] : [] });
+  if (ownLine) ctx.out(ownLine);
   const egress = i.env.SCRUTIFAI_EGRESS_IMAGE || nameOf(release, 'egress');
   const server = i.env.SCRUTIFAI_SERVER_IMAGE || nameOf(release, 'server');
   const images = [

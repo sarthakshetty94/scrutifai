@@ -23,7 +23,13 @@ if (drop && (!resumed || process.env.SCRUTIFAI_FAKE_AGENT_DROP_ALWAYS === '1')) 
     out({ type: 'system', subtype: 'init', session_id: 'fake-session-1' });
     out(drop === 'api_error'
       ? { type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', api_error: 'tls_untrusted_ca',
-          result: 'Unable to connect to API: SSL certificate verification failed', session_id: 'fake-session-1' }
+          // Claude Code's whole message (2.1, 2026-12-25): "trusted authority" must not read as a sign-in failure
+          result: 'API Error: Unable to connect to API: SSL certificate verification failed (UNABLE_TO_VERIFY_LEAF_SIGNATURE). ' +
+            'The certificates the server sent don\'t lead to a trusted authority. If the server leaves out an intermediate ' +
+            'certificate, which browsers fetch by themselves, whoever runs it must have it send its full chain. If it is a ' +
+            'TLS-inspecting corporate proxy or a gateway signed by a private CA, set NODE_EXTRA_CA_CERTS to that CA bundle, or ' +
+            'add it to the system certificate store · see https://code.claude.com/docs/en/network-config',
+          session_id: 'fake-session-1' }
       : { type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', api_error: 'authentication_failed',
           result: 'Invalid API key. Please run /login', session_id: 'fake-session-1' });
   }

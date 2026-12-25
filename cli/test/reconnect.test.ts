@@ -8,7 +8,7 @@ import { join } from 'node:path';
 import { runTeam, stopTeam } from '../src/launcher.ts';
 import { saveConfig } from '../src/config.ts';
 import {
-  backoffMs, classifyExit, CrashCounter, DEFAULT_POLICY, probeUrlOf, RESTART_NOTE, RESUME_PROMPT, resumeArgs, sessionIdOf,
+  backoffMs, classifyExit, CrashCounter, DEFAULT_POLICY, lastError, probeUrlOf, RESTART_NOTE, RESUME_PROMPT, resumeArgs, sessionIdOf,
 } from '../src/reconnect.ts';
 import { startMockApi, MOCK_TOKEN, type MockApi } from './mock-api.ts';
 import { tempCtx, type TestCtx } from './helpers.ts';
@@ -22,12 +22,22 @@ function files(log: unknown[] | string, err = ''): { log: string; err: string; d
   return { log: l, err: e, done: () => rmSync(dir, { recursive: true, force: true }) };
 }
 
+// What Claude Code 2.1 writes when the network's certificates are not trusted (guest Wi-Fi, 2026-12-25, tool 0.3.0):
+// the words "trusted authority" are in it, and they are not a sign-in failure.
+const CERT_TEXT = 'API Error: Unable to connect to API: SSL certificate verification failed (UNABLE_TO_VERIFY_LEAF_SIGNATURE). ' +
+  'The certificates the server sent don\'t lead to a trusted authority. If the server leaves out an intermediate certificate, ' +
+  'which browsers fetch by themselves, whoever runs it must have it send its full chain. If it is a TLS-inspecting corporate ' +
+  'proxy or a gateway signed by a private CA, set NODE_EXTRA_CA_CERTS to that CA bundle, or add it to the system certificate ' +
+  'store · see https://code.claude.com/docs/en/network-config';
+const certLine = { type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', api_error: 'tls_untrusted_ca',
+  result: CERT_TEXT };
 const claudeDrop = [
   { type: 'system', subtype: 'init', session_id: 'abc-123' },
   { type: 'assistant', session_id: 'abc-123' },
-  { type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', api_error: 'tls_untrusted_ca',
-    result: 'Unable to connect to API: SSL certificate verification failed', session_id: 'abc-123' },
+  { ...certLine, session_id: 'abc-123' },
 ];
+const apiError = (code: string | undefined, result: string) =>
+  [{ type: 'result', subtype: 'success', is_error: true, terminal_reason: 'api_error', ...(code ? { api_error: code } : {}), result }];
 
 test('which exits count as an internet drop', () => {
   const cases: [string, unknown[] | string, string, number, boolean, boolean][] = [
@@ -46,6 +56,35 @@ test('which exits count as an internet drop', () => {
     ['Codex stream disconnected', [{ type: 'thread.started', thread_id: 't-1' }, { type: 'turn.failed', error: { message: 'stream disconnected before completion: error sending request' } }], '', 1, true, true],
     ['Gemini fetch failed', [{ type: 'init', session_id: 'g-1' }, { type: 'result', status: 'error', error: { type: 'Error', message: 'fetch failed' } }], '', 1, true, true],
     ['a log that is not JSON at all', 'garbage\nmore garbage\n', '', 1, true, false],
+    // the certificate message (2026-12-25): "trusted authority" is not a sign-in failure
+    ['the exact result line of the 2026-12-25 drop', [certLine], '', 1, true, true],
+    ['an older short certificate text', apiError('tls_untrusted_ca', 'Unable to connect to API: SSL certificate verification failed'), '', 1, true, true],
+    ['an unknown code with "certificate authority" in the text', apiError('some_new_code', 'API Error: the certificate authority of the server is not known'), '', 1, true, true],
+    ['no code, "trusted authority" in the text', apiError(undefined, CERT_TEXT), '', 1, true, true],
+    ['died with no result, the certificate message in the error log', [{ type: 'assistant' }], CERT_TEXT + '\n', 1, true, true],
+    ['a finished turn and exit 1, the certificate message in the error log', [{ type: 'result', is_error: false, result: 'Done.' }], CERT_TEXT + '\n', 1, true, true],
+    // a known code decides before the words of the message do
+    ['tls_untrusted_ca with sign-in words in the message', apiError('tls_untrusted_ca', 'Unable to connect. If this goes on, log in again'), '', 1, true, true],
+    ['connection_failed', apiError('connection_failed', 'API Error'), '', 1, true, true],
+    ['no_response', apiError('no_response', 'API Error: nothing arrived'), '', 1, true, true],
+    ['stream_idle_timeout', apiError('stream_idle_timeout', 'API Error'), '', 1, true, true],
+    ['computer_slept', apiError('computer_slept', 'API Error: the request was cut off'), '', 1, true, true],
+    ['stored_login_refused', apiError('stored_login_refused', 'Unable to connect to API'), '', 1, false, false],
+    ['usage_limit_reached', apiError('usage_limit_reached', 'Unable to connect to API'), '', 1, false, false],
+    ['authentication_failed with connection words in the message', apiError('authentication_failed', 'Unable to connect to API: SSL certificate verification failed'), '', 1, false, false],
+    // sign-in, permission, billing, quota and rate-limit errors still end the agent
+    ['Invalid API key, with the code', apiError('authentication_failed', 'Invalid API key. Please run /login'), '', 1, false, false],
+    ['Invalid API key, no code', apiError(undefined, 'Invalid API key. Please run /login'), '', 1, false, false],
+    ['authentication_failed alone', apiError('authentication_failed', ''), '', 1, false, false],
+    ['Unauthorized', apiError(undefined, 'API Error: 401 Unauthorized'), '', 1, false, false],
+    ['not authorized', apiError(undefined, 'You are not authorized to use this model'), '', 1, false, false],
+    ['an unknown code, an authentication error in the text', apiError('some_new_code', 'API Error: authentication error'), '', 1, false, false],
+    ['permission', apiError(undefined, 'API Error: permission_error: your account has no permission for this'), '', 1, false, false],
+    ['billing', apiError(undefined, 'API Error: billing_error: update your payment details'), '', 1, false, false],
+    ['quota', apiError(undefined, 'API Error: you exceeded your current quota'), '', 1, false, false],
+    ['rate limit as a code', apiError('rate_limit', 'Too many requests'), '', 1, false, false],
+    ['died with no result, Unauthorized in the error log', [], 'Error: 401 Unauthorized\n', 1, false, false],
+    ['died with no result, not authorized in the error log', [], 'Error: you are not authorized. Run claude login\n', 1, false, false],
   ];
   for (const [name, log, err, code, drop, net] of cases) {
     const f = files(log, err);
@@ -57,6 +96,26 @@ test('which exits count as an internet drop', () => {
   }
   const missing = classifyExit(1, join(tmpdir(), 'no-such-log.jsonl'), join(tmpdir(), 'no-such.err.log'));
   assert.equal(missing.drop, true); // no log at all: it died before writing anything
+});
+
+test('the error an agent ended with is read from its last result line, then from its error log', () => {
+  const cases: [string, unknown[] | string, string, string][] = [
+    // name, log, err log, the error
+    ['Claude Code: the result text', apiError('authentication_failed', 'Invalid API key. Please run /login'), '', 'Invalid API key. Please run /login'],
+    ['the result line wins over the error log', apiError(undefined, 'API Error: 401 Unauthorized'), 'a warning\n', 'API Error: 401 Unauthorized'],
+    ['Codex: the message of turn.failed', [{ type: 'turn.failed', error: { message: 'stream disconnected before completion' } }], '', 'stream disconnected before completion'],
+    ['Gemini: the message of its error', [{ type: 'result', status: 'error', error: { type: 'Error', message: 'fetch failed' } }], '', 'fetch failed'],
+    ['an error line with no words: its code', [{ type: 'result', is_error: true, terminal_reason: 'api_error', api_error: 'no_response' }], '', 'api_error no_response'],
+    ['no result line: the last line of the error log', [{ type: 'assistant' }], 'first line\nError: not logged in. Run claude login\n\n', 'Error: not logged in. Run claude login'],
+    ['a finished turn says nothing: the error log', [{ type: 'result', is_error: false, result: 'Done.' }], 'Segmentation fault\n', 'Segmentation fault'],
+    ['nothing anywhere', [{ type: 'assistant' }], '', ''],
+    ['a long message is cut', apiError(undefined, 'x'.repeat(900)), '', 'x'.repeat(300)],
+  ];
+  for (const [name, log, err, want] of cases) {
+    const f = files(log, err);
+    try { assert.equal(lastError(f.log, f.err), want, name); } finally { f.done(); }
+  }
+  assert.equal(lastError(join(tmpdir(), 'no-such-log.jsonl'), join(tmpdir(), 'no-such.err.log')), '');
 });
 
 test('the session id comes from each tool\'s own log line', () => {
@@ -132,6 +191,7 @@ test('an api_error drop: reconnecting, the probe waits for the network, then the
     const team = [...api.state.teams.values()][0];
     const rec = api.requests.find((r) => r.body?.state === 'reconnecting')!;
     assert.match(rec.body.detail, /tls_untrusted_ca/);
+    assert.match(rec.body.detail, /trusted authority/); // the fake agent writes Claude Code's whole message
     assert.equal(team.members[0].agent?.state, 'reconnecting');
     await waitFor(() => probes.length >= 3); // offline: it keeps probing, and does not start the agent
     assert.ok(probes.every((u) => u === 'https://api.anthropic.com'));
@@ -224,8 +284,14 @@ test('a non-network error still ends the agent as before', async () => {
     const done = runTeam(ctx, { task: 'T', pollMs: 20, reconnect: fast, probe: async () => true });
     await waitFor(() => states(api, 'Lead').includes('failed'));
     assert.deepEqual(states(api, 'Lead'), ['started', 'failed']);
-    assert.equal(api.requests.filter((r) => r.body?.state === 'failed').pop()!.body.detail, 'the agent stopped (exit code 1)');
+    // the error itself is said, on the team page and in the window: it is in the agent's log, and its error log is empty
+    assert.equal(api.requests.filter((r) => r.body?.state === 'failed').pop()!.body.detail,
+      'the agent stopped (exit code 1): Invalid API key. Please run /login');
     const team = [...api.state.teams.values()][0];
+    const said = ctx.lines.findIndex((l) => l === 'Lead\'s agent stopped (exit code 1): Invalid API key. Please run /login');
+    assert.ok(said >= 0, ctx.lines.join('\n'));
+    assert.equal(ctx.lines[said + 1], `Its log: ${join(ctx.cwd, '.scrutifai', `team-${team.id}`, 'lead.jsonl')}`);
+    assert.ok(!ctx.lines.some((l) => /lead\.err\.log/.test(l)));
     team.stopped_at = new Date().toISOString();
     assert.equal(await done, 0);
   } finally { ctx.cleanup(); await api.close(); }

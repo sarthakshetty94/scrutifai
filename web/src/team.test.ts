@@ -433,3 +433,32 @@ test('the team page says Reconnecting… after two failed reads in a row, and st
   assert.match(view, /offlineLine\(misses\)/)
   assert.match(view, /setMisses\(0\)/)
 })
+
+// The team page fills the window and has a bar of its own. It shows the app's pages there too (2026-12-25: on a
+// stopped team's page nothing led to Programs, Connect or Account, only the logo to Home).
+test('the team page\'s bar shows the same pages as the app bar, on a live and on a stopped team', () => {
+  const view = readFileSync(new URL('./pages/TeamView.tsx', import.meta.url), 'utf8')
+  const nav = readFileSync(new URL('./components/team/TeamNav.tsx', import.meta.url), 'utf8')
+  // the same list as components/o1/AppNav.tsx: the core pages, then the edition's own, Programs only on this PC
+  assert.match(nav, /navItems\(addon, openOnThisPc\(OPEN_EDITION, location\.origin\)\)/)
+  assert.match(nav, /aria-label=\{t\('Main'\)\}/)
+  const bar = view.slice(view.indexOf('<header className="team-bar">'), view.indexOf('</header>'))
+  assert.match(bar, /<TeamNav \/>/)
+  // in the bar itself, not inside a part that only a live team has
+  const before = bar.slice(0, bar.indexOf('<TeamNav />'))
+  assert.ok(!/stopped\s*&&|!stopped/.test(before), 'the pages show whether the team runs or not')
+  assert.ok(before.includes('className="team-brand"'), 'after the logo')
+})
+
+// A window too narrow for the row of pages (the app's window can be made 640 wide) keeps them, in a menu.
+test('in a narrow window the team page keeps its pages, in a menu', () => {
+  const nav = readFileSync(new URL('./components/team/TeamNav.tsx', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('./o1.css', import.meta.url), 'utf8').replace(/\r\n/g, '\n')
+  assert.match(nav, /<details className="team-nav-menu">/)
+  assert.match(nav, /<summary aria-label=\{t\('Main'\)\}>/)
+  // both hold the one list
+  assert.equal(nav.split('{links}').length - 1, 2)
+  // hidden by itself, and shown exactly where the row is hidden
+  assert.match(css, /\n\.team-nav-menu \{ display: none;/)
+  assert.match(css, /@media \(max-width: 1100px\) \{\n  \.team-nav \{ display: none; \}\n  \.team-nav-menu \{ display: block; \}\n\}/)
+})

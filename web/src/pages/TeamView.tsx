@@ -14,6 +14,7 @@ import FilesPanel from '../components/team/FilesPanel'
 import MessageFlight from '../components/team/MessageFlight'
 import Recordings, { stoppedScreen } from '../components/team/Recordings'
 import EarlierRecordings from '../components/team/EarlierRecordings'
+import { TeamNav } from '../components/team/TeamNav'
 import Overview, { ViewSwitch } from '../components/team/Overview'
 import TeamRail from '../components/team/TeamRail'
 import Results from '../components/team/Results'
@@ -227,6 +228,7 @@ export default function TeamView({ id }: { id: string }) {
         <a className="team-brand" href="/">
           Scrutif<b>AI</b>
         </a>
+        <TeamNav />
         <span className="team-bar-sep" aria-hidden="true" />
         <h1 className="team-name">{feed.name}</h1>
         <span className={`team-pill${stopped ? ' is-off' : ''}`}>

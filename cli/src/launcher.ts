@@ -28,8 +28,8 @@ import { detectHarnesses, HARNESSES, memberKey, modelsOf, spawnAgent, writePlanF
 import { buildPrompt, DEEP_LEAD, groupLeadsNote, leadOf, startingNote } from './prompts.ts';
 import { againPlan, CONTINUE_NOTE, CONTINUE_RESUME, saveMember, type AgentsAgain } from './continue.ts';
 import {
-  backoffMs, classifyExit, CrashCounter, DEFAULT_POLICY, probeUrl, probeUrlOf, RESTART_NOTE, RESUME_PROMPT, resumeArgs,
-  sessionIdOf, wait, type ExitVerdict, type ReconnectPolicy,
+  backoffMs, classifyExit, CrashCounter, DEFAULT_POLICY, lastError, logToRead, probeUrl, probeUrlOf, RESTART_NOTE, RESUME_PROMPT,
+  resumeArgs, sessionIdOf, wait, type ExitVerdict, type ReconnectPolicy,
 } from './reconnect.ts';
 
 const ENDED = new Set(['failed', 'done', 'rating_pending', 'stopped', 'cancelled']);
@@ -439,8 +439,12 @@ class Launcher {
         continue;
       }
       if (a.exited !== 0) {
-        this.ctx.out(`${label}'s agent stopped (exit code ${a.exited}). Its errors: ${err}`);
-        await this.report(teamId, label, 'failed', `the agent stopped (exit code ${a.exited})`);
+        // Say the error itself: a tool such as Claude Code writes it in its own log and leaves the error log empty.
+        const why = lastError(a.log, err);
+        const stopped = `agent stopped (exit code ${a.exited})${why ? `: ${why}` : ''}`;
+        this.ctx.out(`${label}'s ${stopped}`);
+        this.ctx.out(`Its log: ${logToRead(a.log, err)}`);
+        await this.report(teamId, label, 'failed', `the ${stopped}`.slice(0, 500));
       } else {
         this.ctx.out(`${label}'s agent ended.`);
       }
@@ -480,7 +484,8 @@ class Launcher {
       this.ctx.out(`${label}'s agent lost its connection (${v.reason}). Reconnecting…`);
       await this.report(teamId, label, 'reconnecting', `connection lost: ${v.reason}`.slice(0, 500));
       const giveUp = async (why: string) => {
-        this.ctx.out(`${label}'s agent stopped (exit code ${a.exited}) and could not reconnect: ${why}. Its errors: ${spec.err}`);
+        this.ctx.out(`${label}'s agent stopped (exit code ${a.exited}) and could not reconnect: ${why}.`);
+        this.ctx.out(`Its log: ${logToRead(spec.log, spec.err)}`);
         await this.report(teamId, label, 'failed', `the agent stopped (exit code ${a.exited}) and could not reconnect: ${why}`);
       };
       const url = spec.plan.probeUrl ?? probeUrlOf(spec.harness, this.ctx.env);

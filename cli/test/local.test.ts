@@ -3095,6 +3095,59 @@ test('M2: a released copy with only SCRUTIFAI_SERVER_IMAGE named: the part that 
   } finally { ctx.cleanup(); await app.close(); }
 });
 
+test('a released copy says so when its settings file names an image of its own in place of the release\'s, and leaves the setting', async () => {
+  const app = await appServer();
+  const ctx = tempCtx({ onPath: ['docker'], run: fakeDocker({}), env: REG });
+  const own = (c: TestCtx) => c.lines.filter((l) => /names an image of its own|names images of its own/.test(l));
+  try {
+    mkdirSync(localDir(ctx), { recursive: true });
+    const envPath = join(localDir(ctx), '.env');
+    // the case of 2026-12-25: tool 0.3.0 ran an older server and said nothing, and the page had no Start again
+    writeFileSync(envPath, 'SCRUTIFAI_SERVER_IMAGE=scrutifai-server:join4\n');
+    assert.equal(await up(ctx, { port: app.port, certs: certsFolder(ctx), signal: ctrlCWhenRunning(ctx), sleep: noSleep }), 0);
+    assert.deepEqual(own(ctx), [
+      'This install does not run all of ScrutifAI 1.2.0: its settings file names an image of its own ' +
+      '(SCRUTIFAI_SERVER_IMAGE=scrutifai-server:join4), so parts of this version may be missing. To go back to the release, ' +
+      `delete that line from ${envPath}, then run: npx scrutifai start`,
+    ]);
+    assert.equal(envOf(ctx).SCRUTIFAI_SERVER_IMAGE, 'scrutifai-server:join4'); // said, not changed
+    assert.ok(dockerCalls(ctx).includes('image inspect scrutifai-server:join4'));
+    // several settings: still one line, with each setting and its image
+    writeFileSync(envPath, `${readFileSync(envPath, 'utf8')}SCRUTIFAI_EGRESS_IMAGE=scrutifai-egress:open-dev\nSCRUTIFAI_DESKTOP_IMAGE=scrutifai-desktop:l1\n`);
+    forget(ctx);
+    assert.equal(await up(ctx, { port: app.port, signal: ctrlCWhenRunning(ctx), sleep: noSleep }), 0);
+    assert.deepEqual(own(ctx), [
+      'This install does not run all of ScrutifAI 1.2.0: its settings file names images of its own ' +
+      '(SCRUTIFAI_SERVER_IMAGE=scrutifai-server:join4, SCRUTIFAI_EGRESS_IMAGE=scrutifai-egress:open-dev, ' +
+      'SCRUTIFAI_DESKTOP_IMAGE=scrutifai-desktop:l1), so parts of this version may be missing. To go back to the release, ' +
+      `delete those lines from ${envPath}, then run: npx scrutifai start`,
+    ]);
+    // the desktop app shows the line too, and it names no command
+    forget(ctx);
+    assert.equal(await up(ctx, { port: app.port, signal: stopAtEvent(ctx), sleep: noSleep, hostApp: true }), 0);
+    assert.equal(own(ctx).length, 1);
+    assert.ok(own(ctx)[0].endsWith(`delete those lines from ${envPath}, then press Try again`), own(ctx)[0]);
+    assert.ok(!own(ctx)[0].includes('npx'));
+    // a setting that names the release's own image is no difference: nothing is said
+    writeFileSync(envPath, readFileSync(envPath, 'utf8').split('\n').filter((l) => !/_IMAGE=/.test(l)).join('\n')
+      + `SCRUTIFAI_SERVER_IMAGE=${PART.server}\nSCRUTIFAI_DESKTOP_IMAGE=scrutifai-desktop:local\n`);
+    forget(ctx);
+    assert.equal(await up(ctx, { port: app.port, signal: ctrlCWhenRunning(ctx), sleep: noSleep }), 0);
+    assert.deepEqual(own(ctx), []);
+  } finally { ctx.cleanup(); await app.close(); }
+});
+
+test('a copy from before a release has no release to compare with: a named image is not remarked on', async () => {
+  const app = await appServer();
+  const ctx = tempCtx({ onPath: ['docker'], run: fakeDocker({}), env: { SCRUTIFAI_REGISTRY: 'none' } });
+  try {
+    mkdirSync(localDir(ctx), { recursive: true });
+    writeFileSync(join(localDir(ctx), '.env'), 'SCRUTIFAI_SERVER_IMAGE=scrutifai-server:join4\n');
+    assert.equal(await up(ctx, { port: app.port, certs: certsFolder(ctx), signal: ctrlCWhenRunning(ctx), sleep: noSleep }), 0);
+    assert.ok(!text(ctx).includes('of its own'), text(ctx));
+  } finally { ctx.cleanup(); await app.close(); }
+});
+
 test('M5: the Compose file is written under another name and renamed: no half file, and no second file left', async () => {
   const app = await appServer();
   const ctx = await installed(app);

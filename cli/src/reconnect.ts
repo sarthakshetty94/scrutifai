@@ -36,8 +36,30 @@ export function backoffMs(n: number, p: Pick<ReconnectPolicy, 'firstMs' | 'maxMs
 
 // Words in an error that mean the connection, not the request, failed.
 const NET = /(api_error|connect|connection|network|tls|ssl|certificate|cert_|untrusted|socket|dns|getaddrinfo|enotfound|eai_again|econnreset|econnrefused|econnaborted|etimedout|ehostunreach|enetunreach|enetdown|epipe|timed? ?out|timeout|fetch failed|hang up|stream disconnected|overloaded|unavailable|bad gateway|gateway timeout|\b5\d\d\b|\b529\b)/i;
-// Errors that a relaunch cannot fix: these end the agent as before.
-const NOT_NET = /(auth|login|log in|credential|api key|apikey|permission|forbidden|billing|credit|quota|usage limit|rate.?limit|invalid_request|invalid request|max_turns|context.?length|prompt is too long)/i;
+// Errors that a relaunch cannot fix: these end the agent as before. "auth" covers authentication, authorized,
+// unauthorized and OAuth, but not "authority": Claude Code's certificate message says "don't lead to a trusted
+// authority", and a certificate authority is a connection matter, not a sign-in.
+const NOT_NET = /(auth(?!orit)|login|log in|credential|api key|apikey|permission|forbidden|billing|credit|quota|usage limit|rate.?limit|invalid_request|invalid request|max_turns|context.?length|prompt is too long)/i;
+
+// Claude Code names the kind of an API error in `api_error` of its result line. A code whose meaning is known decides
+// before the words of the message do. The codes are from the list in Claude Code 2.1.319 (read on 2026-12-25), plus
+// `authentication_failed`, `billing_error`, `rate_limit` and `invalid_request` of its older and SDK messages.
+const NET_CODES = new Set(['tls_untrusted_ca', 'connection_failed', 'no_response', 'stream_idle_timeout', 'computer_slept']);
+const NOT_NET_CODES = new Set(['authentication_failed', 'stored_login_refused', 'api_key_auth_disabled', 'org_disabled_credential',
+  'invalid_credential_header', 'provider_credentials', 'gateway_signin_required', 'gateway_session_expired',
+  'usage_limit_reached', 'model_requires_usage_credits', 'long_context_credits_required', 'billing_error', 'rate_limit',
+  'invalid_request']);
+
+/** What an error is: a lost connection (`net`), something a relaunch cannot fix (`not-net`), or neither. A known
+ *  `code` decides. Without one the words do, and words of a sign-in, billing or limit error win over connection words. */
+export function errorKind(text: string, code?: unknown): 'net' | 'not-net' | 'other' {
+  if (typeof code === 'string') {
+    if (NET_CODES.has(code)) return 'net';
+    if (NOT_NET_CODES.has(code)) return 'not-net';
+  }
+  if (NOT_NET.test(text)) return 'not-net';
+  return NET.test(text) ? 'net' : 'other';
+}
 
 export interface ExitVerdict {
   /** Relaunch: the end looks like a lost connection (or a death with no result). */
@@ -98,6 +120,26 @@ function errorText(e: Record<string, unknown>): string {
   return [e.terminal_reason, e.api_error, e.subtype, e.error, e.message, e.result].map(str).filter(Boolean).join(' ');
 }
 
+/** The error an agent ended with, in the tool's own words: the message of its last result line when that line is an
+ *  error (its code when it has no words), else the last line of its error log. Empty when neither says anything. */
+export function lastError(logFile: string, errFile: string): string {
+  const end = lastEnd(tailJson(logFile));
+  if (end && isErrorEnd(end)) {
+    const inner = end.error && typeof end.error === 'object' ? (end.error as Record<string, unknown>).message : end.error;
+    const said = [end.result, end.message, inner].map((v) => (typeof v === 'string' ? v.trim() : '')).find(Boolean)
+      ?? [end.terminal_reason, end.api_error].map(str).filter(Boolean).join(' ');
+    if (said) return said.replace(/\s+/g, ' ').slice(0, 300);
+  }
+  const lines = tailText(errFile).split('\n').map((l) => l.trim()).filter(Boolean);
+  return (lines.pop() ?? '').slice(0, 300);
+}
+
+/** The file to read after an agent stopped: its error log when that holds anything, else its own log, where a tool
+ *  such as Claude Code writes the error of a failed turn. */
+export function logToRead(logFile: string, errFile: string): string {
+  return tailText(errFile).trim() ? errFile : logFile;
+}
+
 /** Decide whether an agent that ended with `code` lost its connection, from its stream-json log and error log. */
 export function classifyExit(code: number | null, logFile: string, errFile: string): ExitVerdict {
   const end = lastEnd(tailJson(logFile));
@@ -105,15 +147,16 @@ export function classifyExit(code: number | null, logFile: string, errFile: stri
   if (end) {
     if (!isErrorEnd(end)) {
       return code === 0 ? { drop: false, netError: false, reason: 'ended' }
-        : { drop: true, netError: NET.test(errTail) && !NOT_NET.test(errTail), reason: `exit code ${code} after a finished turn` };
+        : { drop: true, netError: errorKind(errTail) === 'net', reason: `exit code ${code} after a finished turn` };
     }
     const text = errorText(end);
-    if (NOT_NET.test(text)) return { drop: false, netError: false, reason: text.slice(0, 300) };
-    if (NET.test(text)) return { drop: true, netError: true, reason: text.slice(0, 300) };
+    const kind = errorKind(text, end.api_error);
+    if (kind === 'net') return { drop: true, netError: true, reason: text.slice(0, 300) };
     return { drop: false, netError: false, reason: text.slice(0, 300) || 'error' };
   }
   if (code === 0) return { drop: false, netError: false, reason: 'ended' };
   // Died with no result line: a crash or a lost connection. The error log may say which.
+  // With no result line a death is a drop unless the error log names only a sign-in, billing or limit error.
   if (errTail && NOT_NET.test(errTail) && !NET.test(errTail)) return { drop: false, netError: false, reason: errTail.trim().slice(-300) };
   const net = NET.test(errTail);
   return { drop: true, netError: net, reason: net ? errTail.trim().split('\n').pop()!.slice(0, 300) : `died with no result (exit code ${code})` };
