@@ -224,7 +224,9 @@ async def test_every_refused_code_gets_the_same_plain_answer(client, db, monkeyp
         "not a code": {"code": "hello"},
         "used": {"code": used},
         "its time is up": {"code": new_code(ahead=-1)},
-        "too far ahead": {"code": new_code(ahead=601)},
+        # 900, not 601: the clock moves between making this code and checking it, and a code made 601 s ahead is
+        # 600 s ahead one tick later, which is allowed. The exact edge has its own test with a fixed clock.
+        "too far ahead": {"code": new_code(ahead=900)},
         "another install": {"code": new_code(token="another-install-token-0123456789abcdef")},
         "changed": {"code": f"{exp + 1}.{nonce}.{local_auth.make_sign_in_code(TOKEN, exp, nonce).rsplit('.', 1)[1]}"},
         "the token itself": {"code": TOKEN},

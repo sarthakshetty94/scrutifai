@@ -18,6 +18,7 @@ export interface TeamMember {
   saving?: boolean // the team stopped and this computer is still saving its files
   model?: string | null // a model id from TeamFeed.models
   task?: string | null
+  job?: string | null // its job title ("QA tester"), from the Lead's proposal or the owner; shown after the label
   agent?: { state: 'none' | 'started' | 'failed' | string; detail?: string | null }
   gpu?: boolean // a GPU computer (G5)
   group?: string | null // the sub-Lead whose group it is in (L1)
@@ -68,6 +69,7 @@ export interface ProposalWorker {
   model_name?: string | null
   gpu?: boolean // the Lead asks for a GPU (G1)
   role?: 'worker' | 'lead' | string // 'lead': a sub-Lead (L4)
+  job?: string | null // the job title the Lead gives it ("QA tester")
 }
 
 export interface TeamProposal {
@@ -100,6 +102,7 @@ export interface TeamFeed {
   layout?: TeamLayout | null // the owner's shape (teamSetup.ts)
   setup?: TeamSetup | null // auto start and the allowed models
   limits?: TeamLimits | null // your own PC only: how big a team may be here (ScrutifAI's servers send none)
+  repos?: string[] // the open edition: the team's GitHub repositories as owner/name (github.ts)
 }
 
 // GET /teams/{id}/files
@@ -283,6 +286,10 @@ export const TEAM_STRINGS = [
   'Workers appear here as they start. A proposal that fits your set-up starts by itself.',
   'Started by your set-up',
   'Auto start left this one for you: it does not fit your set-up. The proposer was told what fits. You can still start it.',
+  // a member's job title (components/team/ScreenCard.tsx)
+  'Change the job of {name}',
+  'A job, such as QA tester',
+  'Could not save the job. Try again.',
   // a stopped computer's screen recording (teamRecording.ts, components/team/Recordings.tsx)
   ...RECORDING_STRINGS,
 ] as const
@@ -349,9 +356,29 @@ export function layout(labels: string[], big: string): { big: string; small: str
   return { big: b, small: labels.filter((l) => l !== b) }
 }
 
-export function arrow(m: TeamMessage, you: string): string {
+// A member's job title: one line of at most JOB_MAX characters (the server's api.teams.JOB_MAX).
+export const JOB_MAX = 40
+
+// What the owner typed as a job: trimmed, and nothing typed means no job.
+export function cleanJob(text: string): string | null {
+  return text.trim() || null
+}
+
+// A member's name where the page shows it: its label, then its job when it has one ("W1 · QA tester").
+export function memberName(label: string, job?: string | null): string {
+  const j = job?.trim()
+  return j ? `${label} · ${j}` : label
+}
+
+// The name of whoever `label` is: a member with its job; a channel, the owner or an unknown label as it is.
+export function nameOf(members: TeamMember[] | undefined, label: string): string {
+  return memberName(label, members?.find((m) => m.label === label)?.job)
+}
+
+// `members`: the sender is shown with its job.
+export function arrow(m: TeamMessage, you: string, members?: TeamMember[]): string {
   const name = (who: string) => (who === OWNER ? you : who)
-  return `${name(m.from)} → ${name(m.to)}`
+  return `${m.from === OWNER ? you : nameOf(members, m.from)} → ${name(m.to)}`
 }
 
 // Busy or thinking: the chat shows their dots.
@@ -455,12 +482,16 @@ export interface ProposalRow {
   first: string
   full: string
   more: boolean
+  job?: string // its job title, when it has one
 }
 
-export function proposalRows(p: TeamProposal): ProposalRow[] {
+// `members`: once the proposal has started, a row shows the job its member has now (the owner may have changed it).
+export function proposalRows(p: TeamProposal, members?: TeamMember[]): ProposalRow[] {
   return p.workers.map((w) => {
     const { first, more } = firstLine(w.task)
-    return { label: w.label, model: w.model_name || (w.model ? prettyModel(w.model) : null), first, full: w.task.trim(), more }
+    const started = p.status === 'accepted' ? members?.find((m) => m.label === w.label) : undefined
+    const job = (started ? started.job : w.job) || undefined
+    return { label: w.label, model: w.model_name || (w.model ? prettyModel(w.model) : null), first, full: w.task.trim(), more, ...(job ? { job } : {}) }
   })
 }
 

@@ -8,7 +8,7 @@ ScrutifAI runs no AI model of its own. You bring your agent: Claude Code, Codex,
 
 This repository is the open edition. It runs on your own PC, on Windows and Linux. Nothing is sent to ScrutifAI. The web app loads its fonts from Google, so your browser calls Google when you open the app.
 
-This is an early version, 0.3.1.
+This is an early version, 0.3.2.
 
 ## What you need
 
@@ -42,7 +42,7 @@ npx scrutifai down
 
 ### The Windows app
 
-The installer is `ScrutifAI Setup 0.3.1.exe`. It is published with each release of this repository. It puts a ScrutifAI icon on your desktop and in the Start menu. The app needs Docker Desktop and nothing else.
+The installer is `ScrutifAI Setup 0.3.2.exe`. It is published with each release of this repository. It puts a ScrutifAI icon on your desktop and in the Start menu. The app needs Docker Desktop and nothing else.
 
 ### From a clone of this repository
 

@@ -178,6 +178,9 @@ class Run(Base):
     team_task: Mapped[str | None] = mapped_column(Text, nullable=True)
     team_agent_state: Mapped[str | None] = mapped_column(String, nullable=True)
     team_agent_detail: Mapped[str | None] = mapped_column(Text, nullable=True)
+    # 0058: the member's job title ("QA tester"), from the Lead's proposal or the owner. None: no job. The label stays
+    # the member's address.
+    team_job: Mapped[str | None] = mapped_column(String, nullable=True)
     created_at: Mapped[datetime] = _created()
 
 
@@ -263,6 +266,9 @@ class Team(Base):
     stopped_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
     # 0050: the Lead's `deliver` calls, [{"label", "path", "note", "size", "ts"}]: the team's results, in order.
     deliverables: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
+    # 0059: the GitHub repositories plugged into the team's computers, ["owner/name", ...] (api/github.py). Each
+    # computer has them in /home/agent/repos/<name>.
+    repos: Mapped[list] = mapped_column(JSONB, default=list, server_default=text("'[]'::jsonb"))
 
 
 class TeamMessage(Base):
@@ -306,8 +312,8 @@ class TeamPin(Base):
 
 class TeamProposal(Base):
     """The Lead's proposal of workers (api/teams.py). `status`: pending, accepted (the owner pressed Start workers) or
-    replaced (a newer proposal took its place). `workers`: [{"label", "task", "model", "model_name"}], and "run_id"
-    once accepted."""
+    replaced (a newer proposal took its place). `workers`: [{"label", "task", "model", "model_name", "job"}], and
+    "run_id" once accepted."""
 
     __tablename__ = "team_proposals"
     id: Mapped[uuid.UUID] = _pk()
@@ -428,6 +434,19 @@ class LocalInstall(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), default=func.now(), onupdate=func.now()
     )
+
+
+class GitHubToken(Base):
+    """A user's GitHub access token (api/github.py, 0059): one row per user. `token_enc` is the token encrypted with a
+    key made from the install's own secret, never the token itself, so a copy of the database alone does not give it.
+    `login` is the GitHub account the token belongs to, as GitHub said when it was saved."""
+
+    __tablename__ = "github_tokens"
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), primary_key=True)
+    login: Mapped[str] = mapped_column(String)
+    account_id: Mapped[int | None] = mapped_column(BigInteger, nullable=True)  # GitHub's number for the account
+    token_enc: Mapped[str] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
 
 
 class LocalEndedSession(Base):

@@ -59,6 +59,8 @@ RunExec (the Claude Code connector, api/routes/mcp.py): `run_exec` runs one shel
 container, outside the command lock, so it never waits behind a takeover or a stop and a stop never waits behind it.
 It is refused before the harness has started, during a takeover, and once a stop is seen. Output goes to a file in
 /tmp, not the exec's own stream, so a command that leaves a process running in the background still returns.
+A shell RunExec with `stdin` (a secret for the command to read, core/hostproto.py) runs through the exec's own input
+(`runner.exec_stdin`): the text is in no argument and no log line, and the command's output is dropped.
 
 Save now (core.hostproto.SaveFiles, an agent team's Save files now): `save_files` uploads the same files the stop
 saves (/home/agent/output, and a team Lead's shared folder under team/) as kind LIVE_COPY while the run goes on, up to
@@ -301,6 +303,9 @@ _SHELL_SCRIPT = (
     'timeout -k 2 "$1" bash -lc "$2" >"$f" 2>&1 </dev/null; c=$?; '
     f'tail -c {EXEC_TAIL_BYTES} "$f"; rm -f "$f"; exit $c'
 )
+# A command that reads a secret from its input: the input stays open, the output is dropped, and it is no login shell,
+# so no profile script reads the input before the command does.
+_STDIN_SCRIPT = 'exec timeout -k 2 "$1" bash -c "$2" >/dev/null 2>&1'
 _DESKTOP_SCRIPT = (
     'f=$(mktemp /tmp/desk.XXXXXX) || exit 125; '
     'printf "%s\\n%s\\n" "$2" "$3" | timeout -k 2 "$1" python3 ' + DESKTOP_MCP + ' >"$f" 2>/dev/null; c=$?; '
@@ -320,6 +325,12 @@ def shell_cmd(command: str, timeout_s: int) -> list[str]:
     """`command` under `bash -lc` in /home/agent, killed after `timeout_s`. The command is an argument, never script
     text. Exits with its code (124 when the time ran out) and prints the end of its output."""
     return ["bash", "-c", _SHELL_SCRIPT, "run", str(_exec_seconds(timeout_s)), command]
+
+
+def shell_stdin_cmd(command: str, timeout_s: int) -> list[str]:
+    """`command` under `bash -c`, reading the exec's own input, killed after `timeout_s`. The command is an argument,
+    never script text; what it reads is in no argument at all. Exits with its code (124 when the time ran out)."""
+    return ["bash", "-c", _STDIN_SCRIPT, "run", str(_exec_seconds(timeout_s)), command]
 
 
 def desktop_cmd(tool: str, arguments: dict, timeout_s: int) -> list[str]:
@@ -805,10 +816,12 @@ class RunSupervisor:
             yield chunk
 
     async def run_exec(
-        self, kind: str, command: str = "", tool: str = "", arguments: dict | None = None, timeout_s: int = 30
+        self, kind: str, command: str = "", tool: str = "", arguments: dict | None = None, timeout_s: int = 30,
+        stdin: str | None = None,
     ) -> dict:
         """One RunExec (see the module doc). Shell: {"exit_code", "output" (the last EXEC_OUTPUT_MAX characters),
-        "timed_out"}. Desktop: {"result": the tool's MCP result}. Raises ExecRefused, or any error of the exec."""
+        "timed_out"}. Desktop: {"result": the tool's MCP result}. Raises ExecRefused, or any error of the exec.
+        `stdin` (shell only): what the command reads from its input. The output is then empty."""
         if self.finished:
             raise ExecRefused("the run has ended")
         if self._stop_seen:
@@ -820,8 +833,10 @@ class RunSupervisor:
         seconds = _exec_seconds(timeout_s)
         if kind == "desktop":
             self.last_activity = time.monotonic()  # a shell exec alone is not activity (see cpu_watch)
+        if stdin is not None and kind != "shell":
+            raise ExecRefused("stdin is for a shell command only")
         if kind == "shell":
-            cmd = shell_cmd(command, seconds)
+            cmd = shell_cmd(command, seconds) if stdin is None else shell_stdin_cmd(command, seconds)
         elif kind == "desktop":
             if not tool or tool in NOT_RELAYED:
                 raise ExecRefused(f"the desktop tool {tool!r} is not available here")
@@ -833,8 +848,13 @@ class RunSupervisor:
         self._execs += 1
         try:
             loop = asyncio.get_running_loop()
-            call = functools.partial(self.runner.exec_wait, self.container, cmd)
-            code, out = await asyncio.wait_for(loop.run_in_executor(_EXEC_POOL, call), seconds + EXEC_MARGIN)
+            if stdin is None:
+                call = functools.partial(self.runner.exec_wait, self.container, cmd)
+                code, out = await asyncio.wait_for(loop.run_in_executor(_EXEC_POOL, call), seconds + EXEC_MARGIN)
+            else:
+                call = functools.partial(self.runner.exec_stdin, self.container, cmd, [stdin.encode()])
+                code = await asyncio.wait_for(loop.run_in_executor(_EXEC_POOL, call), seconds + EXEC_MARGIN)
+                out = b""
         finally:
             self._execs -= 1
         if kind == "desktop":

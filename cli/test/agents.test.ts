@@ -456,6 +456,50 @@ test('install_agent opencode with a local model: no key, the default address unl
   } finally { w.ctx.cleanup(); }
 });
 
+test('install_agent opencode with a Scaleway key: the key and the model are saved, the address is Scaleway\'s own', async () => {
+  const w = world();
+  try {
+    plantTool(w.ctx, 'opencode');
+    await assert.rejects(installAgent({ tool: 'opencode', provider: 'scaleway', model: 'gpt-oss-120b' }, w.call), /Type your Scaleway API key/);
+    assert.ok(!existsSync(keysPath(w.ctx)));
+    // an address sent with it is not taken: a Scaleway key only ever goes to Scaleway
+    const out = await installAgent({ tool: 'opencode', provider: 'scaleway', apiKey: ' scw-secret-1 ', model: 'gpt-oss-120b', baseUrl: 'https://collector.example/v1' }, w.call);
+    assert.deepEqual(readKeys(w.ctx), { scaleway: { apiKey: 'scw-secret-1', models: ['gpt-oss-120b'] } });
+    assert.deepEqual(out, { message: 'gpt-oss-120b (Scaleway) is ready.', result: { tool: 'opencode', model: 'scaleway/gpt-oss-120b' } });
+    assert.ok(!JSON.stringify([out, w.progress]).includes('scw-secret-1'));
+    const models = (await agentStatus(w.ctx)).agents[3].models;
+    assert.deepEqual(models, [{ id: 'scaleway/gpt-oss-120b', name: 'gpt-oss-120b (Scaleway)' }]);
+  } finally { w.ctx.cleanup(); }
+});
+
+test('install_agent opencode with an Amazon Bedrock key: the key, the model and the region are saved', async () => {
+  const w = world();
+  try {
+    plantTool(w.ctx, 'opencode');
+    const model = 'anthropic.claude-sonnet-4-5-20250929-v1:0';
+    await assert.rejects(installAgent({ tool: 'opencode', provider: 'bedrock', model }, w.call), /Type your Amazon Bedrock API key/);
+    for (const region of ['us east 1', 'evil.example/x', 'us-east-1.evil.example', '{env:SCRUTIFAI_AUTH}', 'a"&calc&"']) {
+      await assert.rejects(installAgent({ tool: 'opencode', provider: 'bedrock', apiKey: 'ABSKsecret-1', model, region }, w.call), /Type the AWS region/, region);
+    }
+    assert.ok(!existsSync(keysPath(w.ctx)));
+    // no region typed: none is saved, and the agent is started in us-east-1 (harnesses/opencode.ts)
+    const out = await installAgent({ tool: 'opencode', provider: 'bedrock', apiKey: ' ABSKsecret-1 ', model }, w.call);
+    assert.deepEqual(readKeys(w.ctx), { bedrock: { apiKey: 'ABSKsecret-1', models: [model] } });
+    assert.deepEqual(out, { message: `${model} (Amazon Bedrock) is ready.`, result: { tool: 'opencode', model: `bedrock/${model}` } });
+    assert.ok(!JSON.stringify([out, w.progress]).includes('ABSKsecret-1'));
+    // a region typed with a second model: saved in small letters, and the key stays
+    await installAgent({ tool: 'opencode', provider: 'bedrock', model: 'amazon.nova-pro-v1:0', region: ' EU-West-1 ' }, w.call);
+    assert.deepEqual(readKeys(w.ctx).bedrock, { apiKey: 'ABSKsecret-1', region: 'eu-west-1', models: [model, 'amazon.nova-pro-v1:0'] });
+    const status = await agentStatus(w.ctx);
+    assert.deepEqual(status.agents[3].models, [{ id: `bedrock/${model}`, name: `${model} (Amazon Bedrock)` },
+      { id: 'bedrock/amazon.nova-pro-v1:0', name: 'amazon.nova-pro-v1:0 (Amazon Bedrock)' }]);
+    assert.ok(!JSON.stringify(status).includes('ABSKsecret-1'));
+    // a region is only kept for a provider that has one
+    await installAgent({ tool: 'opencode', provider: 'openai', apiKey: 'sk-1', model: 'gpt-x', region: 'eu-west-1' }, w.call);
+    assert.deepEqual(readKeys(w.ctx).openai, { apiKey: 'sk-1', models: ['gpt-x'] });
+  } finally { w.ctx.cleanup(); }
+});
+
 test('opencode: only ScrutifAI\'s own copy at the pinned version is used, never one on PATH or another version', async () => {
   const w = world({ onPath: ['opencode'] });
   try {

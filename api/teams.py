@@ -14,8 +14,11 @@ with no receipt, so it never reaches an agent. The one system note an agent does
 Start workers", a `user_message` event with `system: true`, which arrives in the Lead's owner block.
 
 The routes are in api/routes/teams.py and stay thin: the functions here (create_team, list_teams, feed,
-post_owner_message, stop_team, propose_workers, accept_proposal, set_agent_state, list_files, download_file, save_now)
-are what the routes, the MCP endpoint and the REST v1 routes call.
+post_owner_message, stop_team, propose_workers, accept_proposal, set_agent_state, set_job, list_files, download_file,
+save_now) are what the routes, the MCP endpoint and the REST v1 routes call.
+
+A member may have a job title ("QA tester", `runs.team_job`): the Lead gives one with each worker it proposes, and the
+owner sets or changes any member's on the team page (`set_job`). The label stays the member's address everywhere.
 
 Save files now (docs/superpowers/plans/ws-j-report.md): `save_now` asks each running member's host for a copy of the
 files its stop would save (core.hostproto.SaveFiles). They land as `live_copy` RunFiles, never as `output`, so the
@@ -50,7 +53,7 @@ from sqlalchemy import delete, func, select, update
 from sqlalchemy import text as sql_text
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from api import agent_activity
+from api import agent_activity, github
 from core.extensions import ext
 from api.events import record_event
 from api.hosts import HostError
@@ -86,6 +89,7 @@ TREE_MAX = 1 + GROUP_MAX + GROUP_MAX * (1 + GROUP_MAX)  # 16: the full tree with
 DEEP_MAX = 1 + GROUP_MAX + GROUP_MAX * (1 + GROUP_MAX + GROUP_MAX * (1 + GROUP_MAX))  # 52: with group Leads too
 LEAD_NAMES = {1: "sub-Lead", 2: "group Lead"}  # what people read for a Lead of each level below the main one
 PROPOSAL_TASK_MAX = 4000
+JOB_MAX = 40  # a member's job title: one short line
 NOTE_MAX = 2000
 DETAIL_MAX = 500
 DEFAULT_MODELS = [
@@ -130,6 +134,7 @@ class TeamSeat:
     model: str | None = None  # a worker's model id, from the accepted proposal
     task: str | None = None  # a worker's full task
     gpu: bool = False  # a GPU computer (hardware "gpu"), placed by core/compute/pool.py
+    job: str | None = None  # its job title ("QA tester"), from the accepted proposal
 
 
 def labels(workers: int) -> list[str]:
@@ -521,10 +526,25 @@ async def seats_used(db: AsyncSession, team_id: uuid.UUID) -> int:
     return await db.scalar(select(func.count()).select_from(Run).where(Run.team_id == team_id)) or 0
 
 
+def clean_job(raw) -> str | None:
+    """A member's job title as it is kept: text, trimmed, on one line, at most JOB_MAX characters. None and empty
+    text mean no job. 422 with a plain sentence for anything else."""
+    if raw is None:
+        return None
+    if not isinstance(raw, str):
+        raise HTTPException(422, "a job is text: a short title such as QA tester")
+    job = raw.strip()
+    if len(job.splitlines()) > 1:
+        raise HTTPException(422, "a job is one line: a short title such as QA tester")
+    if len(job) > JOB_MAX:
+        raise HTTPException(422, f"a job is at most {JOB_MAX} characters: a short title such as QA tester")
+    return job or None
+
+
 def member_dict(run: Run, models: list[dict] | None = None) -> dict:
     """A member as POST /teams and accept return it."""
     out = {"label": run.team_label, "role": run.team_role, "run_id": str(run.id), "status": run.status,
-           "model": run.team_model, "task": run.team_task, "gpu": is_gpu(run.config)}
+           "model": run.team_model, "task": run.team_task, "gpu": is_gpu(run.config), "job": run.team_job}
     if models is not None:
         out["model_name"] = model_name(models, run.team_model)
     return out
@@ -534,7 +554,7 @@ def proposal_dict(p: TeamProposal | None) -> dict | None:
     """`auto`: started by the owner's set-up (auto start), not a press."""
     if p is None:
         return None
-    workers = [dict(w) for w in p.workers or []]
+    workers = [{**dict(w), "job": dict(w).get("job")} for w in p.workers or []]  # one made before jobs has none
     return {"id": str(p.id), "status": p.status, "note": p.note, "created_at": _iso(p.created_at),
             "proposer": p.proposer or LEAD, "workers": workers, "auto": any(w.get("auto") for w in workers)}
 
@@ -661,16 +681,18 @@ async def _hosts(db: AsyncSession, team_id: uuid.UUID) -> set:
 
 
 async def new_team(db: AsyncSession, user_id: uuid.UUID, *, name: str = "Team", models: list[dict] | None = None,
-                   task: str | None = None, layout: dict | None = None, auto_start: bool | None = None) -> Team:
+                   task: str | None = None, layout: dict | None = None, auto_start: bool | None = None,
+                   repos: list[str] | None = None) -> Team:
     """A team row with no computer yet. `models` None means the default Claude models; [] means none is connected.
-    `layout` (cleaned) gets auto start on unless `auto_start` is False (setup_layout). Commits. 429 when the start
+    `layout` (cleaned) gets auto start on unless `auto_start` is False (setup_layout). `repos` (cleaned,
+    api.github.team_repos): the GitHub repositories each computer of the team gets. Commits. 429 when the start
     policy refuses (hosted: `team_starts_per_hour`)."""
     models = [dict(m) for m in (DEFAULT_MODELS if models is None else models)]
     layout = setup_layout(layout, models, auto_start)
     await ext.starts.check_team(db, user_id, datetime.now(timezone.utc))
     task = (task or "").strip() or None
     team = Team(id=uuid.uuid4(), user_id=user_id, name=(name or "").strip()[:80] or "Team", task=task,
-                models=models, layout=layout)
+                models=models, layout=layout, repos=list(repos or []))
     db.add(team)
     await db.commit()
     return team
@@ -679,10 +701,11 @@ async def new_team(db: AsyncSession, user_id: uuid.UUID, *, name: str = "Team", 
 async def create_team(
     db: AsyncSession, hub, user_id: uuid.UUID, *, name: str = "Team", workers: int = 0,
     models: list[dict] | None = None, task: str | None = None, lead_model: str | None = None, gpu: bool = False,
-    layout: dict | None = None, auto_start: bool | None = None,
+    layout: dict | None = None, auto_start: bool | None = None, repos=None,
 ) -> dict:
     """Make a team and start its Lead (and `workers` workers up front, no proposal: tests, `-Workers N`). Returns
-    {"id", "name", "url", "watch_url", "members"}. `lead_model` (the launcher's choice for the Lead's agent, one of
+    {"id", "name", "url", "watch_url", "members", "repos"}. `repos`: the GitHub repositories each computer of the team
+    gets, as owner/name (api/github.py; 422 for a bad one, and for any where they are not available). `lead_model` (the launcher's choice for the Lead's agent, one of
     `models`) is kept on the Lead, so its tag shows the model. 503 (and the started ones stopped) if a computer cannot
     start, 409 if they land on two hosts. `gpu`: W1 of the workers up front asks for a GPU (G6), with the same fallback
     as Start workers. `layout` (L3): the shape the owner asked for, kept on the team for the Lead (it proposes it);
@@ -692,6 +715,7 @@ async def create_team(
     if not 0 <= workers <= GROUP_MAX:
         raise HTTPException(422, f"workers must be 0 to {GROUP_MAX}")
     layout = clean_layout(layout)
+    repos = github.team_repos(repos)
     user = await db.get(User, user_id)
     most = await owner_seats(db, user, layout)
     if layout is not None and (why := too_big(layout_size(layout), most)):
@@ -703,7 +727,8 @@ async def create_team(
     known = [m.get("id") for m in (DEFAULT_MODELS if models is None else models)]
     if lead_model is not None and lead_model not in known:
         raise HTTPException(422, f"lead_model must be one of the team's models: {', '.join(map(str, known)) or 'none'}")
-    team = await new_team(db, user_id, name=name, models=models, task=task, layout=layout, auto_start=auto_start)
+    team = await new_team(db, user_id, name=name, models=models, task=task, layout=layout, auto_start=auto_start,
+                          repos=repos)
     tid, tname = team.id, team.name
     gpu_label = "W1" if gpu and workers > 0 else None
     if gpu_label and (await _gpu_room(db, tid))[1] <= 0:
@@ -721,14 +746,14 @@ async def create_team(
             await _stop_runs(db, hub, user_id, [uuid.UUID(s["run_id"]) for s in started])
             raise HTTPException(503, f"could not start {label}: {e.detail}") from None
         started.append({"label": label, "role": role, "run_id": out["id"], "status": out["status"], "model": seat.model,
-                        "task": None, "gpu": seat.gpu})
+                        "task": None, "gpu": seat.gpu, "job": None})
     hosts = await _hosts(db, tid)
     await db.commit()
     if len(hosts) > 1:  # the shared folder is a volume on one host
         await _stop_runs(db, hub, user_id, [uuid.UUID(s["run_id"]) for s in started])
         raise HTTPException(409, "the team's computers landed on different hosts; a team needs one host")
     url = watch_url(tid)
-    return {"id": str(tid), "name": tname, "url": url, "watch_url": url, "members": started}
+    return {"id": str(tid), "name": tname, "url": url, "watch_url": url, "members": started, "repos": repos}
 
 
 async def list_teams(db: AsyncSession, user_id: uuid.UUID) -> list[dict]:
@@ -750,6 +775,7 @@ async def list_teams(db: AsyncSession, user_id: uuid.UUID) -> list[dict]:
             "id": str(t.id), "name": t.name, "created_at": _iso(t.created_at), "stopped_at": _iso(t.stopped_at),
             "watch_url": watch_url(t.id), "members": counts.get(t.id, (0, 0))[0],
             "live": t.stopped_at is None and counts.get(t.id, (0, 0))[1] > 0,
+            "repos": github.repos_of(t),
         }
         for t in teams
     ]
@@ -884,7 +910,8 @@ def _clean_workers(raw, models: list[dict], free: int, most: int, proposer: str 
             raise HTTPException(422, "a group Lead proposes workers only: a team has no Leads below a group Lead")
         if role == "lead" and gpu:
             raise HTTPException(422, f"a GPU is for a worker, not a {below}")
-        entry = {"task": task, "model": model, "model_name": model_name(models, model), "gpu": gpu}
+        entry = {"task": task, "model": model, "model_name": model_name(models, model), "gpu": gpu,
+                 "job": clean_job(w.get("job"))}
         if role == "lead":
             entry["role"] = "lead"
         out.append(entry)
@@ -1149,14 +1176,15 @@ async def _accept_proposal(
     started: list[dict] = []
     for i, (w, label) in enumerate(zip(wanted, names)):
         role = SUBLEAD if w["role"] == "lead" else "worker"
-        seat = TeamSeat(team_id, label, role, model=w["model"], task=w["task"], gpu=gives[i])
+        seat = TeamSeat(team_id, label, role, model=w["model"], task=w["task"], gpu=gives[i], job=w.get("job"))
         try:
             out = await _start_member(db, hub, user_id, tname, seat, run_id=ids[i])
         except HTTPException as e:
             await _abandon(db, hub, user_id, pid, ids[: i + 1])
             raise HTTPException(503, f"could not start {label}: {e.detail}") from None
         started.append({"label": label, "role": role, "run_id": out["id"], "status": out["status"],
-                        "model": w["model"], "task": w["task"], "model_name": w.get("model_name"), "gpu": gives[i]})
+                        "model": w["model"], "task": w["task"], "model_name": w.get("model_name"), "gpu": gives[i],
+                        "job": w.get("job")})
     hosts = await _hosts(db, team_id)
     await db.commit()
     if len(hosts) > 1:  # the shared folder is a volume on one host
@@ -1224,6 +1252,42 @@ async def set_agent_state(db: AsyncSession, team: Team, label, state, detail=Non
         add_system_line(db, team.id, f"{run.team_label}'s agent could not start: {detail or 'no reason given'}")
     await db.commit()
     return {"ok": True}
+
+
+async def set_job(db: AsyncSession, team: Team, label, job) -> dict:
+    """The owner names a member, the Lead included: its job title (`clean_job`), or none for null or empty text. The
+    label stays as it is. One system line in #team says so, and the member itself is told in its owner block when its
+    computer runs, since a system line reaches no agent. The others read it in team_status. Setting the job it has
+    already writes nothing. Returns the member (`member_dict`). 409 for a stopped team, 404 for a label the team
+    does not have, 422 for a job that breaks the rules. Only for the signed-in owner: its route never takes a token."""
+    if team.stopped_at is not None:
+        await db.rollback()
+        raise HTTPException(409, "the team has stopped")
+    try:
+        job = clean_job(job)
+    except HTTPException:
+        await db.rollback()
+        raise
+    run = find_member(await members(db, team.id), label)
+    if run is None:
+        await db.rollback()
+        raise HTTPException(404, f"no member {label!r} in this team")
+    changed = run.team_job != job
+    run.team_job = job
+    name, rid, chats = run.team_label, run.id, run.status in CHAT_STATUSES
+    out = member_dict(run, list(team.models or []))
+    if not changed:
+        await db.rollback()
+        return out
+    add_system_line(db, team.id, f"{name} is now: {job}" if job else f"{name} has no job title now")
+    await db.commit()
+    if chats:
+        note = (f"The owner set your job title in this team: {job}." if job
+                else "The owner took your job title away: you have no job title now.")
+        run = await db.get(Run, rid, with_for_update=True, populate_existing=True)
+        run.last_activity_at = datetime.now(timezone.utc)
+        await record_event(db, run, "user_message", {"text": note, "system": True})  # commits
+    return out
 
 
 # -- the feed --------------------------------------------------------------------------------------
@@ -1332,6 +1396,8 @@ async def feed(db: AsyncSession, team: Team) -> dict:
         "stopped_at": _iso(team.stopped_at),
         "task": team.task,
         "watch_url": watch_url(team.id),
+        # Its GitHub repositories, ["owner/name"]: each computer has them in /home/agent/repos/<name> (api/github.py).
+        "repos": github.repos_of(team),
         "models": models,
         "proposal": main,  # the main Lead's latest (a flat team's only one)
         "proposals": proposals,  # each Lead's latest: the main Lead's, then each sub-Lead's (L5)
@@ -1350,6 +1416,7 @@ async def feed(db: AsyncSession, team: Team) -> dict:
                 # Stopped, but this computer is still saving its files: the page says so until they are in.
                 "saving": team.stopped_at is not None and r.status in live,
                 "model": r.team_model, "model_name": model_name(models, r.team_model), "task": r.team_task,
+                "job": r.team_job,  # its job title ("QA tester"), or None
                 "agent": {"state": r.team_agent_state or "none", "detail": r.team_agent_detail},
                 "gpu": is_gpu(r.config), "group": group_of(r.team_label),
                 # Its latest Save files now: {"state": "saving" | "saved" | "failed", "ts", ...}, or None.

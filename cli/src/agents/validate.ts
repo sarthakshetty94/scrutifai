@@ -17,6 +17,9 @@ const BASE_URL = /^https?:\/\/[A-Za-z0-9._~:/[\]-]+$/;
 // opencode fills {env:NAME} and then {file:path} in its config, also in what an {env:...} gave it. So a key with
 // braces would be replaced by a file's content and sent to the provider. A key is an allow-list too.
 const API_KEY = /^[A-Za-z0-9._~+/=:@-]{1,500}$/;
+// An AWS region, as AWS writes it (us-east-1, eu-central-2, us-gov-west-1). It becomes part of the address the model
+// calls go to (bedrock-runtime.<region>.amazonaws.com), so it has no dot, no slash and nothing else.
+const REGION = /^[a-z]{2,5}(-[a-z]{2,12}){1,2}-[0-9]{1,2}$/;
 const PLAIN_VALUE = /^[A-Za-z0-9._~+/=:@?#&[\]-]{1,2000}$/;
 const BRACES = /[{}]/;
 
@@ -29,6 +32,7 @@ export const SAY = {
   baseUrl: 'Type the address of the model server. It starts with http:// or https:// and has no spaces or other signs.',
   place: 'Choose where the team runs: This PC or ScrutifAI\'s servers.',
   apiKey: 'That API key cannot be used. A key has only letters, numbers and these signs: . _ ~ + / = : @ -',
+  region: 'Type the AWS region the way AWS writes it, such as us-east-1.',
   task: 'Write what the team should do first.',
   members: 'Choose an agent for the Lead first.',
   layout: 'That team shape cannot be used. Choose the numbers in the form again.',
@@ -83,6 +87,10 @@ export function isApiKey(v: unknown): v is string {
   return typeof v === 'string' && API_KEY.test(v);
 }
 
+export function isRegion(v: unknown): v is string {
+  return typeof v === 'string' && REGION.test(v);
+}
+
 /** A value that may go into opencode's config or into the environment its config is filled from (a token, a run id,
  *  an address): no braces, no spaces, no control characters. */
 export function isPlainValue(v: unknown): v is string {
@@ -112,6 +120,9 @@ export function checkPayload(payload: Record<string, unknown>): void {
   if (has(payload, 'place') && !(PLACES as readonly unknown[]).includes(payload.place)) throw new Error(SAY.place);
   if (has(payload, 'apiKey') && (typeof payload.apiKey !== 'string' || payload.apiKey.trim() !== '' && !isApiKey(payload.apiKey.trim()))) {
     throw new Error(SAY.apiKey);
+  }
+  if (has(payload, 'region') && (typeof payload.region !== 'string' || payload.region.trim() !== '' && !isRegion(payload.region.trim().toLowerCase()))) {
+    throw new Error(SAY.region);
   }
   if (has(payload, 'task') && typeof payload.task !== 'string') throw new Error(SAY.task);
   layoutOf(payload.layout);

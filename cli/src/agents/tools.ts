@@ -26,13 +26,13 @@ import { mkdirSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs
 import { dirname, join, resolve, sep } from 'node:path';
 import { childEnv, type Ctx } from '../env.ts';
 import { detectHarnesses } from '../harnesses/index.ts';
-import { providerOf as providerDef } from '../harnesses/opencode.ts';
+import { needsKey, providerOf as providerDef } from '../harnesses/opencode.ts';
 import { wait } from '../reconnect.ts';
 import { writeNodeGuard } from '../shortcut.ts';
 import { PINS } from './pins.ts';
 import { agentsDir, markInstalled, readKeys, saveProvider, toolBin, toolFiles, unmarkInstalled } from './store.ts';
 import type { HelperCall, KindResult } from './types.ts';
-import { checkPayload, isApiKey, isBaseUrl, isModelId, SAY, TOOL_IDS } from './validate.ts';
+import { checkPayload, isApiKey, isBaseUrl, isModelId, isRegion, SAY, TOOL_IDS } from './validate.ts';
 
 export type ToolId = (typeof TOOL_IDS)[number];
 const pkgOf = (id: ToolId) => `${PINS[id].name}@${PINS[id].version}`;
@@ -368,7 +368,7 @@ async function signIn(call: HelperCall, tool: AgentTool, exe: string, again: boo
 
 const text = (v: unknown) => (typeof v === 'string' ? v.trim() : '');
 
-/** The provider, model, key and address of an opencode request, checked. Throws what the page should say. */
+/** The provider, model, key, address and region of an opencode request, checked. Throws what the page should say. */
 function providerOf(ctx: Ctx, payload: Record<string, unknown>) {
   const id = text(payload.provider);
   const def = providerDef(id);
@@ -380,14 +380,18 @@ function providerOf(ctx: Ctx, payload: Record<string, unknown>) {
   const apiKey = text(payload.apiKey);
   if (apiKey && !isApiKey(apiKey)) throw new Error(SAY.apiKey);
   const baseUrl = text(payload.baseUrl).replace(/\/+$/, '');
+  const region = text(payload.region).toLowerCase();
+  if (region && !isRegion(region)) throw new Error(SAY.region);
   const saved = readKeys(ctx)[id];
-  if (def.builtin && !apiKey && !saved?.apiKey) throw new Error(`Type your ${def.name} API key.`);
+  if (needsKey(def) && !apiKey && !saved?.apiKey) throw new Error(`Type your ${def.name} API key.`);
   if (baseUrl && !isBaseUrl(baseUrl) || !def.builtin && !def.baseUrl && !baseUrl && !saved?.baseUrl) throw new Error(SAY.baseUrl);
-  return { id, def, model, apiKey: apiKey || undefined, baseUrl: def.builtin ? undefined : baseUrl || undefined };
+  // An address is only taken for a provider whose address is typed, a region only for one that has regions.
+  return { id, def, model, apiKey: apiKey || undefined, baseUrl: needsKey(def) ? undefined : baseUrl || undefined,
+    region: def.region ? region || undefined : undefined };
 }
 
 /** Helper kind `install_agent` {tool: claude|codex|gemini, again?} or {tool: opencode, provider, model, apiKey?,
- *  baseUrl?}. */
+ *  baseUrl?, region?}. */
 export async function installAgent(payload: Record<string, unknown>, call: HelperCall): Promise<KindResult> {
   checkPayload(payload);
   const id = text(payload.tool);
@@ -400,7 +404,7 @@ export async function installAgent(payload: Record<string, unknown>, call: Helpe
   }
   const p = providerOf(ctx, payload); // before the install: a missing key is said at once
   if (!isFake(ctx, tool.id)) await ensureInstalled(call, tool);
-  const saved = await saveProvider(ctx, p.id, { apiKey: p.apiKey, baseUrl: p.baseUrl, model: p.model, defaultBaseUrl: p.def.baseUrl });
+  const saved = await saveProvider(ctx, p.id, { apiKey: p.apiKey, baseUrl: p.baseUrl, region: p.region, model: p.model, defaultBaseUrl: p.def.baseUrl });
   return {
     message: `${p.model} (${p.def.name}) is ready.${saved.keyDropped ? ' The address changed, so the key saved for the old address was removed.' : ''}`,
     result: { tool: 'opencode', model: `${p.id}/${p.model}` },

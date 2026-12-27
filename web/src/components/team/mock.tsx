@@ -249,6 +249,9 @@ export function mockSource(kind: string): TeamSource {
       }, 1500)
       return { saving: live.map((m) => m.label), failed: {} }
     },
+    async setJob(label, job) {
+      feed = { ...feed, members: feed.members.map((m) => (m.label === label ? { ...m, job } : m)) }
+    },
     Screen: MockScreen,
   }
 }

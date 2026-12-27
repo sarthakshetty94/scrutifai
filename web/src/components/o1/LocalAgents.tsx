@@ -35,6 +35,7 @@ export function LocalAgents() {
   const [apiKey, setApiKey] = useState('')
   const [model, setModel] = useState('')
   const [baseUrl, setBaseUrl] = useState('')
+  const [region, setRegion] = useState('') // the AWS region typed: empty means the provider's own, or the saved one
   const [servers, setServers] = useState<LocalServer[] | null>(null)
   const [address, setAddress] = useState('')
   const [picked, setPicked] = useState<Record<string, string>>({})
@@ -89,8 +90,10 @@ export function LocalAgents() {
     if (ok) await refresh()
   }
 
+  const chosen = KEY_PROVIDERS.find((p) => p.id === provider)
+
   async function saveKey() {
-    const payload = keyPayload({ provider, apiKey, model, baseUrl: provider === 'custom' ? baseUrl : '' })
+    const payload = keyPayload({ provider, apiKey, model, baseUrl: provider === 'custom' ? baseUrl : '', region: chosen?.region ? region : '' })
     setApiKey('') // sent once, never kept in the page
     const ok = await run('key', (onUpdate) => askPc(api, 'install_agent', payload, { onUpdate, signal: gone.current }))
     if (ok) {
@@ -172,6 +175,12 @@ export function LocalAgents() {
                 <input value={baseUrl} onChange={(e) => setBaseUrl(e.target.value)} placeholder="https://example.com/v1" autoComplete="off" />
               </label>
             )}
+            {chosen?.region && (
+              <label>
+                {t('AWS region')}
+                <input value={region} onChange={(e) => setRegion(e.target.value)} placeholder={chosen.region} autoComplete="off" spellCheck={false} />
+              </label>
+            )}
             <label>
               {t('API key')}
               <input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} autoComplete="new-password" spellCheck={false} />
@@ -184,6 +193,8 @@ export function LocalAgents() {
               {busy === 'key' ? t('Saving…') : t('Save')}
             </button>
           </div>
+          {chosen?.hint && <p className="pr-muted">{t(chosen.hint)}</p>}
+          {chosen?.region && <p className="pr-muted">{t('Leave the region empty for {region}, or for the one you saved before.', { region: chosen.region })}</p>}
         </>
       )}
 

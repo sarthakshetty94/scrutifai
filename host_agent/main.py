@@ -496,7 +496,8 @@ class HostAgent:
             if run is None or run.sup.finished:
                 raise ExecRefused("unknown run")
             data = await run.sup.run_exec(
-                msg.kind, command=msg.command, tool=msg.tool, arguments=msg.arguments, timeout_s=msg.timeout_s
+                msg.kind, command=msg.command, tool=msg.tool, arguments=msg.arguments, timeout_s=msg.timeout_s,
+                **({} if msg.stdin is None else {"stdin": msg.stdin}),
             )
             reply = Reply(req_id=msg.req_id, ok=True, data=data)
         except ExecRefused as e:

@@ -133,7 +133,7 @@ async def test_create_list_and_feed_with_a_token(client, db, hub):
     assert [t["id"] for t in got] == [other["id"], team["id"]]  # newest first
     assert got[0] == {
         "id": other["id"], "name": "Second", "created_at": got[0]["created_at"], "stopped_at": None,
-        "watch_url": other["watch_url"], "members": 1, "live": True,
+        "watch_url": other["watch_url"], "members": 1, "live": True, "repos": [],
     }
     assert (await client.get("/teams", headers={"X-Dev-User": "b@example.com"})).json() == []
     assert (await client.get("/teams", headers={"Authorization": "Bearer scr_nope"})).status_code == 401

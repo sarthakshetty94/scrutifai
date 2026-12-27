@@ -9,7 +9,7 @@ import { listLocalModels } from '../src/agents/local-models.ts';
 import { agentsDir, keysPath, readKeys, saveProvider, markInstalled } from '../src/agents/store.ts';
 import { installAgent } from '../src/agents/tools.ts';
 import type { HelperCall, HelperDeps } from '../src/agents/types.ts';
-import { checkPayload, isApiKey, isBaseUrl, isModelId, isPlainValue } from '../src/agents/validate.ts';
+import { checkPayload, isApiKey, isBaseUrl, isModelId, isPlainValue, isRegion } from '../src/agents/validate.ts';
 import { browserCommand, openInBrowser, shimTarget, spawnSpec, system32, systemRoot, whichOnPath } from '../src/env.ts';
 import { spawnAgent } from '../src/harnesses/index.ts';
 import { killTree } from '../src/launcher.ts';
@@ -95,6 +95,13 @@ test('checkPayload: tool, provider, model, label, name, baseUrl and place are ch
       assert.throws(() => checkPayload({ [field]: v }), Error, `${field}=${JSON.stringify(v)}`);
     }
   }
+  // an AWS region ends up in the address of the model calls and in opencode's config: a plain region name only
+  for (const v of ['us-east-1', 'eu-west-3', 'ap-southeast-2', 'us-gov-west-1', 'eusc-de-east-1', ' EU-West-1 ', '']) checkPayload({ region: v });
+  for (const v of [...HOSTILE.filter((x) => x.trim() !== ''), 'us-east-1.evil.example', 'evil.example/x', 'us-east-1/', 'us-east', 'east-1', 'us--1', 5, {}, ['us-east-1'], true]) {
+    assert.throws(() => checkPayload({ region: v }), /Type the AWS region/, JSON.stringify(v));
+  }
+  for (const v of ['us-east-1', 'eu-central-2', 'mx-central-1']) assert.equal(isRegion(v), true, v);
+  for (const v of ['US-EAST-1', ' us-east-1', 'us-east-1\n', null, undefined]) assert.equal(isRegion(v), false, JSON.stringify(v));
   assert.throws(() => checkPayload({ apiKey: 'two words' }), /key/);
   assert.throws(() => checkPayload({ apiKey: 'k\nX-Evil: 1' }), /key/);
   assert.throws(() => checkPayload({ members: 'Lead' }), Error);

@@ -6,11 +6,15 @@ Sign-in: the web app's normal sign-in everywhere. Routes marked "token" also tak
 CLI launcher, scripts). Accepting a proposal never takes a token: every agent of a team holds the owner's token, and
 Start workers must be a person's press. The owner's #team post takes no token either: it speaks as the owner.
 
-- `POST /teams` (token) makes the team and starts its Lead (workers 0..3 up front, default 0: Lead first).
+- `POST /teams` (token) makes the team and starts its Lead (workers 0..3 up front, default 0: Lead first). `repos`
+  names the GitHub repositories each computer of the team gets (api/github.py, whose own routes are in
+  api/routes/github.py).
 - `GET /teams` (token) the user's teams. `GET /teams/{id}` (token) the team page's feed.
 - `POST /teams/{id}/messages` the owner writing in #team. A private message to one member is the run's own
   `POST /runs/{run_id}/messages`.
 - `POST /teams/{id}/proposals/{pid}/accept` the owner's Start workers.
+- `PATCH /teams/{id}/members/{label}` the owner's job title for a member (`{"job": "QA tester"}`; null or empty takes
+  it away). Like accept, never a token: the owner names the members, an agent names them only by proposing them.
 - `PUT /teams/{id}/setup` the owner's Set-up panel: the layout, its models and the auto start switch
   (api/team_autostart.py). Like accept, never a token: agents hold the owner's token and must not widen their team.
 - `POST /teams/{id}/agents` (token) the launcher's report on a member's agent.
@@ -26,6 +30,8 @@ Start workers must be a person's press. The owner's #team post takes no token ei
   that one file when there is no current one (api.teams.download_file).
 - `POST /teams/{id}/stop` (token) stops the workers first, then the Lead, whose stop keeps the shared folder.
 """
+
+import typing
 
 import pydantic
 from fastapi import APIRouter, Depends, HTTPException, Request
@@ -61,6 +67,9 @@ class TeamIn(pydantic.BaseModel):
     # optionally the set-up's "models" (allowed ids) (docs/superpowers/specs/2026-12-21-team-autostart-design.md)
     layout: dict | None = None
     auto_start: pydantic.StrictBool | None = None  # proposals that fit the layout start at once; default on with a layout
+    # The GitHub repositories each computer of the team gets, ["owner/name", ...], at most 5 (the open edition):
+    # checked by api.github.clean_repos, in plain words
+    repos: typing.Any = None
 
 
 class SetupIn(pydantic.BaseModel):
@@ -72,6 +81,10 @@ class TeamPostIn(pydantic.BaseModel):
     text: str = pydantic.Field(min_length=1, max_length=4000)
     channel: str | None = pydantic.Field(default=None, max_length=10)  # "#team" (the default) or a sub-Lead's "#L1"
     voice: bool = False  # said in voice mode: the replies are read aloud, so the agents are asked to keep them short
+
+
+class MemberIn(pydantic.BaseModel):
+    job: typing.Any  # a job title, or null or empty text for none: checked by api.teams.clean_job, in plain words
 
 
 class AcceptIn(pydantic.BaseModel):
@@ -132,7 +145,7 @@ async def create_team(body: TeamIn, user: User, db: AsyncSession, hub):
     models = [m.model_dump() for m in body.models] if body.models is not None else None
     return await team_api.create_team(
         db, hub, user.id, name=body.name, workers=body.workers, models=models, task=body.task, lead_model=body.lead_model,
-        gpu=body.gpu, layout=body.layout, auto_start=body.auto_start,
+        gpu=body.gpu, layout=body.layout, auto_start=body.auto_start, repos=body.repos,
     )
 
 
@@ -167,6 +180,14 @@ async def accept_proposal(
 ):
     team = await team_api.own_team(db, user, team_id)
     return await team_api.accept_proposal(db, hub, user.id, team.id, proposal_id, gpu=body.gpu if body else None)
+
+
+@router.patch("/teams/{team_id}/members/{label}")
+async def set_member(
+    team_id: str, label: str, body: MemberIn, user: User = Depends(signed_in_owner), db: AsyncSession = Depends(get_db)
+):
+    team = await team_api.own_team(db, user, team_id)
+    return await team_api.set_job(db, team, label, body.job)
 
 
 @router.put("/teams/{team_id}/setup")

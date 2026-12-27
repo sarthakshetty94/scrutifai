@@ -93,6 +93,25 @@
 .team-chip { display: inline-block; padding: 1px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.07); border: 1px solid var(--tp-line); color: #c6d0dc; font-size: 11px; font-weight: 600; white-space: nowrap; flex: none; }
 .team-chip.is-label { background: rgba(91, 155, 255, 0.14); border-color: rgba(91, 155, 255, 0.3); color: #b5d1ff; }
 .team-card-task { min-width: 0; flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tp-muted); }
+/* a member's job title after its label ("W1 · QA tester"), and the owner's way to change it (ScreenCard.tsx). The
+   pencil and the box sit above a small card's whole-card button (.team-swap). */
+.team-card-job { min-width: 0; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tp-muted); font-weight: 600; }
+/* a small card has room for the job or the model, not both: the job stays, and the big card shows the model */
+.team-small .team-card-job ~ .team-chip:not(.is-gpu), .team-small .team-job-input ~ .team-chip:not(.is-gpu) { display: none; }
+.team-job-edit { position: relative; z-index: 3; display: inline-grid; place-items: center; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--tp-faint); cursor: pointer; flex: none; }
+.team-job-edit:hover:not(:disabled) { background: var(--tp-raise); border: 0; color: var(--tp-ink); }
+.team-page .team-job-edit svg { width: 13px; height: 13px; }
+.team-page .team-screen .team-card-head input.team-job-input {
+  position: relative; z-index: 3; flex: 0 1 200px; min-width: 64px; width: auto; height: 24px; margin: 0; padding: 0 8px;
+  border-radius: 6px; border: 1px solid var(--tp-line-2); background: var(--tp-card); color: var(--tp-ink); box-shadow: none; font-size: 12px;
+}
+.team-page .team-screen .team-card-head input.team-job-input:focus { border-color: var(--tp-blue); background: var(--tp-card); box-shadow: 0 0 0 3px rgba(91, 155, 255, 0.25); }
+.team-page .team-screen .team-card-head input.team-job-input.is-bad { border-color: var(--tp-red); }
+/* a name with a long job never pushes a tab or a proposal row wider than the chat: it is cut with dots */
+.team-tabs button { max-width: 100%; }
+.team-tab-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.team-proposal-row .team-chip.is-label { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.team-job-fail { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tp-red); font-size: 12px; }
 .team-card-state { display: inline-flex; align-items: center; gap: 6px; margin-inline-start: auto; color: var(--tp-muted); white-space: nowrap; flex: none; }
 .team-state-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--tp-faint); flex: none; }
 .team-state-dot.is-working { background: var(--tp-green); box-shadow: 0 0 0 3px rgba(61, 220, 132, 0.18); }
@@ -460,3 +479,6 @@ button.team-node { border: 0; background: transparent; font-weight: 500; }
 .team-again-go:hover:not(:disabled) { background: #3b7bf5; }
 .team-again-go:disabled { opacity: 0.6; }
 .team-again-note { color: var(--tp-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+/* the team's GitHub repositories (github.ts): one line in the top bar, cut with dots when it is long (the full list shows on pointing at it) */
+/* It gives way first: the team's name and the buttons keep their width, the repository line is cut short. */
+.team-repos { color: var(--tp-muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; max-width: 44ch; flex: 0 1000 auto; }

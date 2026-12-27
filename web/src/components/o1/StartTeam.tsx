@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../api'
+import { OPEN_EDITION } from '../../addon/open.ts'
 import { t } from '../../i18n'
 import { go } from '../../router'
 import { wasConnected } from '../../cloudConnect.ts'
+import {
+  OPEN_TEAM, REPOS_AS, REPOS_HELP, REPOS_HINT, REPOS_LABEL, REPOS_MAX, REPOS_NEED_TOKEN, REPOS_NOT_SET, readRepos, stateOf,
+} from '../../github.ts'
 import {
   BIG_TEAM,
   MAX_WORKERS,
@@ -32,6 +36,9 @@ import type { TeamLimits } from '../../teamSetup.ts'
 // Experimental, for a team on this PC only: a bigger team with a third level of Leads (sub-Leads, their group Leads,
 // and workers under each). The user sets the shape, the box says how many computers it needs and how many this PC
 // runs at once, and a team bigger than that cannot be started. The Lead then builds the team up to that shape.
+//
+// GitHub repositories, for a team on this PC only (github.ts): the names are checked here, and set on the team as
+// soon as this PC has made it (PUT /teams/{id}/repos). The helper's own request has no field for them.
 
 const COUNTS = [0, 1, 2, 3]
 
@@ -66,6 +73,9 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
   const [busy, setBusy] = useState(false)
   const [line, setLine] = useState('')
   const [failed, setFailed] = useState(false)
+  const [repoText, setRepoText] = useState('')
+  const [login, setLogin] = useState<string | null | undefined>(undefined) // whose GitHub token is saved; null: none
+  const [made, setMade] = useState<string | null>(null) // a team that started without its repositories
   const gone = useRef({ aborted: false })
 
   useEffect(() => {
@@ -91,6 +101,15 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
         if (!flag.aborted) setLimits(limitsOf(r))
       })
       .catch(() => undefined)
+    // Whether a GitHub token is saved. A server that does not have the route (an older one, ScrutifAI's own servers)
+    // gets no field.
+    if (OPEN_EDITION) {
+      api<unknown>('GET', '/account/github')
+        .then((r) => {
+          if (!flag.aborted) setLogin(stateOf(r).login)
+        })
+        .catch(() => undefined)
+    }
     return () => {
       flag.aborted = true
     }
@@ -102,18 +121,32 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
   const labels = memberLabels(deep ? 0 : workers)
   const tooBig = deep && limits ? bigTeamError(shape, limits) : null
   const reshape = (patch: Partial<BigTeam>) => setShape((s) => ({ ...s, ...patch }))
+  const withRepos = OPEN_EDITION && here && login !== undefined
+  const typed = withRepos ? readRepos(repoText) : { repos: [], error: null }
 
   async function start() {
     const payload = teamPayload(task, labels.map((_, i) => picks[i] ?? ''), choices ?? [], placeOf(place, wasConnected()), deep ? shape : undefined)
     if (!payload) return
     setBusy(true)
     setFailed(false)
+    setMade(null)
     setLine(t('Asking this PC…'))
     try {
       const r = await askPc(api, 'start_team', { ...payload }, { onUpdate: (u, ms) => setLine(t(progressLine(u, ms))), signal: gone.current })
       const id = r.status === 'done' ? teamIdOf(r.result) : null
       setLine(t(progressLine(r, 0)))
       setFailed(!id)
+      if (id && typed.repos.length) {
+        try {
+          await api('PUT', `/teams/${id}/repos`, { repos: typed.repos })
+        } catch {
+          // The team runs. Its page is one press away, and the line says what is missing.
+          setMade(id)
+          setLine(t(REPOS_NOT_SET))
+          setFailed(true)
+          return
+        }
+      }
       if (id) go(`/teams/${id}`)
     } catch (e) {
       setLine((e as Error).message || t('That did not work. Try again.'))
@@ -173,6 +206,17 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
               ))}
             </select>
           </label>
+          {withRepos && (
+            <label>
+              {t(REPOS_LABEL)}
+              <textarea rows={2} value={repoText} onChange={(e) => setRepoText(e.target.value)} placeholder={t(REPOS_HINT)} spellCheck={false} maxLength={1000} />
+              <span className={typed.error ? 'error' : 'o1-caption'} role={typed.error ? 'alert' : undefined}>
+                {typed.error
+                  ? t(typed.error.key, typed.error.vars)
+                  : `${t(REPOS_HELP, { n: REPOS_MAX })} ${login ? t(REPOS_AS, { login }) : t(REPOS_NEED_TOKEN)}`}
+              </span>
+            </label>
+          )}
           {limits && here && (
             <label className="o1-check">
               <input type="checkbox" checked={big} onChange={(e) => setBig(e.target.checked)} />
@@ -196,7 +240,7 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
               </p>
             </div>
           )}
-          <button type="button" className="o1-btn o1-btn-primary" disabled={busy || !task.trim() || !!tooBig} onClick={start}>
+          <button type="button" className="o1-btn o1-btn-primary" disabled={busy || !task.trim() || !!tooBig || !!typed.error} onClick={start}>
             {busy ? t('Starting…') : t('Start team')}
           </button>
         </div>
@@ -204,6 +248,12 @@ export function StartTeam({ onAgents }: { onAgents?: (ready: number, answered: b
       {line && (
         <p className={failed ? 'error' : 'o1-caption'} role="status">
           {line}
+          {made && (
+            <>
+              {' '}
+              <a href={`/teams/${made}`}>{t(OPEN_TEAM)}</a>
+            </>
+          )}
         </p>
       )}
     </section>

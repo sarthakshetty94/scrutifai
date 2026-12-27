@@ -33,9 +33,9 @@ export interface Release {
 // <release> written by scripts/publish_images.ps1. Do not edit by hand between the two marks.
 export const RELEASE: Release = {
   registry: 'ghcr.io/scrutifai',
-  version: '0.3.1',
+  version: '0.3.2',
   digests: {
-    server: 'sha256:5ecf19b93514f06e82d1f3083085c888c80ebb197037088cc4411a0db6bd9000',
+    server: 'sha256:f3f8fd3644f83742072c79f9ebc98aae9d079195b29f37f2d08fc38dcb3a6fe4',
     egress: 'sha256:f044c8cb23b1bb6d9fb125a2de1b8f5aa17d06c13fce5cfc25de28281b779730',
     base: 'sha256:fd42cfebfbcf6bf94dafe669bdac719849fe37aaba0e882a0f2948ea4efabbf9',
   },

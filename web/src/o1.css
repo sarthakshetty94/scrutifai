@@ -415,6 +415,14 @@ div.panel { background: #fff; border: 1px solid var(--o1-line); box-shadow: var(
 .team-chip.is-gpu { background: var(--o1-live-soft); border-color: transparent; color: var(--o1-live-ink); }
 .team-chip.is-sublead { background: var(--o1-lead-soft); border-color: var(--o1-lead-line); color: #8a5a12; font-family: var(--font); }
 .team-card-state { font-size: 12px; }
+.team-card-job { font-weight: 500; font-size: 13px; color: var(--o1-ink-2); }
+.team-tiny .team-card-job { font-size: 11px; }
+.team-job-edit { color: var(--o1-muted); }
+.team-job-edit:hover:not(:disabled) { background: var(--o1-bg-soft); color: var(--o1-ink); }
+.team-page .team-screen .team-card-head input.team-job-input { border-color: var(--o1-line-strong); background: #fff; font-size: 13px; }
+.team-page .team-screen .team-card-head input.team-job-input:focus { border-color: var(--o1-primary); background: #fff; box-shadow: 0 0 0 3px var(--blue-ring); }
+.team-page .team-screen .team-card-head input.team-job-input.is-bad { border-color: var(--o1-danger); }
+.team-job-fail { color: var(--o1-danger); }
 .team-state-dot.is-working { background: var(--o1-live); box-shadow: 0 0 0 3px rgba(18, 183, 106, 0.18); }
 .team-state-dot.is-idle { background: #47cd89; }
 .team-state-dot.is-starting, .team-state-dot.is-reconnecting { background: #f79009; }

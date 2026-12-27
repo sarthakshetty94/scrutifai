@@ -21,10 +21,12 @@ def test_security_md_says_what_the_spec_asks():
     # 1260 before it named the tools that need a token first, what to do when a token has run out, a PC's own
     # record of command lines, and the two settings that change where ScrutifAI's parts are downloaded from,
     # 1360 before it said where npm looks for programs first when `npx scrutifai up` is typed on Windows (RF-1c),
-    # 1400 before it said that package downloads are checked against the OpenSSF list of harmful packages
+    # 1400 before it said that package downloads are checked against the OpenSSF list of harmful packages,
+    # 1450 before it said where a pasted GitHub token is kept and who can read it
     assert "SCRUTIFAI_REGISTRY" in text and "SCRUTIFAI_VERSION" in text
     assert "OpenSSF" in text
-    assert len(text.split()) < 1450
+    assert "GitHub access token" in text and "Contents permission" in text
+    assert len(text.split()) < 1550
 
 
 def test_security_md_names_every_way_in():

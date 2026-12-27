@@ -6,6 +6,7 @@ CORE_TABLES = {
     "teams", "team_messages", "team_receipts", "team_pins", "team_proposals",
     "oauth_clients", "oauth_codes", "oauth_grants", "oauth_refresh_tokens", "oauth_device_codes",
     "local_requests", "local_install", "local_ended_sessions",
+    "github_tokens",  # a team's GitHub token in the open edition (api/github.py)
 }
 
 

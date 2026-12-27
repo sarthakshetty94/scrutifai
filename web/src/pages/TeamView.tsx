@@ -23,6 +23,7 @@ import SetupPanel from '../components/team/SetupPanel'
 import StartAgain from '../components/team/StartAgain'
 import { VoiceBar, VoiceRing, type VoiceShown } from '../components/team/VoiceMode'
 import { realSource, type TeamSource } from '../components/team/source'
+import { reposLine } from '../github.ts'
 import { isRtl, t } from '../i18n'
 import { pageEnv, pollWhileVisible } from '../poll'
 import {
@@ -178,6 +179,7 @@ export default function TeamView({ id }: { id: string }) {
   )
   const counts = unread(feed.messages, members, seen)
   const stopped = feed.stopped_at !== null
+  const repos = reposLine(feed.repos) // the team's GitHub repositories, in the top bar
   const saving = savingLabels(feed)
   const model = (m: TeamMember) => modelName(m.model, feed.models, feed.proposal)
   const bigMember = members.find((m) => m.label === bigLabel)
@@ -187,7 +189,12 @@ export default function TeamView({ id }: { id: string }) {
     setView(focusView(members, label))
     setOverview(false)
   }
-  const tiles = { big: bigLabel, model, onShow: show, Screen: source.Screen }
+  // The owner's job title for a member (null: none). The page reads the team again, so every place shows it.
+  async function setJob(label: string, job: string | null) {
+    await source!.setJob(label, job)
+    load()
+  }
+  const tiles = { big: bigLabel, model, onShow: show, Screen: source.Screen, onJob: setJob }
   const started = startedLine(feed)
   const startedText = started && t(started.key, started.vars)
 
@@ -243,6 +250,11 @@ export default function TeamView({ id }: { id: string }) {
         {againNote && !stopped && (
           <span className="team-again-note" role="status">
             {t(againNote)}
+          </span>
+        )}
+        {repos && (
+          <span className="team-repos" title={t(repos.key, repos.vars)}>
+            {t(repos.key, repos.vars)}
           </span>
         )}
         <span className="team-bar-fill" />
@@ -304,7 +316,7 @@ export default function TeamView({ id }: { id: string }) {
               ) : (
                 small.map((label) => {
                   const m = members.find((x) => x.label === label)!
-                  return <ScreenCard key={m.run_id} m={m} big={false} model={model(m)} onShow={() => setView(showBig(label))} Screen={source.Screen} />
+                  return <ScreenCard key={m.run_id} m={m} big={false} model={model(m)} onShow={() => setView(showBig(label))} Screen={source.Screen} onJob={(job) => setJob(label, job)} />
                 })
               )}
             </aside>
@@ -322,6 +334,7 @@ export default function TeamView({ id }: { id: string }) {
                     Screen={source.Screen}
                     overlay={voice && <VoiceBar v={voice} />}
                     recording={stoppedScreen(source, bigMember)}
+                    onJob={(job) => setJob(bigMember.label, job)}
                   />
                 </div>
               )}

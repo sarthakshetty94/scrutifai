@@ -53,21 +53,55 @@ export interface Provider {
   name: string;
   /** opencode knows this provider itself: it only needs the key. */
   builtin?: boolean;
-  /** The address when the user typed none (the local model servers). */
+  /** The address when the user typed none (the local model servers), or the provider's one address (`keyOnly`). */
   baseUrl?: string;
+  /** Its address is its own and is never typed, and it cannot be used without an API key (Scaleway). */
+  keyOnly?: boolean;
+  /** The AWS region when the user typed none (Amazon Bedrock). */
+  region?: string;
+  /** The name opencode knows this provider by, when it is not the id here (an id here has no "-"). */
+  opencodeId?: string;
   /** Where its model calls go, for the launcher's "is the internet back" check. */
   probe?: string;
 }
+
+// Scaleway and Amazon Bedrock (2026-12-27). NO MODEL CALL WAS MADE and opencode was not on the build PC, so neither
+// config was run: both are written from opencode's source at the tag v1.19.5 (packages/opencode/src/provider/provider.ts,
+// packages/core/src/v1/config/provider.ts) and from the two companies' pages. The first real run is the owner's check.
+//   - Scaleway Generative APIs speak the OpenAI API at https://api.scaleway.ai/v1, with the secret key of a Scaleway
+//     IAM API key as the Bearer key (scaleway.com/en/docs/generative-apis/quickstart). opencode 1.19.5 lists a
+//     "scaleway" provider of its own with the same address. ScrutifAI still writes the address and the model out, as
+//     for any other address: the key then only goes to the address in this file, and a model newer than opencode's
+//     list works.
+//   - Amazon Bedrock is opencode's own "amazon-bedrock" provider (the Converse API through @ai-sdk/amazon-bedrock
+//     4.0.166), not Bedrock's OpenAI-compatible address: AWS serves only some models there, on two addresses whose
+//     path differs by model, while Converse "works with all Amazon Bedrock models that support messages" (AWS's
+//     words). With `options.apiKey` opencode 1.19.5 skips the AWS credential chain and the SDK sends the key as
+//     "Authorization: Bearer" (a Bedrock API key, AWS's AWS_BEARER_TOKEN_BEDROCK). `options.region` wins over
+//     AWS_REGION of the owner's environment and gives the address bedrock-runtime.<region>.amazonaws.com. opencode
+//     adds the "us." or "eu." an Anthropic or Nova model id needs in that region, and sends a model its list marks
+//     for Bedrock's other address (bedrock-mantle) there with the same key and region. The model is written out too,
+//     so a model or an inference profile that is not in opencode's list is found. The entry holds only
+//     `status: "active"`, which keeps all else opencode's list knows about the model: opencode drops a model its list
+//     calls "deprecated" (54 of its 228 Bedrock models on 2026-12-27, Claude Sonnet 4.5 among them), and whether a
+//     model the user named still answers is for AWS to say.
+//   - Only a long-term Bedrock key can be saved: a short-term one (12 hours at most) has an "&" in it, which a key
+//     here may not have (agents/validate.ts).
 
 /** The providers the Connect page offers (spec A1). `custom` is any other OpenAI-compatible address. */
 export const PROVIDERS: Record<string, Provider> = {
   anthropic: { name: 'Anthropic', builtin: true, probe: 'https://api.anthropic.com' },
   openai: { name: 'OpenAI', builtin: true, probe: 'https://api.openai.com' },
   openrouter: { name: 'OpenRouter', builtin: true, probe: 'https://openrouter.ai' },
+  scaleway: { name: 'Scaleway', keyOnly: true, baseUrl: 'https://api.scaleway.ai/v1' },
+  bedrock: { name: 'Amazon Bedrock', builtin: true, region: 'us-east-1', opencodeId: 'amazon-bedrock' },
   ollama: { name: 'Ollama', baseUrl: 'http://127.0.0.1:11434/v1' },
   lmstudio: { name: 'LM Studio', baseUrl: 'http://127.0.0.1:1234/v1' },
   custom: { name: 'Other provider' },
 };
+
+/** A provider that cannot be used without an API key. */
+export const needsKey = (def: Provider): boolean => Boolean(def.builtin || def.keyOnly);
 
 /** What a team member may do: use its team tools, read and write in its own folder. No shell, no web, no subagents,
  *  nothing outside the folder. "*" must stay first. */
@@ -128,12 +162,16 @@ export function splitModel(id: string): { provider: string; model: string } | nu
   return i > 0 && i < id.length - 1 ? { provider: id.slice(0, i), model: id.slice(i + 1) } : null;
 }
 
+/** Where a provider's calls go: its one address (a saved one is not used for it), else the typed one, else its own. */
+const addressOf = (def: Provider, entry: ProviderEntry): string => (def.keyOnly ? def.baseUrl : entry.baseUrl ?? def.baseUrl) ?? '';
+
 function providerConfig(id: string, def: Provider, entry: ProviderEntry, model: string): Record<string, unknown> {
   const key = entry.apiKey ? { apiKey: `{env:${KEY_ENV}}` } : {};
+  if (def.region) return { options: { region: entry.region ?? def.region, ...key }, models: { [model]: { status: 'active' } } };
   if (def.builtin) return { options: { ...key } };
   return {
     npm: '@ai-sdk/openai-compatible', name: def.name,
-    options: { baseURL: trimUrl(entry.baseUrl ?? def.baseUrl ?? ''), ...key },
+    options: { baseURL: trimUrl(addressOf(def, entry)), ...key },
     models: { [model]: { name: model } },
   };
 }
@@ -146,7 +184,7 @@ export const opencode: Harness = {
     // Only what `plan` can run: a provider ScrutifAI knows, with its key (or, for a model server, its address).
     return Object.entries(readKeys(ctx)).flatMap(([id, entry]) => {
       const def = providerOf(id);
-      if (!def || (def.builtin ? !entry.apiKey : !(entry.baseUrl ?? def.baseUrl))) return [];
+      if (!def || needsKey(def) && !entry.apiKey || !def.builtin && !(entry.baseUrl ?? def.baseUrl)) return [];
       return entry.models.filter((m) => isModelId(`${id}/${m}`)).map((m) => ({
         id: `${id}/${m}`, name: `${m} (${def.name})`.slice(0, 80), harness: 'opencode',
       }));
@@ -158,7 +196,7 @@ export const opencode: Harness = {
     if (!parts || !def) throw new Error(`${m.model} is not a model ScrutifAI connected. Connect it on the Connect page.`);
     const keys = readKeys(ctx);
     const entry = Object.hasOwn(keys, parts.provider) ? keys[parts.provider] : undefined;
-    if (!entry || def.builtin && !entry.apiKey || !def.builtin && !(entry.baseUrl ?? def.baseUrl)) {
+    if (!entry || needsKey(def) && !entry.apiKey || !def.builtin && !(entry.baseUrl ?? def.baseUrl)) {
       throw new Error(`${def.name} is not connected on this computer. Connect it on the Connect page.`);
     }
     // Only a model that was saved on the Connect page (plain names only, store.ts readKeys) goes into the arguments
@@ -179,22 +217,25 @@ export const opencode: Harness = {
     // it in this folder, which is the member's own and empty at every start. Measured on 1.19.5 (re-review RR-3).
     const xdg = join(m.privDir, `opencode-${key}-config`);
     const permission = memberPermission(m.outDir, ctx.platform);
+    // The provider and the model as opencode names them: ScrutifAI's own, but "amazon-bedrock" for Amazon Bedrock.
+    const provider = def.opencodeId ?? parts.provider;
+    const model = `${provider}/${parts.model}`;
     const config = {
       $schema: 'https://opencode.ai/config.json',
       autoupdate: false,
       share: 'disabled',
-      model: m.model,
-      small_model: m.model,
-      enabled_providers: [parts.provider],
+      model,
+      small_model: model,
+      enabled_providers: [provider],
       permission,
-      provider: { [parts.provider]: providerConfig(parts.provider, def, entry, parts.model) },
+      provider: { [provider]: providerConfig(parts.provider, def, entry, parts.model) },
       mcp: { [TEAM_SERVER]: { type: 'remote', url: m.mcpUrl, enabled: true,
         headers: { Authorization: `{env:${AUTH_ENV}}`, [MEMBER_HEADER]: m.runId } } },
     };
     return {
       file: exe,
       // No message argument: `opencode run` reads the prompt from stdin.
-      args: ['run', '--pure', '--format', 'json', '--model', m.model],
+      args: ['run', '--pure', '--format', 'json', '--model', model],
       env: {
         OPENCODE_CONFIG: file,
         XDG_CONFIG_HOME: xdg,
@@ -210,7 +251,7 @@ export const opencode: Harness = {
       cwd: join(m.privDir, `opencode-${key}-cwd`),
       freshDirs: [join(m.privDir, `opencode-${key}-cwd`), xdg],
       files: [{ path: file, content: JSON.stringify(config, null, 2) + '\n' }],
-      probeUrl: def.probe ?? originOf(entry.baseUrl ?? def.baseUrl ?? ''),
+      probeUrl: def.probe ?? (def.region ? `https://bedrock-runtime.${entry.region ?? def.region}.amazonaws.com` : originOf(addressOf(def, entry))),
     };
   },
 };

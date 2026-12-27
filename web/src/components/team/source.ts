@@ -29,6 +29,8 @@ export interface TeamSource {
   // Paths already in the owner's Files, put into a live member's computer (POST /runs/{id}/files, 20 at a time).
   addFiles(target: TeamMember, paths: string[]): Promise<void>
   saveNow(): Promise<SaveNowResult> // Save files now (POST /teams/{id}/save-now)
+  // A member's job title, by its label; null takes it away (PATCH /teams/{id}/members/{label}).
+  setJob(label: string, job: string | null): Promise<void>
   Screen?: ComponentType<ScreenProps> // replaces the live view (the dev fixture has no computers)
 }
 
@@ -60,6 +62,9 @@ export function realSource(id: string): TeamSource {
       for (const group of batches(paths, ADD_BATCH)) await api('POST', `/runs/${target.run_id}/files`, { paths: group })
     },
     saveNow: () => api<SaveNowResult>('POST', `/teams/${id}/save-now`),
+    async setJob(label, job) {
+      await api('PATCH', `/teams/${id}/members/${encodeURIComponent(label)}`, { job })
+    },
   }
 }
 

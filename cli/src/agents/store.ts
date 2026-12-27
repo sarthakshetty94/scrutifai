@@ -9,7 +9,7 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { scrutifaiDir } from '../config.ts';
 import { system32, type Ctx } from '../env.ts';
 import { PINS, type PinnedTool } from './pins.ts';
-import { isApiKey, isBaseUrl, isModelId, isProviderId } from './validate.ts';
+import { isApiKey, isBaseUrl, isModelId, isProviderId, isRegion } from './validate.ts';
 
 export function agentsDir(ctx: Ctx): string { return join(scrutifaiDir(ctx), 'agents'); }
 export function keysPath(ctx: Ctx): string { return join(agentsDir(ctx), 'keys.json'); }
@@ -81,7 +81,8 @@ function finished(ctx: Ctx, id: PinnedTool): boolean {
   } catch { return false; }
 }
 
-export interface ProviderEntry { apiKey?: string; baseUrl?: string; models: string[] }
+/** `region`: the AWS region typed for Amazon Bedrock, when it is not the provider's own. */
+export interface ProviderEntry { apiKey?: string; baseUrl?: string; region?: string; models: string[] }
 
 /** The saved providers. A missing or broken file reads as none. */
 export function readKeys(ctx: Ctx): Record<string, ProviderEntry> {
@@ -96,6 +97,7 @@ export function readKeys(ctx: Ctx): Record<string, ProviderEntry> {
       out[id] = {
         ...(isApiKey(e.apiKey) ? { apiKey: e.apiKey } : {}),
         ...(isBaseUrl(e.baseUrl) ? { baseUrl: e.baseUrl } : {}),
+        ...(isRegion(e.region) ? { region: e.region } : {}),
         models: Array.isArray(e.models) ? e.models.filter(isModelId) : [],
       };
     }
@@ -121,9 +123,10 @@ export async function writePrivate(ctx: Ctx, path: string, content: string): Pro
 /** Add a model to a provider, with its key or address when given. An earlier key stays when none is given, but only
  *  for the same address: a key belongs to the address it was saved for. When the address changes, the old key and the
  *  old address's models are dropped. Returns whether an old key was dropped. `defaultBaseUrl` is the provider's own
- *  address when none was ever typed (Ollama, LM Studio). */
+ *  address when none was ever typed (Ollama, LM Studio). `region` (Amazon Bedrock) replaces the saved one when given:
+ *  the key and the models stay (AWS ties only a short-term Bedrock key to one region). */
 export async function saveProvider(ctx: Ctx, provider: string,
-  v: { apiKey?: string; baseUrl?: string; model: string; defaultBaseUrl?: string }): Promise<{ keyDropped: boolean }> {
+  v: { apiKey?: string; baseUrl?: string; region?: string; model: string; defaultBaseUrl?: string }): Promise<{ keyDropped: boolean }> {
   const all = readKeys(ctx);
   const old = Object.hasOwn(all, provider) ? all[provider] : { models: [] };
   const before = old.baseUrl ?? v.defaultBaseUrl;
@@ -133,8 +136,9 @@ export async function saveProvider(ctx: Ctx, provider: string,
   const moved = Boolean(v.baseUrl) && v.baseUrl !== before;
   const apiKey = v.apiKey || (moved ? undefined : old.apiKey);
   const models = moved ? [] : old.models;
+  const region = v.region || old.region;
   all[provider] = {
-    ...(apiKey ? { apiKey } : {}), ...(baseUrl ? { baseUrl } : {}),
+    ...(apiKey ? { apiKey } : {}), ...(baseUrl ? { baseUrl } : {}), ...(region ? { region } : {}),
     models: models.includes(v.model) ? models : [...models, v.model],
   };
   await writePrivate(ctx, keysPath(ctx), JSON.stringify({ providers: all }, null, 2) + '\n');

@@ -493,6 +493,12 @@ class HostHub:
                 try:
                     async with sessions() as db:
                         await self._apply(db, conn, msg)
+                    if isinstance(msg, RunStatus) and msg.status == Status.running.value:
+                        # The computer is ready: its team's GitHub repositories are copied onto it in a task of its
+                        # own (api/github.py), so nothing here waits for it.
+                        from api import github  # imports this module
+
+                        github.set_up_soon(sessions, self, msg.run_id)
                     break
                 except Exception as e:  # noqa: BLE001  (one bad message must not stop the rest)
                     if db_unreachable(e) and time.monotonic() + delay < deadline:

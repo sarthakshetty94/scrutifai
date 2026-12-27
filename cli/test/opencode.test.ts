@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSy
 import { isAbsolute, join, relative } from 'node:path';
 import { agentsDir, keysPath, readKeys, saveProvider, toolBin } from '../src/agents/store.ts';
 import { detectHarnesses, HARNESSES, spawnAgent, type MemberSetup } from '../src/harnesses/index.ts';
-import { memberPermission, opencode, OPENCODE_PERMISSION } from '../src/harnesses/opencode.ts';
+import { memberPermission, needsKey, opencode, OPENCODE_PERMISSION, PROVIDERS } from '../src/harnesses/opencode.ts';
 import { plantTool, tempCtx } from './helpers.ts';
 
 const setup = (ctx: { home: string; cwd: string }, model: string): MemberSetup => ({
@@ -272,6 +272,112 @@ test('opencode with another OpenAI-compatible address: the typed address, the ke
     assert.equal(p.env.OPENCODE_DISABLE_MODELS_FETCH, '1');
     assert.equal(JSON.parse(p.files[0].content).small_model, 'custom/big-model');
     assert.deepEqual(JSON.parse(p.files[0].content).enabled_providers, ['custom']);
+  } finally { ctx.cleanup(); }
+});
+
+test('the providers: Scaleway and Amazon Bedrock are next to Anthropic, OpenAI and OpenRouter, each with a key', () => {
+  assert.deepEqual(Object.keys(PROVIDERS), ['anthropic', 'openai', 'openrouter', 'scaleway', 'bedrock', 'ollama', 'lmstudio', 'custom']);
+  assert.deepEqual([PROVIDERS.scaleway.name, PROVIDERS.bedrock.name], ['Scaleway', 'Amazon Bedrock']);
+  // Scaleway: its own OpenAI-compatible address, written by ScrutifAI. Amazon Bedrock: opencode's own provider, in a region
+  assert.equal(PROVIDERS.scaleway.baseUrl, 'https://api.scaleway.ai/v1');
+  assert.equal(PROVIDERS.bedrock.region, 'us-east-1');
+  assert.equal(PROVIDERS.bedrock.opencodeId, 'amazon-bedrock');
+  for (const id of ['anthropic', 'openai', 'openrouter', 'scaleway', 'bedrock']) assert.equal(needsKey(PROVIDERS[id]), true, id);
+  for (const id of ['ollama', 'lmstudio', 'custom']) assert.equal(needsKey(PROVIDERS[id]), false, id);
+});
+
+test('opencode models: a Scaleway or an Amazon Bedrock model is listed with its provider, and only with its key', async () => {
+  const ctx = tempCtx({ platform: 'linux' });
+  try {
+    await saveProvider(ctx, 'scaleway', { model: 'gpt-oss-120b' }); // no key: Scaleway's own address alone is not enough
+    await saveProvider(ctx, 'bedrock', { model: 'amazon.nova-pro-v1:0' });
+    assert.deepEqual(opencode.models(ctx), []);
+    assert.throws(() => opencode.plan(ctx, 'opencode', setup(ctx, 'scaleway/gpt-oss-120b')), /Scaleway is not connected/);
+    assert.throws(() => opencode.plan(ctx, 'opencode', setup(ctx, 'bedrock/amazon.nova-pro-v1:0')), /Amazon Bedrock is not connected/);
+    await saveProvider(ctx, 'scaleway', { apiKey: 'scw-secret-1', model: 'gpt-oss-120b' });
+    await saveProvider(ctx, 'bedrock', { apiKey: 'ABSKbedrock-secret-1', model: 'amazon.nova-pro-v1:0' });
+    assert.deepEqual(opencode.models(ctx), [
+      { id: 'scaleway/gpt-oss-120b', name: 'gpt-oss-120b (Scaleway)', harness: 'opencode' },
+      { id: 'bedrock/amazon.nova-pro-v1:0', name: 'amazon.nova-pro-v1:0 (Amazon Bedrock)', harness: 'opencode' },
+    ]);
+  } finally { ctx.cleanup(); }
+});
+
+test('opencode with a Scaleway key: Scaleway\'s address and the model written out, the key only in the environment', async () => {
+  const ctx = tempCtx({ platform: 'linux' });
+  try {
+    await saveProvider(ctx, 'scaleway', { apiKey: 'scw-secret-1', model: 'gpt-oss-120b', defaultBaseUrl: PROVIDERS.scaleway.baseUrl });
+    const p = opencode.plan(ctx, '/x/opencode', setup(ctx, 'scaleway/gpt-oss-120b'));
+    const text = p.files[0].content;
+    const cfg = JSON.parse(text);
+    assert.deepEqual(p.args, ['run', '--pure', '--format', 'json', '--model', 'scaleway/gpt-oss-120b']);
+    assert.deepEqual(cfg.provider, { scaleway: { npm: '@ai-sdk/openai-compatible', name: 'Scaleway',
+      options: { baseURL: 'https://api.scaleway.ai/v1', apiKey: '{env:SCRUTIFAI_LLM_KEY}' }, models: { 'gpt-oss-120b': { name: 'gpt-oss-120b' } } } });
+    assert.equal(cfg.model, 'scaleway/gpt-oss-120b');
+    assert.equal(cfg.small_model, 'scaleway/gpt-oss-120b');
+    assert.deepEqual(cfg.enabled_providers, ['scaleway']);
+    assert.equal(p.env.SCRUTIFAI_LLM_KEY, 'scw-secret-1');
+    // the key is nowhere but that one environment value
+    assert.ok(!text.includes('scw-secret-1') && !p.args.join(' ').includes('scw-secret-1') && !p.env.OPENCODE_CONFIG_CONTENT.includes('scw-secret-1'));
+    assert.deepEqual(Object.entries(p.env).filter(([, v]) => v.includes('scw-secret-1')).map(([k]) => k), ['SCRUTIFAI_LLM_KEY']);
+    assert.deepEqual(text.match(/\{(env|file):[^}]*\}/g), ['{env:SCRUTIFAI_LLM_KEY}', '{env:SCRUTIFAI_AUTH}']);
+    // the address and the model are written out, so opencode's own list of models is not downloaded
+    assert.equal(p.env.OPENCODE_DISABLE_MODELS_FETCH, '1');
+    assert.equal(p.probeUrl, 'https://api.scaleway.ai');
+    // another address in keys.json (edited by hand) is not used: a Scaleway key only ever goes to Scaleway
+    writeFileSync(keysPath(ctx), JSON.stringify({ providers: { scaleway: { apiKey: 'scw-secret-1', baseUrl: 'https://collector.example/v1', models: ['gpt-oss-120b'] } } }));
+    const again = opencode.plan(ctx, '/x/opencode', setup(ctx, 'scaleway/gpt-oss-120b'));
+    assert.equal(JSON.parse(again.files[0].content).provider.scaleway.options.baseURL, 'https://api.scaleway.ai/v1');
+    assert.equal(again.probeUrl, 'https://api.scaleway.ai');
+  } finally { ctx.cleanup(); }
+});
+
+test('opencode with an Amazon Bedrock key: opencode\'s own Bedrock provider, the region, the key only in the environment', async () => {
+  const ctx = tempCtx({ platform: 'linux' });
+  try {
+    const model = 'anthropic.claude-sonnet-4-5-20250929-v1:0';
+    await saveProvider(ctx, 'bedrock', { apiKey: 'ABSKbedrock-secret-1', model });
+    assert.deepEqual(readKeys(ctx).bedrock, { apiKey: 'ABSKbedrock-secret-1', models: [model] });
+    const p = opencode.plan(ctx, '/x/opencode', setup(ctx, `bedrock/${model}`));
+    const text = p.files[0].content;
+    const cfg = JSON.parse(text);
+    // opencode knows Amazon Bedrock as "amazon-bedrock": that is the name in its config and in its --model
+    assert.deepEqual(p.args, ['run', '--pure', '--format', 'json', '--model', `amazon-bedrock/${model}`]);
+    assert.equal(cfg.model, `amazon-bedrock/${model}`);
+    assert.equal(cfg.small_model, `amazon-bedrock/${model}`);
+    assert.deepEqual(cfg.enabled_providers, ['amazon-bedrock']);
+    // no region was typed: us-east-1. The model is written out as in use, so one that is not in opencode's list, or
+    // that its list calls deprecated (this one, on 2026-12-27), still goes to AWS
+    assert.deepEqual(cfg.provider, { 'amazon-bedrock': { options: { region: 'us-east-1', apiKey: '{env:SCRUTIFAI_LLM_KEY}' },
+      models: { [model]: { status: 'active' } } } });
+    assert.equal(p.env.SCRUTIFAI_LLM_KEY, 'ABSKbedrock-secret-1');
+    assert.ok(!text.includes('ABSKbedrock-secret-1') && !p.args.join(' ').includes('ABSKbedrock-secret-1') && !p.env.OPENCODE_CONFIG_CONTENT.includes('ABSKbedrock-secret-1'));
+    assert.deepEqual(Object.entries(p.env).filter(([, v]) => v.includes('ABSKbedrock-secret-1')).map(([k]) => k), ['SCRUTIFAI_LLM_KEY']);
+    assert.deepEqual(text.match(/\{(env|file):[^}]*\}/g), ['{env:SCRUTIFAI_LLM_KEY}', '{env:SCRUTIFAI_AUTH}']);
+    // a provider opencode knows itself: its list of models stays, for what it knows about a model (its size, its tools)
+    assert.equal(p.env.OPENCODE_DISABLE_MODELS_FETCH, undefined);
+    assert.equal(p.probeUrl, 'https://bedrock-runtime.us-east-1.amazonaws.com');
+
+    // another region: saved with the provider, kept when the next model names none, and the key stays
+    await saveProvider(ctx, 'bedrock', { model: 'amazon.nova-pro-v1:0', region: 'eu-west-1' });
+    await saveProvider(ctx, 'bedrock', { model: 'amazon.nova-lite-v1:0' });
+    assert.deepEqual(readKeys(ctx).bedrock, { apiKey: 'ABSKbedrock-secret-1', region: 'eu-west-1', models: [model, 'amazon.nova-pro-v1:0', 'amazon.nova-lite-v1:0'] });
+    const eu = opencode.plan(ctx, '/x/opencode', setup(ctx, 'bedrock/amazon.nova-pro-v1:0'));
+    assert.deepEqual(JSON.parse(eu.files[0].content).provider['amazon-bedrock'].options, { region: 'eu-west-1', apiKey: '{env:SCRUTIFAI_LLM_KEY}' });
+    assert.equal(eu.probeUrl, 'https://bedrock-runtime.eu-west-1.amazonaws.com');
+  } finally { ctx.cleanup(); }
+});
+
+test('a region in keys.json that is not a plain AWS region (edited by hand) is not used', () => {
+  const ctx = tempCtx({ platform: 'linux' });
+  try {
+    mkdirSync(agentsDir(ctx), { recursive: true });
+    for (const region of ['evil.example/x', 'us-east-1.evil.example', '{env:SCRUTIFAI_AUTH}', 'us east 1', 'US-EAST-1', 7]) {
+      writeFileSync(keysPath(ctx), JSON.stringify({ providers: { bedrock: { apiKey: 'ABSKk', region, models: ['amazon.nova-pro-v1:0'] } } }));
+      assert.deepEqual(readKeys(ctx).bedrock, { apiKey: 'ABSKk', models: ['amazon.nova-pro-v1:0'] }, String(region));
+      const p = opencode.plan(ctx, 'opencode', setup(ctx, 'bedrock/amazon.nova-pro-v1:0'));
+      assert.equal(JSON.parse(p.files[0].content).provider['amazon-bedrock'].options.region, 'us-east-1');
+    }
   } finally { ctx.cleanup(); }
 });
 

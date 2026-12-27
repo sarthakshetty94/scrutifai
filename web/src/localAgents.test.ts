@@ -205,7 +205,7 @@ test('the Start a team box has the experimental bigger team: off at first, this 
   assert.match(box, /limits && here && \(/) // no limits (an older server, or not this PC): the choice is not shown
   assert.match(box, /t\('Bigger team \(experimental\)'\)/)
   assert.match(box, /t\('Every member is an AI agent that uses your own AI subscription\. A team of this size is not tested yet\.'\)/)
-  assert.match(box, /disabled=\{busy \|\| !task\.trim\(\) \|\| !!tooBig\}/)
+  assert.match(box, /disabled=\{busy \|\| !task\.trim\(\) \|\| !!tooBig \|\| !!typed\.error\}/) // typed: its GitHub repositories (github.test.ts)
   assert.match(box, /teamPayload\(task, .*deep \? shape : undefined\)/)
 })
 
@@ -221,6 +221,13 @@ test('keyPayload: what the PC needs for a key or a local model, and nothing empt
   assert.deepEqual(keyPayload({ provider: 'custom', apiKey: '', model: 'm', baseUrl: ' http://10.0.0.9:8000/v1 ' }),
     { tool: 'opencode', provider: 'custom', model: 'm', baseUrl: 'http://10.0.0.9:8000/v1' })
   assert.deepEqual(keyPayload({ provider: 'ollama', apiKey: '', model: 'llama3.2', baseUrl: '' }), { tool: 'opencode', provider: 'ollama', model: 'llama3.2' })
+  // Amazon Bedrock: the region goes with it when one was typed, and is left out when the box is empty
+  assert.deepEqual(keyPayload({ provider: 'bedrock', apiKey: ' ABSK-1 ', model: 'amazon.nova-pro-v1:0', baseUrl: '', region: ' eu-west-1 ' }),
+    { tool: 'opencode', provider: 'bedrock', model: 'amazon.nova-pro-v1:0', apiKey: 'ABSK-1', region: 'eu-west-1' })
+  assert.deepEqual(keyPayload({ provider: 'bedrock', apiKey: 'ABSK-1', model: 'amazon.nova-pro-v1:0', baseUrl: '', region: ' ' }),
+    { tool: 'opencode', provider: 'bedrock', model: 'amazon.nova-pro-v1:0', apiKey: 'ABSK-1' })
+  assert.deepEqual(keyPayload({ provider: 'scaleway', apiKey: 'scw-1', model: 'gpt-oss-120b', baseUrl: '' }),
+    { tool: 'opencode', provider: 'scaleway', model: 'gpt-oss-120b', apiKey: 'scw-1' })
 })
 
 test('serversOf: the local model servers the PC found', () => {
@@ -232,7 +239,38 @@ test('serversOf: the local model servers the PC found', () => {
 
 test('the three kinds of agent the spec names (A1)', () => {
   assert.deepEqual(SUBSCRIPTIONS.map((s) => [s.tool, s.name, s.app]), [['claude', 'Claude', 'Claude Code'], ['codex', 'ChatGPT', 'Codex'], ['gemini', 'Gemini', 'Gemini CLI']])
-  assert.deepEqual(KEY_PROVIDERS.map((p) => p.id), ['anthropic', 'openai', 'openrouter', 'custom'])
+  assert.deepEqual(KEY_PROVIDERS.map((p) => p.id), ['anthropic', 'openai', 'openrouter', 'scaleway', 'bedrock', 'custom'])
+})
+
+test('Scaleway and Amazon Bedrock are in the provider list, each with a line that says where its key comes from', () => {
+  const byId = Object.fromEntries(KEY_PROVIDERS.map((p) => [p.id, p]))
+  assert.equal(byId.scaleway.name, 'Scaleway')
+  assert.equal(byId.bedrock.name, 'Amazon Bedrock (AWS)')
+  assert.equal(byId.scaleway.hint, 'Make an API key in the Scaleway console, under IAM, and paste its secret key here.')
+  assert.equal(byId.bedrock.hint, 'Make a long-term API key in the Amazon Bedrock console, under API keys, and paste it here.')
+  // one sentence each, and translated like every other sentence of the box
+  for (const p of [byId.scaleway, byId.bedrock]) {
+    assert.equal(p.hint!.split('. ').length, 1, p.hint)
+    assert.ok(STRINGS.includes(p.hint!), p.hint)
+  }
+  // only Amazon Bedrock has a region: us-east-1 unless the user types another
+  assert.deepEqual(KEY_PROVIDERS.filter((p) => p.region).map((p) => [p.id, p.region]), [['bedrock', 'us-east-1']])
+  assert.deepEqual(KEY_PROVIDERS.filter((p) => p.hint).map((p) => p.id), ['scaleway', 'bedrock'])
+})
+
+test('the API key form shows the chosen provider\'s line under the key, and a region box for Amazon Bedrock only', () => {
+  const box = read('./components/o1/LocalAgents.tsx')
+  const key = box.slice(box.indexOf("{kind === 'key' && ("), box.indexOf("{kind === 'local' && ("))
+  assert.match(box, /const chosen = KEY_PROVIDERS\.find\(\(p\) => p\.id === provider\)/)
+  // the line comes after the key box, through t()
+  assert.ok(key.indexOf('type="password"') > 0 && key.indexOf('{chosen?.hint && ') > key.indexOf('type="password"'))
+  assert.match(key, /\{chosen\?\.hint && <p className="pr-muted">\{t\(chosen\.hint\)\}<\/p>\}/)
+  // the region box: only for a provider with a region, empty to start with, its default shown and said
+  assert.match(key, /\{chosen\?\.region && \(\s*<label>\s*\{t\('AWS region'\)\}\s*<input value=\{region\}[^\n]*placeholder=\{chosen\.region\}/)
+  assert.match(key, /t\('Leave the region empty for \{region\}, or for the one you saved before\.', \{ region: chosen\.region \}\)/)
+  assert.match(box, /useState\(''\) \/\/ the AWS region typed/)
+  // the region is sent only for a provider that has one
+  assert.match(box, /region: chosen\?\.region \? region : ''/)
 })
 
 // The pages: open edition only, and the key is typed into a password box that is emptied after sending.
@@ -369,6 +407,10 @@ const STRINGS = [
   "API key",
   "Model name",
   "As the provider writes it",
+  "Make an API key in the Scaleway console, under IAM, and paste its secret key here.",
+  "Make a long-term API key in the Amazon Bedrock console, under API keys, and paste it here.",
+  "AWS region",
+  "Leave the region empty for {region}, or for the one you saved before.",
   "Use a model that runs on this PC with Ollama or LM Studio. Nothing leaves your PC.",
   "Another address (optional)",
   "Looking…",
@@ -456,7 +498,7 @@ for (const lang of ['ar-PS', 'ar-SD', 'so', 'tr', 'ur']) {
     assert.deepEqual(STRINGS.filter((k) => !dict[k]?.trim()), [])
     assert.deepEqual(STRINGS.filter((k) => (k.match(/\{\w+\}/g) ?? []).some((v) => !dict[k].includes(v))), [])
     // the names of programs and companies stay as they are
-    for (const k of STRINGS) for (const name of ['ScrutifAI', 'Ollama', 'LM Studio', 'ChatGPT (Codex)', 'API']) {
+    for (const k of STRINGS) for (const name of ['ScrutifAI', 'Ollama', 'LM Studio', 'ChatGPT (Codex)', 'API', 'Scaleway', 'IAM', 'Amazon Bedrock', 'AWS']) {
       if (k.includes(name)) assert.ok(dict[k].includes(name), `${lang}: ${k}`)
     }
   })

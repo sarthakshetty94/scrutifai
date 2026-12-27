@@ -28,14 +28,15 @@ export interface TileProps {
   model: (m: TeamMember) => string | null
   onShow: (label: string) => void
   Screen?: ComponentType<ScreenProps>
+  onJob?: (label: string, job: string | null) => Promise<void> // the owner sets or changes a member's job title
 }
 
-export function Tile({ m, small, big, model, onShow, Screen }: TileProps & { m: TeamMember; small?: boolean }) {
+export function Tile({ m, small, big, model, onShow, Screen, onJob }: TileProps & { m: TeamMember; small?: boolean }) {
   const [ref, seen] = useInView<HTMLDivElement>()
   const extra = `${m.label === big ? 'is-focus' : ''}${small ? ' team-tiny' : ''}${m.role === 'sublead' ? ' team-lead' : ''}`.trim()
   return (
     <div ref={ref} className="team-tree-tile">
-      <ScreenCard m={m} big={false} model={model(m)} onShow={() => onShow(m.label)} Screen={Screen} stream={seen} extra={extra} />
+      <ScreenCard m={m} big={false} model={model(m)} onShow={() => onShow(m.label)} Screen={Screen} stream={seen} extra={extra} onJob={onJob && ((job) => onJob(m.label, job))} />
     </div>
   )
 }

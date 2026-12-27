@@ -3,7 +3,7 @@
 // channel (the experimental third level) is a tab while it is open, and is in the menu the rest of the time.
 import { t } from '../../i18n'
 import { isChannel, chatTabs, channels, shownChannels } from '../../teamTree'
-import type { TeamMember } from '../../team'
+import { memberName, nameOf, type TeamMember } from '../../team'
 import '../../teamTree.css'
 
 export default function TreeTabs({
@@ -35,7 +35,7 @@ export default function TreeTabs({
       <span className="team-tabs-sep" aria-hidden="true" />
       {own.map((name) => (
         <button key={name} type="button" role="tab" aria-selected={tab === name} className={tab === name ? 'is-on' : ''} onClick={() => onTab(name)}>
-          {name}
+          <span className="team-tab-name">{nameOf(members, name)}</span>
           {badge(name)}
         </button>
       ))}
@@ -52,7 +52,7 @@ export default function TreeTabs({
           ))}
           {members.map((m) => (
             <option key={m.label} value={m.label}>
-              {counts[m.label] > 0 ? `${m.label} (${counts[m.label]})` : m.label}
+              {counts[m.label] > 0 ? `${memberName(m.label, m.job)} (${counts[m.label]})` : memberName(m.label, m.job)}
             </option>
           ))}
         </select>

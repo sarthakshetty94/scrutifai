@@ -317,6 +317,7 @@ async def start_run(
         team_role=team_seat.role if team_seat is not None else None,
         team_model=getattr(team_seat, "model", None),
         team_task=getattr(team_seat, "task", None),
+        team_job=getattr(team_seat, "job", None),
     )
     db.add(run)
     await db.flush()

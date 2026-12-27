@@ -54,6 +54,7 @@ from fastapi.responses import StreamingResponse
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from api import github
 from api import teams as team_api
 from api.events import record_event
 from api.file_links import signed_url
@@ -581,6 +582,7 @@ async def start_again(db: AsyncSession, hub, user_id: uuid.UUID, team: Team) -> 
         await db.commit()
         runs = await team_api.members(db, team_id)
         models = list(team.models or [])
+        repos = github.repos_of(team)  # each computer gets them again when it is ready (api/github.py)
         out = [team_api.member_dict(r, models) for r in runs if r.id in started]
         for run_id in started:  # each agent is told what happened: the first thing its next tool call returns
             run = await db.get(Run, run_id, with_for_update=True, populate_existing=True)
@@ -588,7 +590,7 @@ async def start_again(db: AsyncSession, hub, user_id: uuid.UUID, team: Team) -> 
         team_api.add_system_line(db, team_id, STARTED_LINE)  # last, so the chat ends on it
         await db.commit()
     url = team_api.watch_url(team_id)
-    return {"id": str(team_id), "name": name, "watch_url": url, "members": out}
+    return {"id": str(team_id), "name": name, "watch_url": url, "members": out, "repos": repos}
 
 
 async def _undo(db: AsyncSession, hub, user_id: uuid.UUID, started: list[uuid.UUID]) -> None:

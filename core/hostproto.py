@@ -179,7 +179,12 @@ class RetryModel(BaseModel):
 class RunExec(BaseModel):
     """For the Claude Code connector (api/routes/mcp.py): run one shell command (`command`, as the desktop user in
     /home/agent) or one desktop tool (`tool` with `arguments`, through /opt/desk/desktop_mcp.py) in a live run, within
-    `timeout_s`. The host replies when it is done, with the result in `Reply.data`."""
+    `timeout_s`. The host replies when it is done, with the result in `Reply.data`.
+
+    `stdin` (a shell command only): text the command reads from its standard input, for a secret that must be in no
+    command line (api/github.py: the owner's GitHub token for a credential file). The host passes it to the exec's
+    input and nowhere else, and the reply carries the exit code with no output. A host agent from before this field
+    ignores it and runs the command with no input: the command must notice that itself."""
 
     type: Literal["run_exec"] = "run_exec"
     req_id: str
@@ -189,6 +194,7 @@ class RunExec(BaseModel):
     tool: str = ""
     arguments: dict = {}
     timeout_s: int = 30
+    stdin: str | None = None
 
 
 class SaveFiles(BaseModel):

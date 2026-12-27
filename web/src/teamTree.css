@@ -38,6 +38,8 @@
 .team-tiny .team-card-head { height: 24px; gap: 4px; padding: 0 6px; font-size: 11px; }
 .team-tiny .team-card-head .team-chip:not(.is-gpu), .team-tiny .team-dots { display: none; }
 .team-tiny .team-card-head .team-chip.is-gpu { padding: 0 4px; font-size: 10px; }
+/* a tiny tile has no room to change a job: the owner makes the computer big first */
+.team-tiny .team-job-edit { display: none; }
 
 .team-main.team-overview { grid-column: 1 / 3; display: flex; flex-direction: column; align-items: stretch; gap: 0; container-type: normal; overflow: auto; padding: 4px; min-height: 0; }
 /* Levels sit apart so the message arrows between a Lead and its workers show in the gap. */

@@ -78,12 +78,25 @@ export const SUBSCRIPTIONS = [
   { tool: 'codex', name: 'ChatGPT', app: 'Codex' },
   { tool: 'gemini', name: 'Gemini', app: 'Gemini CLI' },
 ] as const
-export const KEY_PROVIDERS = [
+export interface KeyProvider {
+  id: string
+  name: string
+  hint?: string // where its key comes from: one line under the key box
+  region?: string // it needs an AWS region: this one when the user types none (the PC's own default, cli opencode.ts)
+}
+export const KEY_PROVIDERS: readonly KeyProvider[] = [
   { id: 'anthropic', name: 'Anthropic' },
   { id: 'openai', name: 'OpenAI' },
   { id: 'openrouter', name: 'OpenRouter' },
+  { id: 'scaleway', name: 'Scaleway', hint: 'Make an API key in the Scaleway console, under IAM, and paste its secret key here.' },
+  {
+    id: 'bedrock',
+    name: 'Amazon Bedrock (AWS)',
+    hint: 'Make a long-term API key in the Amazon Bedrock console, under API keys, and paste it here.',
+    region: 'us-east-1',
+  },
   { id: 'custom', name: 'Another provider' }, // any OpenAI-compatible address
-] as const
+]
 
 export interface AgentState {
   tool: string
@@ -224,10 +237,11 @@ export function teamIdOf(result: unknown): string | null {
 }
 
 /** The `install_agent` request for an API key or a local model. Empty fields are left out. */
-export function keyPayload(v: { provider: string; apiKey: string; model: string; baseUrl: string }): Record<string, unknown> {
+export function keyPayload(v: { provider: string; apiKey: string; model: string; baseUrl: string; region?: string }): Record<string, unknown> {
   const out: Record<string, unknown> = { tool: 'opencode', provider: v.provider, model: v.model.trim() }
   if (v.apiKey.trim()) out.apiKey = v.apiKey.trim()
   if (v.baseUrl.trim()) out.baseUrl = v.baseUrl.trim()
+  if (v.region?.trim()) out.region = v.region.trim()
   return out
 }
 

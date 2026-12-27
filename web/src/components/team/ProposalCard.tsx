@@ -2,7 +2,7 @@
 // Shown in #team and in the Lead's tab. A replaced proposal stays greyed with no button.
 import { useState } from 'react'
 import { t } from '../../i18n'
-import { proposalButton, proposalRows, type TeamProposal } from '../../team'
+import { memberName, proposalButton, proposalRows, type TeamMember, type TeamProposal } from '../../team'
 import { gpuChoices, gpuOverrides, type GpuStatus } from '../../teamGpu'
 import GpuSwitch from './GpuSwitch'
 import ProposalTitle, { SubLeadChip, proposalFrom } from './ProposalTitle'
@@ -12,16 +12,18 @@ export default function ProposalCard({
   onAccept,
   stopped,
   gpu,
+  members,
 }: {
   p: TeamProposal
   onAccept: (id: string, gpu?: Record<string, boolean>) => Promise<void>
   stopped: boolean
   gpu?: GpuStatus
+  members?: TeamMember[] // the team now: a started worker's row shows the job it has now
 }) {
   const [pressing, setPressing] = useState(false)
   const [failed, setFailed] = useState<string | null>(null) // null: no error; '' : no reason given
   const [open, setOpen] = useState<Record<string, boolean>>({})
-  const rows = proposalRows(p)
+  const rows = proposalRows(p, members)
   const button = proposalButton(p.status, pressing)
   const replaced = p.status === 'replaced'
   const [picked, setPicked] = useState<Record<string, boolean>>({})
@@ -52,7 +54,7 @@ export default function ProposalCard({
         {rows.map((r) => (
           <li key={r.label}>
             <div className="team-proposal-row">
-              <span className="team-chip is-label">{r.label}</span>
+              <span className="team-chip is-label" title={r.job}>{memberName(r.label, r.job)}</span>
               {r.model && <span className="team-chip">{r.model}</span>}
               <SubLeadChip p={p} label={r.label} />
               {choices[r.label] && <GpuSwitch label={r.label} choice={choices[r.label]} onChange={(on) => setPicked((x) => ({ ...x, [r.label]: on }))} />}

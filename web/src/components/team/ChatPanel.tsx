@@ -6,7 +6,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type DragEvent } from 'react'
 import { hasFiles, uploadFiles, useNoFileOpen } from '../FileDrop'
 import { isRtl, t } from '../../i18n'
-import { CHANNEL, OWNER, arrow, canMessage, firstLine, forOwner, isActive, isSystem, shouldStick, tabs, timeline, type TeamFeed, type TeamMember, type TeamPin } from '../../team'
+import { CHANNEL, OWNER, arrow, canMessage, firstLine, forOwner, isActive, isSystem, memberName, nameOf, shouldStick, tabs, timeline, type TeamFeed, type TeamMember, type TeamPin } from '../../team'
 import { addedLine, droppedFiles, shownPath, teamUploadPath, uploadTarget, type DropEntry } from '../../teamFiles'
 import { channelMembers, isChannel, isTree, pinsFor, treeTimeline } from '../../teamTree'
 import TreeTabs from './TreeTabs'
@@ -296,7 +296,7 @@ export default function ChatPanel({
       <div className="team-tabs" role="tablist" aria-label={t('Chat')}>
         {tabs(members).map((name) => (
           <button key={name} type="button" role="tab" aria-selected={tab === name} className={tab === name ? 'is-on' : ''} onClick={() => onTab(name)}>
-            {name}
+            <span className="team-tab-name">{nameOf(members, name)}</span>
             {tab !== name && counts[name] > 0 && <em aria-label={t('{n} new', { n: counts[name] })}>{counts[name]}</em>}
           </button>
         ))}
@@ -307,14 +307,14 @@ export default function ChatPanel({
         {items.length === 0 && busyHere.length === 0 && <p className="team-empty">{t('No messages yet.')}</p>}
         {items.map((it) =>
           it.kind === 'proposal' ? (
-            <ProposalCard key={`p-${it.proposal.id}`} p={it.proposal} onAccept={onAccept} stopped={stopped} gpu={feed.gpu} />
+            <ProposalCard key={`p-${it.proposal.id}`} p={it.proposal} onAccept={onAccept} stopped={stopped} gpu={feed.gpu} members={members} />
           ) : isSystem(it.msg) ? (
             <p key={it.msg.id} className="team-sys">
               {it.msg.text}
             </p>
           ) : (
             <div key={it.msg.id} className={`team-msg${it.msg.from === OWNER ? ' is-me' : ''}${it.msg.question ? ' is-question' : ''}`}>
-              <small>{arrow(it.msg, t('You'))}</small>
+              <small>{arrow(it.msg, t('You'), members)}</small>
               {forOwner(it.msg) ? <div className="team-text">{it.msg.text}</div> : <QuietText text={it.msg.text} onResize={checkStuck} />}
               {it.msg.files.length > 0 && (
                 <div className="team-files">
@@ -328,7 +328,7 @@ export default function ChatPanel({
         )}
         {busyHere.map((m) => (
           <div key={`busy-${m.label}`} className="team-msg team-busy">
-            {isChannel(tab) && <small>{m.label}</small>}
+            {isChannel(tab) && <small>{memberName(m.label, m.job)}</small>}
             <Dots label={m.label} />
           </div>
         ))}

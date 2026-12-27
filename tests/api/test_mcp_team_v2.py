@@ -45,15 +45,15 @@ async def test_propose_workers_keeps_a_pending_proposal_and_starts_nothing(clien
     assert f"npx scrutifai team --attach {team['id']}" in out["message"]  # no launcher has reported the Lead's agent
     assert (p.status, p.note) == ("pending", "Opus writes, Sonnet researches")
     assert p.workers == [
-        {"label": "W1", "task": "Find AARP grants", "model": "claude-sonnet-5-5", "model_name": "Sonnet 5.5", "gpu": False},
-        {"label": "W2", "task": "Write the summary", "model": "claude-opus-5-5", "model_name": "Opus 5.5", "gpu": False},
+        {"label": "W1", "task": "Find AARP grants", "model": "claude-sonnet-5-5", "model_name": "Sonnet 5.5", "gpu": False, "job": None},
+        {"label": "W2", "task": "Write the summary", "model": "claude-opus-5-5", "model_name": "Opus 5.5", "gpu": False, "job": None},
     ]
     assert len(hub.sent(StartRun)) == 1  # A5
     assert await db.scalar(select(Run.id).where(Run.team_label == "W1")) is None
     r = await client.get(f"/teams/{team['id']}", headers=H)
     feed = r.json()
     assert feed["proposal"]["id"] == str(p.id) and feed["proposal"]["status"] == "pending"
-    assert feed["proposal"]["workers"][0] == {"label": "W1", "task": "Find AARP grants", "model": "claude-sonnet-5-5", "model_name": "Sonnet 5.5", "gpu": False}
+    assert feed["proposal"]["workers"][0] == {"label": "W1", "task": "Find AARP grants", "model": "claude-sonnet-5-5", "model_name": "Sonnet 5.5", "gpu": False, "job": None}
     line = [m for m in feed["messages"] if m["from"] == "system"]
     assert [(m["to"], m["text"]) for m in line] == [("#team", "Lead proposes 2 workers")]
 
