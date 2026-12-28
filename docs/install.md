@@ -4,7 +4,7 @@ This version of ScrutifAI runs on Windows. Linux and Mac are not supported yet. 
 
 The web app loads its fonts from Google, so your browser calls Google when you open the app.
 
-This is an early version. A released copy downloads its three parts at the first start. A copy from before a release cannot, and you build them yourself first. See "This early version" below.
+This is an early version. The first start downloads the three parts of ScrutifAI. To run code you changed yourself, you build them first. See "This early version" below.
 
 ## What you need
 
@@ -40,8 +40,10 @@ From the command line the shape is `--layout <sub-Leads>x<workers each>x<group L
 ## Start
 
 ```
-npx scrutifai start
+npx scrutifai@latest start
 ```
+
+`@latest` gets the newest version. Without it, `npx` may run an older copy it kept on your PC.
 
 `npx scrutifai up` is the older name of this command and still works. `npx scrutifai` with no command asks where ScrutifAI should run, on this PC or on ScrutifAI's servers, when ScrutifAI is not set up on this PC and no sign-in is saved. "On this PC" is this command.
 
@@ -186,7 +188,7 @@ Four lines in `~/.scrutifai/local/.env` change this. ScrutifAI reads them when i
 - `npx scrutifai start --browser` and `npx scrutifai open --browser` use your browser in place of that window.
 - `npx scrutifai start --no-shortcut` makes no icon.
 - `npx scrutifai status` shows which parts of ScrutifAI are running and how many computers are running.
-- `npx scrutifai update` restarts ScrutifAI with the versions this copy of the command names. A released copy first downloads the parts that are not on your PC. A copy from before a release downloads nothing and says so. Running computers save their files first, as with `down`. Your agents still need the window of `npx scrutifai start`.
+- `npx scrutifai update` restarts ScrutifAI with the versions this copy of the command names. It first downloads the parts that are not on your PC. With `npx scrutifai@latest update` you move to the newest version. Running computers save their files first, as with `down`. Your agents still need the window of `npx scrutifai start`.
 - `npx scrutifai start --port 9000` uses another port. The default is 8642.
 - `npx scrutifai start --slots 2` sets how many computers may run at once.
 - `npx scrutifai start --graphics-card off` turns graphics card computers off. `on` and `auto` are the other two values.
@@ -228,7 +230,7 @@ A released copy of the command knows where they are published. When one is not o
 
 The database (Postgres) is not one of the three. Docker downloads it itself at the first start, after the line "Starting ScrutifAI on this PC...". Nothing more is shown until it is there.
 
-A copy from before a release (a clone of the repository today) downloads nothing. It says "Downloading them is not available in this early version." and you build the three parts once.
+A clone of this repository names the last release too, so it downloads the same released parts, not your own changes. To run what you changed, build the three parts and start with `SCRUTIFAI_REGISTRY=none`, as below.
 
 ### Build the images
 
@@ -240,7 +242,17 @@ docker build -t scrutifai-egress:open-dev proxy
 docker build -f images/base/Dockerfile -t scrutifai-desktop-base:dev images
 ```
 
-The third is the small desktop every computer starts from. `start` adds the programs you chose to it and keeps the result on your PC as `scrutifai-desktop:local`.
+Then build the command and start it with those parts (in PowerShell):
+
+```
+cd cli
+npm ci
+npm run build
+$env:SCRUTIFAI_REGISTRY = "none"
+node dist/index.js start
+```
+
+The third part is the small desktop every computer starts from. `start` adds the programs you chose to it and keeps the result on your PC as `scrutifai-desktop:local`.
 
 A released copy looks for the names it was published under, not for these. To use parts you built with a released copy, name them in `~/.scrutifai/local/.env`: `SCRUTIFAI_SERVER_IMAGE`, `SCRUTIFAI_EGRESS_IMAGE` and `SCRUTIFAI_DESKTOP_BASE_IMAGE`. A fourth setting, `SCRUTIFAI_HOST_AGENT_IMAGE`, names the part that starts your computers: without it, that part is the one `SCRUTIFAI_SERVER_IMAGE` names. A part named there is used as it is and is never downloaded. The Compose file in that folder is written again at every start, so put your own names in `.env`, not in that file. Or see `SCRUTIFAI_REGISTRY=none` under "For developers".
 

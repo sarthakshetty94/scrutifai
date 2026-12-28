@@ -30,7 +30,8 @@ MCP tools. The user watches every computer live in the browser and can chat with
 - Post the result with `send_message` and ask what to change.
 - Call `stop_computer` only when the user says they are done, or when a tool says the computer has stopped. The files in
   `/home/agent/output` come back with download links and `curl` lines; save them in the user's folder if they want.
-- A computer with no calls for 15 minutes stops on its own.
+- On ScrutifAI's servers, a computer that gets no calls for a while stops on its own, and its results are saved first. On
+  the user's own PC it runs until it is stopped, unless the user turned the idle stop on.
 
 ### Safety
 
@@ -70,8 +71,9 @@ level. How many computers a team may have depends on where it runs: `team_status
    exact id or name, or a family word such as `sonnet`. A model it does not have stops that worker, with the reason in
    #team: it is never swapped for another.
 2. **Propose.** Call `propose_workers` with `workers` (each a full, self-contained `task`, and a `model` when you name one) and a short
-   `note` that explains the split and the models. Then wait for the user: they press **Start workers** on the team
-   page. Never start workers another way. If the answer says workers need the launcher, give the user the exact
+   `note` that explains the split and the models. Give each worker a `job` too, a short title such as
+   "Researcher". Then wait for the user: they press **Start workers** on the team page. When the user turned auto start
+   on, a proposal that fits their set-up starts at once. Never start workers another way. If the answer says workers need the launcher, give the user the exact
    command it names (`npx scrutifai team --attach <team id>`).
 3. **Organise.** When the workers start, pin the plan and each worker's task with `team_pin`, and post in #team with
    `team_post`, naming each worker (`@W1 your task is pinned`). Then do your own part on your computer.

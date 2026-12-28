@@ -36,7 +36,7 @@ If ScrutifAI helps you, give it a star. It helps other people find it.
 
 **The Windows app.** Download the installer from the [latest release](https://github.com/scrutifai/scrutifai/releases/latest). It needs Docker Desktop and nothing else. It is not signed yet, so Windows shows a warning: press "More info", then "Run anyway". If Smart App Control blocks it, use the command above.
 
-**From a clone of this repository.** A clone from before a release downloads nothing. You build the three parts of ScrutifAI once, then start it. The steps are in "Build the images" in [docs/install.md](docs/install.md).
+**From a clone of this repository.** To run code you changed, build the three parts of ScrutifAI, then start it from the clone. The steps are in "Build the images" in [docs/install.md](docs/install.md).
 
 With the command, keep its window open while you use ScrutifAI. `npx scrutifai open` opens the app again, and `npx scrutifai down` stops everything.
 

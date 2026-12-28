@@ -34,8 +34,9 @@ level. How many computers a team may have depends on where it runs: `team_status
    #team: it is never swapped for another. Among Claude models: Opus for hard reasoning and writing, Sonnet for
    routine research and data work, Haiku for simple bulk steps.
 2. **Propose.** Call `propose_workers` with `workers` (each a full, self-contained `task`, and a `model` when you name one) and a short
-   `note` that explains the split and the models. Then wait for the user: they press **Start workers** on the team
-   page. Never start workers another way. If the answer says workers need the launcher, give the user the exact
+   `note` that explains the split and the models. Give each worker a `job` too, a short title such as
+   "Researcher". Then wait for the user: they press **Start workers** on the team page. When the user turned auto start
+   on, a proposal that fits their set-up starts at once. Never start workers another way. If the answer says workers need the launcher, give the user the exact
    command it names (`npx scrutifai team --attach <team id>`).
 3. **Organise.** When the workers start, pin the plan and each worker's task with `team_pin`, and post in #team with
    `team_post`, naming each worker (`@W1 your task is pinned`). Then do your own part on your computer.

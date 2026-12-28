@@ -6,8 +6,8 @@ computer live at its `watch_url`.
 
 - Base URL: `https://app.scrutifai.com` for ScrutifAI's servers. For ScrutifAI on your own PC it is the address of the install, `http://127.0.0.1:8642` unless you chose another port.
 - Interactive docs: `<base>/docs` (OpenAPI at `<base>/openapi.json`, tags **Computers** and **Teams**).
-- SDKs: Python `sdk/python` (`pip install scrutifai`), TypeScript `sdk/typescript` (`npm install @scrutifai/sdk`).
-  Neither is published yet: build them locally with `uv build` and `npm pack`.
+- SDKs: Python `sdk/python` and TypeScript `sdk/typescript`. They are not on PyPI or npm yet. Their READMEs say how to
+  install them from this repository.
 
 ## Auth
 
@@ -48,7 +48,7 @@ curl -s -X POST $API/v1/computers/$ID/stop -H "$AUTH"
 
 | Method and path | What it does |
 |---|---|
-| `POST /v1/computers` | Start one. Body `{"title"?, "files"?: [paths in your Files], "hardware"?: "cpu"\|"gpu"}`. 201 with `run_id`, `status`, `watch_url` (and `team_id` where given). |
+| `POST /v1/computers` | Start one. Body `{"title"?, "files"?: [paths in your Files], "hardware"?: "cpu"\|"gpu"}`. `gpu` works only on your own PC, when it can run [graphics card computers](install.md#graphics-card-computers). 201 with `run_id`, `status`, `watch_url` (and `team_id` where given). |
 | `GET /v1/computers` | Your computers that are still on: `{"computers": [...]}`. |
 | `GET /v1/computers/{id}` | One computer, on or stopped. |
 | `POST /v1/computers/{id}/command` | `{"command", "timeout_s"?: 1..50}` → `{"exit_code", "output", "timed_out"}`. A failing command is still 200. |
@@ -100,12 +100,14 @@ Errors are JSON `{"detail": "..."}` in plain words.
 |---|---|
 | 400 | The request cannot be done as asked (e.g. a file not in your Files). |
 | 401 | No token, or a wrong or revoked one. |
+| 403 | The account may not start computers (for example, its email address is not verified yet). |
 | 404 | No such computer or team (or not yours). |
-| 409 | The computer is not in a state for this (still starting, you have control of it in the app, stopped). |
+| 409 | The computer is not in a state for this (still starting, or stopped). |
 | 413 | Not enough storage for the upload. |
 | 422 | The body does not match the schema (see `/docs`). |
 | 429 | Too many calls a minute, or too many computers on at once. |
 | 502 | The computer did not answer or refused the call. |
+| 503 | All computers are busy. Try again after the seconds in `Retry-After`, when it is there. |
 
 ## Safety
 

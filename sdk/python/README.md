@@ -3,8 +3,10 @@
 Give your code and your AI agents their own computers: Linux desktops with LibreOffice, Python and many other apps.
 Watch them work live in the browser.
 
+The kit is not on PyPI yet (`scrutifai` there is only a placeholder). Install it from the repository:
+
 ```bash
-pip install scrutifai          # or: uv add scrutifai
+pip install "scrutifai @ git+https://github.com/scrutifai/scrutifai#subdirectory=sdk/python"
 ```
 
 ## Quickstart

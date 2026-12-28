@@ -3,8 +3,15 @@
 Give your code and your AI agents their own computers: Linux desktops with LibreOffice, Python and many other apps.
 Watch them work live in the browser. ESM, no dependencies, uses the built-in `fetch` (Node 20+, Deno, Bun).
 
+The kit is not on npm yet. Build it from the repository, then install the file it makes in your own project:
+
 ```bash
-npm install @scrutifai/sdk
+git clone https://github.com/scrutifai/scrutifai
+cd scrutifai/sdk/typescript
+npm ci
+npm pack                       # makes scrutifai-sdk-0.1.0.tgz
+cd /path/to/your/project
+npm install /path/to/scrutifai/sdk/typescript/scrutifai-sdk-0.1.0.tgz
 ```
 
 ## Quickstart

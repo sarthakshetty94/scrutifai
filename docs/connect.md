@@ -51,7 +51,7 @@ also one you typed under that name yourself. When such a token has run out or wa
 | Gemini CLI | `gemini mcp add --transport http --scope user scrutifai <site>/mcp` | `/mcp auth scrutifai` |
 | Cursor | Add to Cursor link, or `~/.cursor/mcp.json` `{"mcpServers":{"scrutifai":{"url":"<site>/mcp"}}}` | Cursor Settings, MCP, Connect |
 | VS Code | Install link, or `code --add-mcp '{"name":"scrutifai","type":"http","url":"<site>/mcp"}'` | when the server starts |
-| Windsurf | `~/.codeium/windsurf/mcp_config.json` `{"mcpServers":{"scrutifai":{"serverUrl":"<site>/mcp"}}}` | when asked |
+| Windsurf (before it became Devin Desktop) | `~/.codeium/windsurf/mcp_config.json` `{"mcpServers":{"scrutifai":{"serverUrl":"<site>/mcp"}}}` | when asked |
 | opencode | `~/.config/opencode/opencode.json` `{"mcp":{"servers":{"scrutifai":{"type":"remote","url":"<site>/mcp"}}}}` | `opencode mcp auth scrutifai` |
 | Any MCP client | `{"mcpServers":{"scrutifai":{"url":"<site>/mcp","headers":{"Authorization":"Bearer scr_…"}}}}` | token |
 | REST API | `curl -X POST <site>/v1/computers -H "Authorization: Bearer scr_…"` (`docs/api.md`) | token |
@@ -89,4 +89,4 @@ press Start workers, pin the tasks, check on workers by looking only, combine th
 | opencode `mcp.servers.<name>` with `type: "remote"`, `url`, OAuth by default, `opencode mcp auth` | opencode.ai/docs/mcp-servers via Context7 | docs (older opencode versions used `mcp.<name>` without `servers`) |
 | ChatGPT: chatgpt.com/plugins, +, Add custom MCP server, URL, authentication | developers.openai.com/plugins/deploy/connect-chatgpt via Context7 | docs (replaces the older Developer mode connector flow) |
 | Claude custom connectors: claude.ai/customize/connectors, Add, Add custom connector, OAuth; Free plan limited to one; the server must be reachable from the internet | support.claude.com article 11175166, fetched | docs |
-| Windsurf `~/.codeium/windsurf/mcp_config.json` with `serverUrl` | not confirmed: docs.windsurf.com now redirects to Devin docs (`url` key, `~/.config/devin/mcp_config.json`) | from earlier Windsurf docs; check before release |
+| Windsurf `~/.codeium/windsurf/mcp_config.json` with `serverUrl` | earlier Windsurf docs | not confirmed for new versions: docs.windsurf.com now opens the docs of Devin Desktop, which name `~/.config/devin/mcp_config.json` (looked at on 2026-12-28) |
