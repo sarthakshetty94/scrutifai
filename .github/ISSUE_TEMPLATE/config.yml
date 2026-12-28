@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A question
+    url: https://github.com/scrutifai/scrutifai/discussions/categories/q-a
+    about: Ask it in Discussions, where other people can find the answer too.
+  - name: A security problem
+    url: https://github.com/scrutifai/scrutifai/blob/main/SECURITY.md
+    about: Please report it privately by email, not in an issue.

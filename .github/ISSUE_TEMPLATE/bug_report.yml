@@ -1,0 +1,51 @@
+name: Bug report
+description: The install fails, or ScrutifAI does something wrong.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for telling us. Is it a security problem? Then do not write it here. Write to support@scrutifai.com with the word Security in the subject.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: dropdown
+    id: how
+    attributes:
+      label: How do you start ScrutifAI?
+      options:
+        - With the command (npx scrutifai)
+        - With the Windows app
+        - From a clone of this repository
+        - On ScrutifAI's servers (app.scrutifai.com)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: ScrutifAI version
+      description: Run `npx scrutifai --version`, or look at the installer's file name.
+      placeholder: 0.3.2
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Windows version, Docker Desktop version and memory of your PC
+      placeholder: Windows 11, Docker Desktop (version), 32 GB
+    validations:
+      required: true
+  - type: input
+    id: agent
+    attributes:
+      label: Your AI tool, if it matters here
+      placeholder: Claude Code, Codex, Gemini CLI, Cursor
+  - type: textarea
+    id: lines
+    attributes:
+      label: The last lines in the window
+      description: As text or as a picture. Do not post the file `.scrutifai\local\.env`, a sign-in link, or anything that starts with `scr_`. Those are secrets.

@@ -1,56 +1,51 @@
 # ScrutifAI
 
-ScrutifAI gives your AI agent its own computers.
+**Give your AI agents their own computers, and watch them work as a team.**
 
-Each computer is a Linux desktop that runs in Docker on your PC. It has a browser, LibreOffice, Python and the programs you choose. Your agent connects to ScrutifAI, starts computers, runs commands in them, uses their desktops and saves files. Several agents can work as a team. You watch every computer live in the app.
+![Nine AI agents at work in the ScrutifAI app, each on its own computer with its job title: engineering manager, backend lead, frontend lead, developers, database engineer and QA tester. Then their ticket board, where tickets move from To do to Done and some are sent back.](docs/images/team.gif)
 
-ScrutifAI runs no AI model of its own. You bring your agent: Claude Code, Codex, Gemini CLI, opencode, Cursor, VS Code, or anything else that speaks MCP. There is also a REST API with Python and TypeScript kits.
+*Nine AI agents, each on its own computer, work through a real software backlog. Real screens, sped up. The ticket board is drawn again from its own log. [How they did it](https://github.com/scrutifai/examples/tree/main/the-backlog).*
 
-This repository is the open edition. It runs on your own PC, on Windows and Linux. Nothing is sent to ScrutifAI. The web app loads its fonts from Google, so your browser calls Google when you open the app.
+```
+npx scrutifai@latest start
+```
 
-This is an early version, 0.3.2.
+You need a Windows PC with [Docker Desktop](https://docs.docker.com/get-docker/) and [Node](https://nodejs.org) 20.3 or newer. If Docker Desktop is missing, the command offers to install it. It then sets up ScrutifAI and opens it in a window of its own, already signed in. Pick your AI there and start a team.
 
-## What you need
+**ScrutifAI is free on your own PC.** You bring your own AI agent and its account: Claude Code, Codex, Gemini CLI, opencode, Cursor, VS Code, or anything else that speaks MCP. The [paid plans](https://app.scrutifai.com) are for computers on our servers.
 
-- **Docker.** Docker Desktop on Windows, Docker Engine 28 or newer on Linux.
-- **Node 20.3 or newer**, for the one-command start. The Windows app carries its own Node.
+If ScrutifAI helps you, give it a star. It helps other people find it.
+
+## What you get
+
+- **A computer for each agent.** A Linux desktop in Docker, with a browser, LibreOffice, Python and the programs you choose from a list of 81.
+- **A team.** One agent leads, splits the work and gives each member a job. They write to each other, hand over files and review each other's work.
+- **A live view.** You see every screen, and you can write to any agent while it works. Each computer's recording plays on the team page afterwards.
+- **An API.** There is a REST API with Python and TypeScript kits.
+
+## Before you install
+
+- **Windows only for now.** This version does not support Linux or Mac yet.
 - **Memory.** Each computer needs about 3 GB, after 4 GB is left for the system. With 8 GB for Docker you get 1 computer, with 16 GB you get 3 or 4.
+- **Download.** The first start downloads more than 1.2 GB, plus the programs you pick.
+- **Privacy.** Nothing is sent to ScrutifAI unless you connect the app to our servers yourself. The web app loads its fonts from Google, so your browser calls Google when you open the app.
+- **Security.** The part that starts computers has full control of Docker on your PC. Read [SECURITY.md](SECURITY.md) first.
+- This is an early version, 0.3.2. [docs/install.md](docs/install.md) lists what is not in it.
 
-## Start
+## Other ways to start
 
-There are two ways. Both set up the same ScrutifAI.
+**The Windows app.** Download the installer from the [latest release](https://github.com/scrutifai/scrutifai/releases/latest). It needs Docker Desktop and nothing else. It is not signed yet, so Windows shows a warning: press "More info", then "Run anyway". If Smart App Control blocks it, use the command above.
 
-### One command
+**From a clone of this repository.** A clone from before a release downloads nothing. You build the three parts of ScrutifAI once, then start it. The steps are in "Build the images" in [docs/install.md](docs/install.md).
 
-```
-npx scrutifai start
-```
+With the command, keep its window open while you use ScrutifAI. `npx scrutifai open` opens the app again, and `npx scrutifai down` stops everything.
 
-Run it in a folder of your own, such as your home folder. It checks Docker, asks which programs your computers should have, starts ScrutifAI and opens it in a window of its own, already signed in. Keep the command's window open while you use ScrutifAI.
+## Join in
 
-To open the window again:
-
-```
-npx scrutifai open
-```
-
-To stop:
-
-```
-npx scrutifai down
-```
-
-### The Windows app
-
-The installer is `ScrutifAI Setup 0.3.2.exe`. It is published with each release of this repository. It puts a ScrutifAI icon on your desktop and in the Start menu. The app needs Docker Desktop and nothing else.
-
-### From a clone of this repository
-
-A clone from before a release downloads nothing. You build the three parts of ScrutifAI once, then start it. The steps are in "Build the images" in [docs/install.md](docs/install.md).
-
-## Then
-
-Do the rest in the ScrutifAI window: pick your AI there, then start a team. The Connect page adds ScrutifAI to your AI tools and makes tokens for them.
+- [Discussions](https://github.com/scrutifai/scrutifai/discussions): ask a question, share an idea, or show what your team made.
+- [Examples](https://github.com/scrutifai/examples): finished jobs, each with the task it was given and what came out.
+- [awesome-scrutifai](https://github.com/scrutifai/awesome-scrutifai): skills, programs and projects for ScrutifAI.
+- [Good first issues](https://github.com/scrutifai/scrutifai/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22): small tasks with clear steps. [CONTRIBUTING.md](CONTRIBUTING.md) says how to send a change.
 
 ## Docs
 
@@ -108,6 +103,10 @@ Read [SECURITY.md](SECURITY.md) before you install. The part that starts compute
 
 To report a security problem, write to support@scrutifai.com. Do not open a public issue for it.
 
-## Contributing
+## Star history
 
-See [CONTRIBUTING.md](CONTRIBUTING.md).
+[![Star history of scrutifai/scrutifai](https://api.star-history.com/chart?repos=scrutifai/scrutifai&type=date&legend=top-left)](https://www.star-history.com/?repos=scrutifai%2Fscrutifai&type=date&legend=top-left)
+
+---
+
+The backlog in the film is from Snipe-IT, in our own copy. Snipe-IT is made by Grokability, Inc. and its contributors (AGPL-3.0). This is our own changed version. They did not take part.

@@ -1,0 +1,21 @@
+name: Feature request
+description: Something you want ScrutifAI to do.
+labels: ["idea"]
+body:
+  - type: textarea
+    id: job
+    attributes:
+      label: What job were you trying to do?
+      description: Tell us about the real job. It helps us more than the feature itself.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: How do you do it today?

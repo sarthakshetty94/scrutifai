@@ -1,6 +1,6 @@
 # Install ScrutifAI on your own PC
 
-ScrutifAI runs on Windows and Linux. Your agent gets its own computers, and they run on your PC. Nothing is sent to ScrutifAI.
+This version of ScrutifAI runs on Windows. Linux and Mac are not supported yet. Your agent gets its own computers, and they run on your PC. Nothing is sent to ScrutifAI.
 
 The web app loads its fonts from Google, so your browser calls Google when you open the app.
 
@@ -8,7 +8,7 @@ This is an early version. A released copy downloads its three parts at the first
 
 ## What you need
 
-- **Docker.** Docker Desktop on Windows, Docker Engine on Linux. Get it from https://docs.docker.com/get-docker/ and start it. On Windows, `npx scrutifai start` helps with both: when Docker Desktop is missing it asks whether to install it, and when it is not running it starts it and waits. Docker Desktop comes from Docker with its own terms, which you read and accept yourself. Docker lets you use it without paying for personal use, for education, for open source projects that are not commercial, and in a business with fewer than 250 employees and less than 10 million US dollars of revenue a year. `npx scrutifai install-docker` does the install alone.
+- **Docker.** Docker Desktop. Get it from https://docs.docker.com/get-docker/ and start it. On Windows, `npx scrutifai start` helps with both: when Docker Desktop is missing it asks whether to install it, and when it is not running it starts it and waits. Docker Desktop comes from Docker with its own terms, which you read and accept yourself. Docker lets you use it without paying for personal use, for education, for open source projects that are not commercial, and in a business with fewer than 250 employees and less than 10 million US dollars of revenue a year. `npx scrutifai install-docker` does the install alone.
 - **Node 20.3 or newer**, for the `npx scrutifai` command.
 - **Memory.** Each computer needs about 3 GB, after 4 GB is left for the system.
 
@@ -293,7 +293,7 @@ Jobs that need your PC, such as starting your agents, are done by the window of 
 
 ## Not in this version
 
-- Mac.
+- Linux and Mac.
 - A graphics card for the computers on Linux itself, on a Mac, or with Docker Desktop on Hyper-V. On Windows with Docker Desktop on WSL 2 it is there: see "Graphics card computers".
 - Linux with SELinux turned on (Fedora, RHEL): the proxy cannot read its certificate folder.
 - Rootless Docker, and Docker Desktop on Linux: the part that starts computers looks for Docker at `/var/run/docker.sock`.
