@@ -6,7 +6,7 @@ the link it gives you. A Lead and its workers can run as a team.
 
 What it adds:
 
-- the `scrutifai` MCP server (`https://app.scrutifai.com/mcp`, or `SCRUTIFAI_MCP_URL` if set). Claude Code opens your
+- the `scrutifai` MCP server (`https://app.scrutifai.com/mcp`). Claude Code opens your
   browser once to sign in.
 - skills `scrutifai-computers` (how to use a computer) and `scrutifai-team` (how to lead a team).
 - the command `/scrutifai:team <task>`, which starts a team with `npx scrutifai team` and shows the watch link.

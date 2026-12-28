@@ -10,7 +10,7 @@ support MCP OAuth sign in through the browser. The rest use a token from the Con
 
 Where each part gets the address (one setting each): the Connect page from the API (`settings.web_url` + `/mcp`, in
 `GET /me/api-tokens`), the CLI from its web address (`SCRUTIFAI_WEB` or `web` in `~/.scrutifai/config.json`, default
-production), the Claude Code plugin from `SCRUTIFAI_MCP_URL` (default production). The
+production). The Claude Code plugin, the
 Codex snippet and the Gemini extension name production; `scrutifai connect` writes Codex's entry itself and installs a
 copy of the Gemini extension (`~/.scrutifai/gemini-extension`) with the CLI's address.
 
@@ -64,7 +64,7 @@ Codex takes `--bearer-token-env-var SCRUTIFAI_TOKEN` (the token in that variable
 
 | Folder | What | Install by hand |
 |---|---|---|
-| `claude-code-plugin/` | Plugin `scrutifai`: the remote MCP server (`SCRUTIFAI_MCP_URL` overrides the address), skills `scrutifai-computers` and `scrutifai-team`, command `/scrutifai:team <task>` (runs `npx scrutifai team "<task>"` in the background and shows the watch link) | `/plugin marketplace add ./integrations/claude-code-plugin`, then `/plugin install scrutifai@scrutifai` |
+| `claude-code-plugin/` | Plugin `scrutifai`: the remote MCP server (fixed address, which the Claude directory requires), skills `scrutifai-computers` and `scrutifai-team`, command `/scrutifai:team <task>` (runs `npx scrutifai team "<task>"` in the background and shows the watch link) | `/plugin marketplace add ./integrations/claude-code-plugin`, then `/plugin install scrutifai@scrutifai` |
 | `codex/` | Skill `scrutifai/SKILL.md` and the `config.toml` snippet | copy `codex/scrutifai` to `~/.agents/skills/scrutifai`, add the snippet to `~/.codex/config.toml` |
 | `gemini/` | Gemini CLI extension `scrutifai`: the MCP server and `GEMINI.md` | `gemini extensions install ./integrations/gemini` (or `gemini extensions link` while editing) |
 

@@ -2,7 +2,7 @@
   "mcpServers": {
     "scrutifai": {
       "type": "http",
-      "url": "${SCRUTIFAI_MCP_URL:-https://app.scrutifai.com/mcp}"
+      "url": "https://app.scrutifai.com/mcp"
     }
   }
 }
