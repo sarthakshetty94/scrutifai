@@ -1,0 +1,25 @@
+# Publishes server.json to the MCP Registry (registry.modelcontextprotocol.io). Started by hand from the Actions tab.
+# It signs in with GitHub's own short-lived token for this run, so no key is stored. Raise "version" in server.json first.
+name: MCP Registry
+
+on: workflow_dispatch
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Get mcp-publisher 1.8.46
+        run: |
+          curl -fsSL -o mcp-publisher.tar.gz https://github.com/modelcontextprotocol/registry/releases/download/v1.8.46/mcp-publisher_linux_amd64.tar.gz
+          echo "545bee2f878d50c13eab426768d32d19c758e16be71a66a16ff26f5cc04c7508  mcp-publisher.tar.gz" | sha256sum -c -
+          tar xzf mcp-publisher.tar.gz mcp-publisher
+      - run: ./mcp-publisher validate
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish

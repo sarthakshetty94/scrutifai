@@ -1,0 +1,24 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.scrutifai/scrutifai",
+  "title": "ScrutifAI",
+  "description": "Give your AI agents their own computers, and watch them work as a team.",
+  "version": "0.3.2",
+  "websiteUrl": "https://scrutifai.com",
+  "repository": {
+    "url": "https://github.com/scrutifai/scrutifai",
+    "source": "github"
+  },
+  "icons": [
+    {
+      "src": "https://scrutifai.com/apple-touch-icon.png",
+      "mimeType": "image/png"
+    }
+  ],
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://app.scrutifai.com/mcp"
+    }
+  ]
+}
